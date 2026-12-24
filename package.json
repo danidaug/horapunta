@@ -1,7 +1,7 @@
 {
   "name": "ultimo-metro",
   "version": "1.0.0",
-  "description": "FPS multijugador estilo PSX en una estación de metro, una oficina y un barrio de bloques. Todos contra todos; mapa, modo, duración y bots se votan.",
+  "description": "FPS multijugador estilo PSX en una estación de metro, una oficina, un barrio de bloques, un castillo y un pueblo del desierto. Todos contra todos; mapa, modo, duración y bots se votan.",
   "type": "module",
   "private": true,
   "scripts": {

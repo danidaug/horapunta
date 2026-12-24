@@ -85,6 +85,6 @@ export class Screen { // dibuja en pequeño y lo amplía con tramado y el tinte 
         c = floor(clamp(c * fade, 0., 1.) * depth + bayer(px)) / depth; c *= 1. - scan * step(.5, fract(v.y * res.y)); gl_FragColor = vec4(c, 1.);
       }` })); q.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(q); this.cam = new THREE.Camera(); this.resize();
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); const H = Math.min(this.lines, h), W = Math.max(2, Math.round(H * w / h)); this.rt.setSize(W, H); U.uRes.value.set(W, H); this.aspect = w / h; }
+  resize() { const w = innerWidth || 1280, h = innerHeight || 720; /* una ventana minimizada mide 0 */ this.r.setSize(w, h, false); const H = Math.min(this.lines, h), W = Math.max(2, Math.round(H * w / h)); this.rt.setSize(W, H); U.uRes.value.set(W, H); this.aspect = w / h; }
   render(layers) { const r = this.r; r.setRenderTarget(this.rt); r.setClearColor(this.back, 1); r.clear(); layers.forEach(([s, c], i) => { if (i) r.clearDepth(); r.render(s, c); }); r.setRenderTarget(null); r.render(this.scene, this.cam); }
 }

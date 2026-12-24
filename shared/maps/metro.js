@@ -47,7 +47,7 @@ export const SPAWNS = [[-6.6, 0, -33], [-.4, 0, -31], [4.5, 0, -24], [-6.6, 0, -
 export const ITEMS = [['med', -.4, 2.4, 37.6], ['med', -11.6, 0, -2], ['med', 9.95, G.pit, 14], ['med', -.4, 0, -33.6], ['med', 4.5, 0, 8], ['ammo', 9.95, G.pit, -14], ['ammo', -11, 0, -23.4], ['ammo', -11, 0, 19.4], ['ammo', -.4, 0, 10.6], ['ammo', -6.6, 0, -25], ['ammo', 2.1, 2.4, 35.2], ['ammo', 4.5, 0, -16]];
 
 // armas por el suelo: el lanzacohetes y un atraviesamuros están en la vía, que para eso son los mejores
-export const RACKS = [['rocket', 7.3, G.pit, 0], ['canon', 7.3, G.pit, 28], ['minigun', -6.6, 0, -11], ['smg', -2.3, 0, 5.5], ['smg', 1.5, 0, -27.5], ['smg', -6.6, 0, 27.5], ['trabuco', -2.3, 0, 16.5], ['trabuco', -7.6, 0, -20], ['katana', 4.5, 0, -11], ['katana', -11, 0, 10.8], ['mina', -11, 0, -13.8]];
+export const RACKS = [[7.3, G.pit, 0], [7.3, G.pit, 28], [-6.6, 0, -11], [-2.3, 0, 5.5], [1.5, 0, -27.5], [-6.6, 0, 27.5], [-2.3, 0, 16.5], [-7.6, 0, -20], [4.5, 0, -11], [-11, 0, 10.8], [-11, 0, -13.8]];
 
 // bidones que explotan (x, y, z de la base) y sitios donde aparece el objeto especial
 export const BARRELS = [[4.35, 0, -19.4], [-5.2, 0, -28.6], [-8.4, 0, -4.6], [4.4, 0, 14.6], [-5.2, 0, 12.9], [2.35, 0, 29.1], [-12.1, 0, -16.5], [-12.1, 0, 13.5], [9.08, G.pit, 4]];

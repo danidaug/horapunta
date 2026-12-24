@@ -1,6 +1,6 @@
 # Último Metro
 
-FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina o en un barrio de bloques entre la niebla. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
+FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio o en un pueblo del desierto. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
 ## Jugar
 
@@ -30,8 +30,8 @@ Para jugar por internet hace falta alojarlo en un servidor con Node 18 o superio
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro`, `oficina` o `barrio` | se vota |
-| `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro` o `suelo` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas` u `hormigon` | se vota |
+| `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
 | `ROUND` | Fija los segundos por ronda | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
 | `BOARD_FILE` | Archivo de la clasificación histórica | `data/leaderboard.json` |
@@ -63,6 +63,24 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 - **El andén**: de vez en cuando pasa un metro que arrolla a quien esté en la vía.
 - **La oficina**: recepción con cocina, pasillo, sala de mesas, reuniones, taller, estudio y despachos. De vez en cuando se va la luz unos segundos; quedan las ventanas, las señales de salida y una linterna débil.
 - **El barrio**: un patio entre bloques de pisos, con tienda, sótano, pisos comunicados y azoteas a las que se sube por tres escaleras. De vez en cuando se cierra la niebla y solo se ve de cerca.
+- **El castillo**: en lo alto de una montaña, de noche. Por fuera, patio, andamio y una pasarela estrecha sobre el precipicio: si te caes, te mueres, y si alguien te empuja se lleva el punto. Por dentro, sala de lava, cripta, salón gótico y azotea con una torre en ruinas. De vez en cuando se apagan las antorchas.
+- **Las dunas**: callejones de arenisca bajo el sol, con la distribución de Dust II: largo con su foso, corto, medio, túneles y dos zonas, A y B. De vez en cuando llega una tormenta de arena.
+- **Hormigón**: brutalismo en gris. Una nave colosal con pórticos, una pared inclinada con gradas y tiras de sol entre viga y viga; un atrio con claraboya, dos galerías y mirillas por las que se puede disparar; y una plaza hundida con una torre de bloques. Las figuras tapadas con una sábana son estatuas, aunque de lejos parezcan alguien. De vez en cuando se levanta una nube de cemento.
+
+## Movimiento
+
+| Acción | Cómo se hace |
+| --- | --- |
+| Correr | Mantén Mayús, o pulsa W dos veces y mantén la segunda |
+| Agacharse | Mantén C. Eres un blanco más bajo, tus pasos casi no se oyen y disparas con la precisión de estar quieto |
+| Deslizarse | Pulsa C mientras corres. Si saltas a mitad, conservas la velocidad |
+| Correr por la pared | Salta corriendo junto a una pared y sigue avanzando. Dura algo más de un segundo |
+| Saltar desde la pared | Pulsa Espacio otra vez en el aire, tocando una pared |
+
+- Cada pared sirve una vez hasta que pisas el suelo o usas otra. Entre dos paredes enfrentadas se pueden encadenar hasta tres saltos.
+- La tecla es C y no Ctrl porque Ctrl + W cierra la pestaña del navegador.
+- Los bots corren y saltan, pero no se deslizan ni usan las paredes.
+- Los valores están en `MOVE`, `SLIDE` y `WALL`, en `shared/config.js`; la lógica, en `shared/move.js`.
 
 ## Reglas
 
@@ -92,14 +110,23 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Catana | Corres más. Clic izquierdo, tajo; clic derecho, embestida |
 | Táser | Paraliza un segundo y medio a quien tengas cerca |
 | Minas | Se pegan al suelo o a la pared. Explotan al acercarse alguien o al dispararles |
+| Fusil de asalto | 30 balas en automático, preciso a media distancia |
+| Francotirador | Casi mata de un disparo; a la cabeza, siempre. El clic derecho abre la mira |
+| Lanzagranadas | Seis granadas que vuelan en arco y explotan al tocar algo |
+| Bate | Corres algo más, manda lejos a quien golpea y devuelve la dinamita |
+| Lanzallamas | Corto alcance. Quien se quema sigue perdiendo vida un par de segundos |
+| Ballesta | Silenciosa. El virote tarda en llegar y cae un poco: apunta por delante |
 
 - E cambia tu arma por la que tienes al lado. La 4 o la rueda la sacan.
 - X la lanza y hace daño. Cuando se vacía, basta con hacer clic.
-- Al morir, tu arma cae al suelo si le queda munición. Las del mapa vuelven a salir a los 20 segundos.
+- Al morir, tu arma cae al suelo si le queda munición.
+- Las del mapa salen en puntos al azar: seis o siete a la vez, según el mapa, y el doble en «Desarmados». Al coger una, a los 20 segundos sale otra en otro sitio, y en un mismo punto nunca se repite la última arma que hubo.
+- En la oficina no salen el lanzacohetes, la ametralladora ni el francotirador.
+- Cuántas hay y cada cuánto vuelven está en `FLOOR`, en `shared/config.js`; lo frecuente que es cada una, en su `odds`.
 
 ## Modos
 
-Además del normal («Todos contra todos») hay siete. «Sorpresa» elige uno de ellos al azar.
+Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de ellos al azar.
 
 | Modo | Qué cambia |
 | --- | --- |
@@ -107,9 +134,18 @@ Además del normal («Todos contra todos») hay siete. «Sorpresa» elige uno de
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A puño limpio | Sin armas ni dinamita: puñetazos y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso |
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con los puños y solo valen las armas del suelo |
+| Carrera de armas | Un arma y los puños. Cada baja te da la siguiente, más difícil; la última es a puñetazos y quien la consigue gana y acaba la ronda |
+
+En la «Carrera de armas»:
+
+- El orden es fusil, ametralladora, subfusil, escopeta, lanzacohetes, revólver, lanzallamas, lanzagranadas, ballesta, trabuco, francotirador, atraviesamuros, catana, bate y puños. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
+- Matar a puñetazos o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior.
+- Morir de otra forma no quita nada. Tampoco avanza nadie si te caes o te vuelas solo.
+- La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
+- Si se acaba el tiempo, gana quien vaya más adelante. Quien entra a media ronda empieza donde vaya la persona más retrasada.
 
 ## Cómo está hecho
 

@@ -17,7 +17,7 @@ export class Barrels {
   reset(off = []) { this.l.forEach((_, i) => this.set(i, !off.includes(i))); }
   boxes() { return this.l.map(b => b.on ? b.box : null); }
   // aparta a quien camina contra un bidón
-  block(body, blocked) { for (const b of this.l) { if (!b.on || body.p[1] > b.p[1] + BARREL.h - .05 || body.p[1] + MOVE.h < b.p[1]) continue; const x = body.p[0] - b.p[0], z = body.p[2] - b.p[2], d = Math.hypot(x, z), m = BARREL.r + MOVE.hw - .06; if (d >= m || d < .01) continue; const q = [b.p[0] + x / d * m, body.p[1], b.p[2] + z / d * m]; if (!blocked(q[0], q[1] + .01, q[2])) { body.p[0] = q[0]; body.p[2] = q[2]; } } }
+  block(body, blocked) { for (const b of this.l) { if (!b.on || body.p[1] > b.p[1] + BARREL.h - .05 || body.p[1] + (body.h || MOVE.h) < b.p[1]) continue; const x = body.p[0] - b.p[0], z = body.p[2] - b.p[2], d = Math.hypot(x, z), m = BARREL.r + MOVE.hw - .06; if (d >= m || d < .01) continue; const q = [b.p[0] + x / d * m, body.p[1], b.p[2] + z / d * m]; if (!blocked(q[0], q[1] + .01, q[2])) { body.p[0] = q[0]; body.p[2] = q[2]; } } }
   update(station) { for (const b of this.l) if (b.on) for (const m of b.mats) station.light(b.p, m, 1.25); }
 }
 export class Dynamites {

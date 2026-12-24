@@ -54,7 +54,7 @@ export class Builder {
   cap(k, x, y, z, rad, sides = 6, o = {}) { // tapa de un tubo vertical
     let g = this.g.get(k); if (!g) this.g.set(k, g = { p: [], t: [], n: [], e: [], i: [] }); const b = g.p.length / 3, put = (u, v) => { g.p.push(x + u * rad, y, z + v * rad); g.n.push(0, 1, 0); g.t.push(.5 + u / 2, .5 - v / 2); g.e.push(o.emit ? [o.emit, o.fl] : 0); }; put(0, 0); for (let i = 0; i < sides; i++) { const q = i / sides * Math.PI * 2; put(-Math.sin(q), -Math.cos(q)); } for (let i = 0; i < sides; i++) g.i.push(b, b + 1 + i, b + 1 + (i + 1) % sides);
   }
-  pipe(k, a, b, rad, o = {}, sides = 6) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), w = d.map(v => v / l), t = Math.abs(w[1]) > .9 ? [1, 0, 0] : [0, 1, 0], p = [w[1] * t[2] - w[2] * t[1], w[2] * t[0] - w[0] * t[2], w[0] * t[1] - w[1] * t[0]], pl = Math.hypot(...p), P = p.map(v => v / pl), Q = [w[1] * P[2] - w[2] * P[1], w[2] * P[0] - w[0] * P[2], w[0] * P[1] - w[1] * P[0]], at = i => { const g = i / sides * Math.PI * 2; return [0, 1, 2].map(j => (P[j] * Math.cos(g) + Q[j] * Math.sin(g)) * rad); }; for (let i = 0; i < sides; i++) { const m = at(i), n = at(i + 1); this.quad(k, a.map((v, j) => v + n[j]), m.map((v, j) => v - n[j]), d, { step: 2.2, size: [1, 1], ...o }); } }
+  pipe(k, a, b, rad, o = {}, sides = 6) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), w = d.map(v => v / l), t = Math.abs(w[1]) > .9 ? [1, 0, 0] : [0, 1, 0], p = [w[1] * t[2] - w[2] * t[1], w[2] * t[0] - w[0] * t[2], w[0] * t[1] - w[1] * t[0]], pl = Math.hypot(...p), P = p.map(v => v / pl), Q = [w[1] * P[2] - w[2] * P[1], w[2] * P[0] - w[0] * P[2], w[0] * P[1] - w[1] * P[0]], at = i => { const g = i / sides * Math.PI * 2; return [0, 1, 2].map(j => (P[j] * Math.cos(g) + Q[j] * Math.sin(g)) * rad); }; for (let i = 0; i < sides; i++) { const m = at(i), n = at(i + 1); this.quad(k, a.map((v, j) => v + m[j]), n.map((v, j) => v - m[j]), d, { step: 2.2, size: [1, 1], ...o }); } }
 }
 
 // Convierte lo construido en mallas con su luz, y pone un halo a cada lámpara. emit: brilla solo; con fl 1 parpadea y con fl 2 no depende de la corriente.
@@ -62,7 +62,7 @@ export function bake(B, T, cut, L) {
   const group = new THREE.Group(), out = new Float32Array(12), OFF = .045; let verts = 0;
   for (const [key, g] of B.g) {
     const n = g.p.length / 3, col = new Float32Array(n * 3), fli = new Float32Array(n * 3), on = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); verts += n;
-    for (let i = 0; i < n; i++) {
+    L.key = key; for (let i = 0; i < n; i++) { // key: por si el cielo del mapa quiere saber qué se está iluminando
       const e = g.e[i], j = i * 3; if (e) { (e[1] === 2 ? on : e[1] ? fli : col).set(e[0], j); continue; }
       const nn = [g.n[j], g.n[j + 1], g.n[j + 2]]; L.shade(g.p[j] + nn[0] * OFF, g.p[j + 1] + nn[1] * OFF, g.p[j + 2] + nn[2] * OFF, nn, out); col.set(out.subarray(0, 3), j); fli.set(out.subarray(3, 6), j); on.set(out.subarray(9, 12), j);
     }

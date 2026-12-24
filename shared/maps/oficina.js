@@ -1,6 +1,7 @@
 // La oficina, sacada de un vídeo: recepción con cocina, pasillo, sala de reuniones, baño, estudio de fotos, despachos y zona de mesas.
 // Está un poco ensanchada para que se pueda jugar. x: oeste → este · z: norte → sur (la entrada queda al sur) · y: alto.
 export const INFO = {
+  ban: ['rocket', 'minigun', 'franco'], // armas que no salen: aquí no hay sitio para ellas
   id: 'oficina', name: 'La oficina', text: 'Despachos, pasillo y apagones', event: 'dark', start: 'pa_oficina', end: 'pa_end_of', minute: 'pa_minute_of', special: 'pa_power_of', rush: { name: 'Cortes de luz', text: 'La luz no deja de irse', pa: 'pa_cortes' }, links: 2.7,
   stage: { p: [3.05, 0, 7.7], yaw: .22, cam: [4.5, 1.42, 3.7], face: Math.PI, menu: .06, vote: .2, end: -.5 }, shot: [[7.7, 1.85, 4.5], Math.PI - 1.1, -.1],
 };
@@ -88,7 +89,7 @@ for (const [t, x, z, r, o = {}] of FURN) for (const b of PARTS[t](o)) { const p 
 // aparición: [x, y, z, hacia dónde mira]
 export const SPAWNS = [[7.4, 0, 7.6, .9], [1.3, 0, 8.3, 0], [3.4, 0, 1.0, Math.PI], [1.2, 0, -7.4, Math.PI], [3.7, 0, -7.7, Math.PI], [7.5, 0, -3.1, 1.6], [6.3, 0, 1.5, 1.57], [9.4, 0, -4.7, -.6], [12.5, 0, -7.4, .9], [9.7, 0, .7, -.9], [9.6, 0, 3.4, -1.57], [10.2, 0, 7.6, -1.57], [18.9, 0, 7.6, 1.57], [20.4, 0, 10.6, .8], [1.9, 0, -16.9, Math.PI], [9.8, 0, -17.1, 2.4], [9.2, 0, -10.6, 1.2], [15.6, 0, -10.2, .8], [12.2, 0, -14.0, 3.4], [14.2, 0, 4.2, 0]];
 export const ITEMS = [['med', 5.7, 0, -.4], ['med', 19.4, 0, 11.2], ['med', 1.2, 0, -15.6], ['med', 16.2, 0, -13.6], ['med', 10.9, 0, -7.6], ['ammo', 4.2, 0, 3.6], ['ammo', 1.25, 0, -5.2], ['ammo', 7.6, 0, -7.2], ['ammo', 13.4, 0, -2.6], ['ammo', 10.6, 0, 3.2], ['ammo', 13.9, 0, 7.6], ['ammo', 6.2, 0, -17.1], ['ammo', 12.6, 0, -9.6]];
-export const RACKS = [['canon', .8, 0, -11.5], ['smg', 4.2, 0, 8.6], ['smg', 7.9, 0, -16.2], ['smg', 16.8, 0, 7.05], ['trabuco', 4.28, 0, -10.36], ['trabuco', 6.6, 0, 4], ['katana', 3.75, 0, -5.3], ['katana', 12.78, 0, 2], ['taser', 1.8, 0, 5.2], ['taser', 11.7, 0, -5.66], ['mina', 10.4, 0, -1.9], ['mina', 14, 0, -13.1]];
+export const RACKS = [[.8, 0, -11.5], [4.2, 0, 8.6], [7.9, 0, -16.2], [16.8, 0, 7.05], [4.28, 0, -10.36], [6.6, 0, 4], [3.75, 0, -5.3], [12.78, 0, 2], [1.8, 0, 5.2], [11.7, 0, -5.66], [10.4, 0, -1.9], [14, 0, -13.1]];
 export const BARRELS = [[7.95, 0, 5], [2.0, 0, -2.4], [10.55, 0, -12.2], [.5, 0, -17.5], [8.9, 0, -6.6], [8.9, 0, -1.2], [9, 0, 8.65], [16.45, 0, -9.15], [18.1, 0, 12.0]];
 export const POWER_SPOTS = [[3.9, 0, 6], [4.1, 0, -3], [18.9, 0, 7.4], [13.6, 0, .3], [6.3, 0, -13.5], [13.4, 0, -10.4]];
 

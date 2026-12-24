@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { MAPS, BOXES, NODES, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, modeOf } from '../shared/map.js'; import { ROOMS, WALLS, LIM, roomAt } from '../shared/maps/barrio.js'; import { blocked, moveBody, steer, rayWorld, floorAt } from '../shared/physics.js'; import { MOVE, BARREL, FOG } from '../shared/config.js';
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function world(o = {}) { const c = { t: 100 }, g = new Game({ now: () => c.t, bots: 0, random: rnd, map: 'barrio', ...o }), step = s => { const e = c.t + s; while (c.t < e - 1e-9) { c.t = Math.min(e, c.t + 1 / 30); g.tick(); } }; const join = name => { const log = [], p = g.add({ name, char: 0, send: s => log.push(JSON.parse(s)) }); p.of = t => log.filter(m => m.t === t); return p; }; return { c, g, step, join }; }
-const things = () => [...SPAWNS, ...ITEMS.map(i => i.slice(1)), ...RACKS.map(i => i.slice(1)), ...POWER_SPOTS];
+const things = () => [...SPAWNS, ...ITEMS.map(i => i.slice(1)), ...RACKS, ...POWER_SPOTS];
 
 test('el barrio: todo está unido, nada tapa nada y a todo se llega andando', () => {
   useMap('barrio'); const E = edges(), seen = new Set([0]), q = [0]; while (q.length) for (const [v] of E[q.pop()]) if (!seen.has(v)) { seen.add(v); q.push(v); } assert.deepEqual(NODES.filter((_, i) => !seen.has(i)), []);
@@ -19,7 +19,7 @@ test('el barrio: nadie sale del mapa ni saltando desde la azotea, pero las balas
   assert.equal(rayWorld([0, 10, 16], [0, 0, 1], 30), null, 'desde la azotea se ve y se dispara a lo lejos'); assert.ok(rayWorld([0, 10, 16], [0, 0, 1], 30, null, true), 'pero lo que se tira choca con el límite');
 });
 test('en el barrio se cierra la niebla, y «Hora punta» es niebla una y otra vez', () => {
-  assert.equal(modeOf('punta', 'barrio').name, 'Niebla cerrada'); assert.equal(Object.keys(MAPS).length, 3);
+  assert.equal(modeOf('punta', 'barrio').name, 'Niebla cerrada'); assert.equal(Object.keys(MAPS).length, 6);
   for (const [mode, min] of [['normal', 2], ['punta', 7]]) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); step(299); const l = a.of('dark'); assert.equal(a.of('train').length, 0); assert.ok(l.length >= min, `${mode}: ${l.length} bancos`); for (const m of l) { const s = m.dark.t1 - m.dark.t0; assert.ok(s >= FOG.time[0] && s <= FOG.time[1]); } for (let i = 1; i < l.length; i++) assert.ok(l[i].dark.t0 > l[i - 1].dark.t1); }
 });
 for (const mode of ['normal', 'punta', 'luna', 'tiro', 'punos', 'suelo']) test('el barrio con bots: ' + mode, () => {
