@@ -1,0 +1,24 @@
+{
+  "name": "ultimo-metro",
+  "version": "1.0.0",
+  "description": "FPS multijugador estilo PSX en una estación de metro y una oficina. Todos contra todos; mapa, modo, duración y bots se votan.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test",
+    "build:models": "node tools/build-models.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@fontsource/silkscreen": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

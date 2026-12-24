@@ -1,0 +1,5 @@
+node_modules/
+data/
+# Su licencia no permite publicar los modelos sueltos
+source-models/psx_revolver.glb
+source-models/psx_double_barrel_shotgun.glb

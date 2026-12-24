@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Último Metro</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%23e0b92e'/><path d='M5 3h6v10H5v-2h4V9H6V7h3V5H5z' fill='%23101211'/></svg>">
+<link rel="stylesheet" href="/css/game.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="hurtdir"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="mark"><i></i><i></i><i></i><i></i></div>
+  <div id="tag"></div>
+  <div id="clock"><span id="time">5:00</span><small id="round">Ronda 1</small></div>
+  <ol id="mini"></ol>
+  <ul id="feed"></ul>
+  <div id="board"><b id="boardmark">3</b><span id="boardtext"></span></div>
+  <div id="msg"></div>
+  <div id="call"></div>
+  <div id="spot" hidden><i></i><span></span></div>
+  <div id="power" hidden><span></span><div class="bar"><i></i></div></div>
+  <div id="health"><b id="hp">100</b><div class="bar"><i id="hpbar"></i></div></div>
+  <div id="ammo"><b id="mag">6</b><span id="res">24</span><small id="wname">Revólver</small><div id="dyn"><kbd>G</kbd><span></span></div></div>
+  <ul id="slots"><li data-w="1"><kbd>1</kbd>Revólver</li><li data-w="2"><kbd>2</kbd>Escopeta</li><li data-w="0"><kbd>3</kbd>Puños</li><li data-w="-1" id="found" hidden><kbd>4</kbd><span></span></li></ul>
+  <div id="grab" hidden><kbd>E</kbd><span></span></div><div id="charge" hidden><i></i></div>
+  <div id="death"><h2></h2><p></p></div>
+</div>
+
+<section id="table" class="sheet" hidden><header><h2 id="tabletitle">Clasificación</h2><span id="tablesub"></span></header><table><thead><tr><th>#</th><th>Nombre</th><th>Bajas</th><th>Muertes</th><th>Ping</th></tr></thead><tbody></tbody></table><ul id="awards"></ul></section>
+
+<main id="menu" hidden>
+  <header><b class="line">3</b><h1>Último Metro</h1></header>
+  <p class="lead">Todos contra todos, en el andén o en la oficina. El mapa, el modo, la duración y los bots se votan antes de cada ronda.</p>
+  <form id="join">
+    <label for="name">Tu nombre</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Viajero">
+    <div class="pick">
+      <div id="cats" role="group" aria-label="Tipo de personaje"></div>
+      <div class="who"><button type="button" id="prev" aria-label="Personaje anterior">◄</button><output id="cname"></output><button type="button" id="next" aria-label="Personaje siguiente">►</button></div>
+    </div>
+    <button id="go" type="submit">Entrar a jugar</button>
+    <p id="status" role="status"></p>
+    <p id="invite" hidden>Para jugar juntos en la misma red, abrid <b></b> <button type="button">Copiar</button></p>
+  </form>
+  <nav><button type="button" data-tab="keys" class="on">Controles</button><button type="button" data-tab="top">Clasificación</button><button type="button" data-tab="opts">Ajustes</button><button type="button" data-tab="credits">Créditos</button></nav>
+  <div class="tab" id="tab-keys"><dl><dt>W A S D</dt><dd>moverse</dd><dt>Mayús</dt><dd>correr</dd><dt>Espacio</dt><dd>saltar</dd><dt>Clic izq.</dt><dd>disparar o golpear</dd><dt>Clic der.</dt><dd>apuntar, embestir con la catana o girar la ametralladora</dd><dt>R</dt><dd>recargar</dd><dt>F</dt><dd>patada: empuja y devuelve dinamita</dd><dt>G</dt><dd>lanzar dinamita</dd><dt>E</dt><dd>cambiar tu arma por la del suelo</dd><dt>X</dt><dd>lanzar el arma que has cogido</dd><dt>B</dt><dd>bailar</dd><dt>1 2 3 4 o rueda</dt><dd>cambiar de arma</dd><dt>Tab</dt><dd>marcador</dd></dl></div>
+  <div class="tab" id="tab-top" hidden><table><thead><tr><th>#</th><th>Nombre</th><th>Rondas ganadas</th><th>Bajas</th><th>Mejor ronda</th></tr></thead><tbody></tbody></table><p class="empty">Aún no ha terminado ninguna ronda. Sé la primera persona de la lista.</p></div>
+  <div class="tab" id="tab-opts" hidden></div>
+  <div class="tab" id="tab-credits" hidden><p><a href="https://sketchfab.com/3d-models/characters-psx-d940162487c3493b9e203d624fdd763a" target="_blank" rel="noopener">«Characters PSX»</a>, de Elbolillo, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Adaptados: se les ha añadido esqueleto y se ha reducido la textura.</p><p>«PSX Revolver», de Timnuts, y «PSX Double Barrel Shotgun», de Charckes (Sketchfab).</p><p>Sonidos y megafonía creados con ElevenLabs. Tipografías VT323 y Silkscreen. Motor three.js.</p></div>
+</main>
+
+<section id="vote" hidden aria-labelledby="votetitle">
+  <header><h2 id="votetitle">¿A qué jugamos?</h2><span id="votetime"></span></header>
+  <p id="voteinfo" role="status"></p>
+  <fieldset data-c="map"><legend>Mapa</legend><div class="maps"></div></fieldset>
+  <fieldset data-c="mode"><legend>Modo</legend><div class="modes"></div></fieldset>
+  <div class="pair">
+    <fieldset data-c="time"><legend>Duración</legend><div class="times"></div></fieldset>
+    <fieldset data-c="bots"><legend>Bots</legend><div class="count"></div></fieldset>
+  </div>
+  <fieldset data-c="level"><legend>Dificultad de los bots</legend><div class="levels"></div></fieldset>
+  <div class="row"><button type="button" id="ready"></button><button type="button" id="voteleave" class="ghost">Salir al menú</button></div>
+</section>
+
+<section id="pause" class="sheet" hidden><header><h2>En pausa</h2></header><p>La ronda sigue sin ti: te pueden disparar.</p><div id="pauseopts"></div><div class="row"><button id="resume">Volver al juego</button><button id="leave" class="ghost">Salir al menú</button></div></section>
+
+<div id="load"><b class="line">3</b><p id="loadtext">Encendiendo las luces…</p></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

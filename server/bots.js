@@ -1,0 +1,74 @@
+// Bots: patrullan por una red de nodos, van a por objetos cuando los necesitan y pelean mejor o peor según la dificultad.
+import { MAP, NODES } from '../shared/map.js'; import { WEAPONS, MOVE, W as ARM, isDark } from '../shared/config.js'; import { blocked, clear, steer } from '../shared/physics.js';
+const STYLE = { [ARM.revolver]: [11, 60], [ARM.shotgun]: [4.5, 15], [ARM.smg]: [7, 26], [ARM.trabuco]: [2.6, 7], [ARM.minigun]: [11, 45], [ARM.canon]: [13, 60], [ARM.rocket]: [10, 36], [ARM.katana]: [0, 5.5], [ARM.taser]: [4, 7.5] }; // distancia a la que se pelea con cada arma y alcance
+// La dificultad solo cambia cómo juegan: vida, daño y armas son los mismos para todos. Con dos valores, a cada bot le toca un punto entre el torpe y el fino.
+// react: lo que tarda en disparar al verte (s) · aim: error al apuntar (rad) · turn: lo rápido que gira (rad/s) · wait y gap: pausa fija y al azar entre tiros (s) · burst: con qué frecuencia corta una ráfaga y cuánto
+// see: hasta dónde ve (m) · hear: a qué distancia oye disparos (m) · pace: velocidad · jump y head: cuánto salta y cuánto busca la cabeza · lead: si se adelanta a tu movimiento · boom: espera entre dinamitas (s) · kick: espera entre patadas (s) · loot: ganas de coger armas
+const AI = {
+  facil: { react: [1.5, 1.05], aim: [.2, .14], turn: [3, 4.2], wait: .35, gap: [1.2, .7], burst: [.22, .9], see: 24, hear: 0, pace: .78, jump: 0, head: 0, lead: 0, boom: [24, 44], kick: 2.2, loot: .25 },
+  normal: { react: [.7, .5], aim: [.108, .048], turn: [6.5, 9.5], wait: .14, gap: [.52, .25], burst: [.06, .5], see: 34, hear: 0, pace: 1, jump: .12, head: 0, lead: 0, boom: [6, 20], kick: .5, loot: .45 },
+  dificil: { react: [.48, .34], aim: [.054, .034], turn: [11, 14], wait: .07, gap: [.22, .1], burst: [.03, .3], see: 46, hear: 14, pace: 1, jump: .16, head: .15, lead: .6, boom: [5, 13], kick: .3, loot: .6 },
+  pesadilla: { react: [.22, .13], aim: [.018, .01], turn: [17, 23], wait: .01, gap: [.08, .02], burst: [.01, .15], see: 60, hear: 28, pace: 1, jump: .22, head: .4, lead: 1, boom: [4, 9], kick: .15, loot: .75 },
+};
+export const BOT_NAMES = ['Revisor', 'Taquillero', 'Vagón 13', 'Trasbordo', 'El Carteras', 'Línea Negra', 'Torniquete', 'Hora Punta', 'Andenero', 'Maquinista', 'Sin Billete', 'Catenaria', 'Último Tren', 'Bocacalle', 'Rata Gris', 'Farolillo'];
+function walkable(a, b) { // ¿se puede ir andando en línea recta?
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), n = Math.ceil(l / .1); let y = a[1];
+  for (let i = 1; i <= n; i++) { const x = a[0] + dx * i / n, z = a[2] + dz * i / n; let ok = false; for (const s of [0, .2, .38, -.2, -.38]) if (!blocked(x, y + s + .02, z, .34, MOVE.h) && blocked(x, y + s - .25, z, .3, .23)) { y += s; ok = true; break; } if (!ok) return false; }
+  return Math.abs(y - b[1]) < .3;
+}
+const nets = {}; // caminos de cada mapa: se calculan la primera vez que hacen falta
+export function edges() {
+  if (nets[MAP.id]) return nets[MAP.id]; const E = nets[MAP.id] = NODES.map(() => []);
+  for (let i = 0; i < NODES.length; i++) for (let j = i + 1; j < NODES.length; j++) { const d = Math.hypot(NODES[i][0] - NODES[j][0], NODES[i][2] - NODES[j][2]); if (d < MAP.links && walkable(NODES[i], NODES[j]) && walkable(NODES[j], NODES[i])) { E[i].push([j, d]); E[j].push([i, d]); } }
+  return E;
+}
+const nearest = p => { let b = 0, s = 1e9; NODES.forEach((n, i) => { const d = Math.hypot(n[0] - p[0], (n[1] - p[1]) * 3, n[2] - p[2]); if (d < s && (d < 1.2 || clear([p[0], p[1] + .6, p[2]], [n[0], n[1] + .6, n[2]]))) { s = d; b = i; } }); return b; };
+export function route(from, to) {
+  const EDGES = edges(), a = nearest(from), z = nearest(to), D = NODES.map(() => 1e9), prev = [], done = new Set(); D[a] = 0;
+  for (;;) { let u = -1; D.forEach((d, i) => { if (!done.has(i) && d < 1e9 && (u < 0 || d < D[u])) u = i; }); if (u < 0 || u === z) break; done.add(u); for (const [v, d] of EDGES[u]) if (D[u] + d < D[v]) { D[v] = D[u] + d; prev[v] = u; } }
+  if (D[z] >= 1e9) return []; const path = [z]; while (path[0] !== a) path.unshift(prev[path[0]]); return path.map(i => NODES[i]);
+}
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export class Bot {
+  constructor(g, p) { this.g = g; this.p = p; this.fine = g.random(); this.reset(); }
+  reset() { if (this.level !== this.g.level) { this.level = this.g.level; this.k = Object.fromEntries(Object.entries(AI[this.level]).map(([k, v]) => [k, Array.isArray(v) && k !== 'burst' && k !== 'boom' ? v[0] + (v[1] - v[0]) * this.fine : v])); } this.path = []; this.foe = null; this.seen = 0; this.lastSeen = -9; this.strafe = 1; this.strafeT = 0; this.scan = 0; this.stuck = 0; this.err = [0, 0]; this.errT = 0; this.trigger = 0; this.high = false; }
+  alert(by) { if (!this.foe) { this.foe = by.id; this.seen = this.g.now() - .1; this.lastSeen = this.g.now(); } }
+  eye(q) { return [q.body.p[0], q.body.p[1] + MOVE.eye, q.body.p[2]]; }
+  look(t) { // busca el enemigo visible más cercano dentro del campo de visión
+    let best = null, bd = isDark(this.g.dark, t) ? 8 : this.k.see; /* a oscuras ven poco */ for (const q of this.g.players.values()) { if (q === this.p || q.dead || q.shield > t) continue; const dx = q.body.p[0] - this.p.body.p[0], dz = q.body.p[2] - this.p.body.p[2], d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(-dx, -dz) - this.p.yaw)); if (d > bd || (a > 1.15 && d > 3.5)) continue; if (clear(this.eye(this.p), this.eye(q)) || clear(this.eye(this.p), [q.body.p[0], q.body.p[1] + .9, q.body.p[2]])) { best = q; bd = d; } }
+    if (best) { if (this.foe !== best.id) { this.foe = best.id; this.seen = t; } this.lastSeen = t; this.known = best.body.p.slice(); }
+    this.visible = !!best && best.id === this.foe; if (!best && !this.foe && this.k.hear) { let near = this.k.hear; for (const q of this.g.players.values()) { const d = Math.hypot(q.body.p[0] - this.p.body.p[0], q.body.p[2] - this.p.body.p[2]); if (q !== this.p && !q.dead && t - (q.loud ?? -9) < .4 && d < near) { near = d; this.foe = q.id; this.seen = this.lastSeen = t; this.known = q.body.p.slice(); this.path = []; } } } /* ha oído un disparo: va a mirar */ if (!best && t - this.lastSeen > 4) this.foe = null;
+  }
+  goal() {
+    const { p, g } = this, need = p.hp < 45 ? 'med' : g.rules.bare ? null : p.res[1] + p.mag[1] < 8 && p.res[2] + p.mag[2] < 3 ? 'ammo' : null, me = p.body.p;
+    if (!p.gun && !need && g.guns.size && (g.rules.bare || g.random() < this.k.loot)) { let b = null, d = g.rules.bare ? 60 : 16; for (const q of g.guns.values()) { const l = Math.hypot(q.p[0] - me[0], q.p[2] - me[2]); if (l < d && q.p[1] > -.5) { d = l; b = q; } } if (b) return b.p; }
+    if (this.foe && this.known && !need) return this.known;
+    if (need || g.random() < .3) { const l = g.items.filter(i => i.type === (need || 'ammo') && i.at < g.now() && i.p[1] > -.5).sort((a, b) => Math.hypot(a.p[0] - me[0], a.p[2] - me[2]) - Math.hypot(b.p[0] - me[0], b.p[2] - me[2])); if (l[0]) return l[0].p; }
+    return NODES[Math.floor(g.random() * NODES.length)];
+  }
+  think(dt, t) {
+    const { p, g, k: K } = this, b = p.body, me = b.p; if ((this.scan -= dt) <= 0) { this.scan = .12; this.look(t); }
+    const foe = this.foe && g.players.get(this.foe), fight = foe && !foe.dead && this.visible; let wx = 0, wz = 0, speed = MOVE.walk, yaw = p.yaw, pitch = 0;
+    if (fight) {
+      const fly = p.weapon === ARM.rocket ? K.lead * Math.hypot(foe.body.p[0] - me[0], foe.body.p[2] - me[2]) / WEAPONS[ARM.rocket].speed : 0, dx = foe.body.p[0] + foe.body.v[0] * fly - me[0], dz = foe.body.p[2] + foe.body.v[2] * fly - me[2], d = Math.hypot(dx, dz) || .01; if ((this.errT -= dt) <= 0) { this.errT = .3 + g.random() * .4; this.err = [(g.random() - .5) * 2 * K.aim, (g.random() - .5) * 1.2 * K.aim]; this.high = g.random() < K.head; }
+      yaw = Math.atan2(-dx, -dz) + this.err[0] * (1 + Math.min(1, Math.hypot(foe.body.v[0], foe.body.v[2]) / 5)); pitch = Math.atan2(foe.body.p[1] + (this.high ? foe.H * .91 : 1.02) - me[1] - MOVE.eye, d) + this.err[1];
+      const has = w => p.mag[w] + p.res[w] > 0, own = p.gun && p.gun !== ARM.mina && d < STYLE[p.gun][1] * 1.6 && !(p.gun === ARM.rocket && d < 4), want = own ? p.gun : d < 9 && has(2) ? 2 : has(1) ? 1 : has(2) ? 2 : 0; if (want !== p.weapon && !p.reloadEnd && t > (this.swap || 0)) { p.weapon = want; this.swap = t + 1; p.cool = Math.max(p.cool, t + .35); }
+      if ((this.strafeT -= dt) <= 0) { this.strafeT = .5 + g.random() * 1.1; this.strafe = g.random() < .5 ? -1 : 1; if (g.random() < K.jump && b.ground) b.v[1] = MOVE.jump; }
+      const [ideal, far] = STYLE[p.weapon] || [0, 1.8], k = d > ideal + 1.5 ? 1 : d < ideal - 2 ? -.8 : 0; wx = dx / d * k + -dz / d * this.strafe * .8; wz = dz / d * k + dx / d * this.strafe * .8; if (ideal === 0) speed = MOVE.run;
+      const off = Math.abs(wrap(yaw - p.yaw)), W = WEAPONS[p.weapon]; if (W.spin) speed *= W.slow; if (W.charge || W.spin) g.hold(p, d < far); if (W.found && W.mag && p.mag[p.weapon] <= 0) { if (off < .3) g.hurl(p, { y: p.yaw, x: p.pitch + .05 }); } else if (W.mag && p.mag[p.weapon] === 0) g.startReload(p);
+      else if (t - this.seen > K.react && off < .16 && t > p.cool + this.trigger && !p.reloadEnd && d < far && (!W.charge || t - p.charge > W.charge) && (!W.spin || t - p.charge > W.spin)) { this.trigger = W.auto ? (g.random() < K.burst[0] ? K.burst[1] : 0) : K.wait + g.random() * K.gap; g.fire(p, { w: p.weapon, y: p.yaw, x: p.pitch, s: Math.floor(g.random() * 1e9) + 1, mv: Math.hypot(b.v[0], b.v[2]) > 2.5, h: W.lunge && d > 2.4 ? 1 : 0 }); if (W.dash) { const v = d > 2.4 ? W.lunge.dash : W.dash; b.v[0] -= Math.sin(p.yaw) * v; b.v[2] -= Math.cos(p.yaw) * v; b.v[1] = Math.max(b.v[1], 1.4); b.ground = false; } }
+      if (d < 1.9 && off < .5 && t > p.kickCool + K.kick + g.random() * (K.kick + .5)) g.kick(p, { y: p.yaw }); else if (d > 7 && d < 17 && off < .16 && p.dyn > 0 && t > (this.boom || 0)) { this.boom = t + K.boom[0] + g.random() * (K.boom[1] - K.boom[0]); if (this.lit) g.toss(p, { y: p.yaw, x: p.pitch + .1 }); this.lit = true; }
+      this.path = [];
+    } else {
+      if (p.gun === ARM.mina && b.ground && t > (this.mineAt || 0)) { this.mineAt = t + 5 + g.random() * 8; if (this.laid) { p.weapon = ARM.mina; g.fire(p, { w: ARM.mina, y: p.yaw, x: -1.1, s: 1 }); if (p.weapon === ARM.mina && !g.rules.bare) p.weapon = 1; } this.laid = true; }
+      if (p.charge) g.hold(p, false); if (!g.rules.bare && !g.rules.melee) for (const w of [1, 2]) if (!p.reloadEnd && p.mag[w] < WEAPONS[w].mag && p.res[w] > 0) { p.weapon = w; g.startReload(p); break; }
+      if (!this.path.length) this.path = route(me, this.goal());
+      const n = this.path[0]; if (n) { const dx = n[0] - me[0], dz = n[2] - me[2], d = Math.hypot(dx, dz); if (d < .55) this.path.shift(); else { wx = dx / d; wz = dz / d; yaw = Math.atan2(-dx, -dz); } } speed = this.foe ? MOVE.run : MOVE.walk + .6;
+    }
+    if (MAP.event !== 'train') { /* sin vías no hay foso */ } else if (me[1] < -.4) { wx = me[0] > 5.9 ? -1 : -.8; wz = 0; yaw = Math.PI / 2; if (b.ground) b.v[1] = MOVE.jump; speed = MOVE.run; } // si cae a la vía, sale corriendo
+    else if (me[0] > 4.55 && b.ground) wx = Math.min(wx, -.35); // no se acerca al borde
+    const turn = (fight ? K.turn : 6) * dt; p.yaw = wrap(p.yaw + Math.max(-turn, Math.min(turn, wrap(yaw - p.yaw)))); p.pitch += Math.max(-turn, Math.min(turn, pitch - p.pitch));
+    steer(b, wx, wz, speed * (me[1] < -.4 ? 1 : K.pace), dt);
+    if (Math.hypot(wx, wz) > .3) { this.stuck = Math.hypot(b.v[0], b.v[2]) < .7 ? this.stuck + dt : 0; if (this.stuck > .5) { this.stuck = 0; this.path = []; this.strafe *= -1; if (b.ground) b.v[1] = MOVE.jump * .9; } }
+  }
+}

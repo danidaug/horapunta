@@ -1,0 +1,37 @@
+// Descarga las tomas de ElevenLabs a source-sounds/ a partir de las respuestas JSON guardadas.
+// Uso: node tools/download-sounds.mjs respuesta1.json respuesta2.json ...
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'source-sounds');
+const NAMES = [
+  ['Single heavy magnum', 'revolver'], ['Single 12 gauge', 'shotgun'], ['Empty gun', 'dry'], ['Revolver reload', 'revolver_reload'],
+  ['Double barrel shotgun reload', 'shotgun_reload'], ['Fast fist', 'swing'], ['Bare knuckle', 'punch'], ['One single boot', 'step'],
+  ['Bullet hitting a concrete', 'impact'], ['Bullet hitting flesh', 'flesh'], ['Man grunting', 'hurt_m'], ['Woman grunting', 'hurt_f'],
+  ['Man death', 'death_m'], ['Woman death', 'death_f'], ['Monster creature', 'death_x'], ['Subway train passing', 'train_loop'],
+  ['Old subway train', 'train_horn'], ['Abandoned underground', 'ambience'], ['Failing fluorescent', 'buzz'], ['Grabbing a box', 'ammo'],
+  ['Health item', 'health'], ['Train station public', 'chime'], ['Body falling', 'bodyfall'], ['Boxing ring', 'bell'], ['Body struck', 'train_hit'],
+  ['[neutral station announcer] Atención. Próximo', 'pa_train'], ['[neutral station announcer] Atención, señores', 'pa_minute'],
+  ['[neutral station announcer] Fin', 'pa_end'], ['[neutral station announcer] Bienvenidos', 'pa_start'],
+  ['Dynamite explosion', 'explosion'], ['Burning dynamite fuse', 'fuse'], ['Power-up pickup', 'power'], ['Cheap 90s eurodance', 'dance'], ['Heavy boot kick', 'kick'],
+  ['[neutral station announcer] Primera', 'pa_first'], ['[neutral station announcer] Doble', 'pa_double'], ['[neutral station announcer] ¡Triple', 'pa_triple'], ['[neutral station announcer] ¡Imparable', 'pa_streak'],
+  ['[neutral station announcer] Atención. Objeto', 'pa_power'], ['[neutral station announcer] Ronda especial. Gravedad', 'pa_luna'], ['[neutral station announcer] Ronda especial. Cabezones', 'pa_cabezones'],
+  ['[neutral station announcer] Ronda especial. A puño', 'pa_punos'], ['[neutral station announcer] Ronda especial. Lluvia', 'pa_dinamita'], ['[neutral station announcer] Ronda especial. Hora', 'pa_punta'], ['[neutral station announcer] Ronda especial. Un solo', 'pa_tiro'],
+  ['[neutral station announcer] Bienvenidos a la oficina', 'pa_oficina'], ['[neutral station announcer] Comienza la vot', 'pa_vote'], ['[neutral station announcer] Atención. Han saltado', 'pa_dark'], ['[neutral station announcer] Fin de la jornada', 'pa_end_of'], ['[neutral station announcer] Atención. Queda un minuto', 'pa_minute_of'],
+  ['[neutral station announcer] Ronda especial. Cortes', 'pa_cortes'], ['[neutral station announcer] Atención. Objeto especial en la oficina', 'pa_power_of'], ['Power outage', 'dark_off'], ['Electricity comes back', 'dark_on'], ['Empty office at night', 'office'],
+  ['Single submachine gun', 'smg'], ['Blunderbuss blast', 'trabuco'], ['Minigun firing', 'minigun'], ['Rotary gun barrels', 'spin'], ['Railgun charging', 'charge'], ['Railgun shot', 'canon'], ['Rocket launcher firing', 'rocket'], ['Rocket motor', 'rocket_fly'],
+  ['Katana swing', 'katana'], ['Sword blade cutting', 'slice'], ['Taser gun shot', 'taser'], ['Land mine being', 'mina'], ['Picking up a heavy weapon', 'pickup'], ['Metal gun thrown', 'clatter'], ['[neutral station announcer] Ronda especial. Desarmados', 'pa_suelo'],
+];
+fs.mkdirSync(OUT, { recursive: true });
+const seen = new Set(), counts = {}, jobs = [];
+for (const f of process.argv.slice(2)) {
+  const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const g of j.generations) {
+    if (seen.has(g.id)) continue; seen.add(g.id);
+    if (g.status !== 'completed') { console.log('PENDIENTE', g.prompt, g.status); continue; }
+    const n = NAMES.filter(([p]) => g.prompt.startsWith(p)).sort((a, b) => b[0].length - a[0].length)[0]; // el comienzo más largo manda
+    if (!n) { console.log('SIN NOMBRE', g.prompt); continue; }
+    counts[n[1]] = (counts[n[1]] || 0) + 1;
+    jobs.push([path.join(OUT, `${n[1]}_${counts[n[1]]}.mp3`), g.content_url]);
+  }
+}
+await Promise.all(jobs.map(async ([p, u]) => { const r = await fetch(u); if (!r.ok) return console.log('ERROR', r.status, p); fs.writeFileSync(p, Buffer.from(await r.arrayBuffer())); }));
+console.log(counts, fs.readdirSync(OUT).length);
