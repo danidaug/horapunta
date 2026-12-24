@@ -29,7 +29,7 @@ export class Flights { // la posición sale de la misma fórmula que en el servi
   clear() { clearAll(this); }
   update(dt, t, cam) {
     for (const [n, x] of this.l) {
-      const e = t - x.t0, p = flyAt(x, t); if (e > 7) { this.drop(n); continue; } const d = p.map((v, i) => v - x.at[i]), l = Math.hypot(...d); if (l > 1e-4 && !x.stop && rayWorld(x.at, d.map(v => v / l), l)) x.stop = true; if (!x.stop) x.at = p; // choca: espera a que lo confirme el servidor
+      const e = t - x.t0, p = flyAt(x, t); if (e > 7) { this.drop(n); continue; } const d = p.map((v, i) => v - x.at[i]), l = Math.hypot(...d); if (l > 1e-4 && !x.stop && rayWorld(x.at, d.map(v => v / l), l, null, x.k !== 'rocket')) x.stop = true; if (!x.stop) x.at = p; // choca: espera a que lo confirme el servidor
       const k = Math.max(0, 1 - Math.max(0, e) / .18), q = x.at.map((v, i) => v + x.off[i] * k), o = x.gun.o; o.position.set(...q); x.gun.update(dt); for (const m of mats(x.gun)) this.station.light(x.at, m, 1.4);
       if (x.k === 'rocket') { o.lookAt(q[0] - x.v[0], q[1] - x.v[1], q[2] - x.v[2]); o.rotateZ(e * 9); x.h.position.set(q[0], q[1], q[2]); x.h.quaternion.copy(cam.quaternion); x.h.scale.setScalar(.8 + Math.random() * .5); if ((x.puff -= dt) <= 0 && !x.stop) { x.puff = .022; const s = x.v.map(v => v / Math.hypot(...x.v)), b = q.map((v, i) => v - s[i] * .3); this.fx.part('smoke', b, [Math.random() * .4 - .2, .25, Math.random() * .4 - .2], { life: .9, size: .16, grow: .6, op: .55 }); this.fx.part('spark', b, s.map(v => -v * 3), { life: .12, size: .3, grow: -.4 }); } this.audio.loop('fly' + n, 'rocket_fly', { p: q, vol: 1, ref: 4, roll: 1.3 }); }
       else { o.quaternion.setFromAxisAngle(UP, Math.atan2(-x.v[0], -x.v[2])); o.rotateX(-e * 17); }

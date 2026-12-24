@@ -1,6 +1,6 @@
 # Último Metro
 
-FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado o en la oficina. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
+FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina o en un barrio de bloques entre la niebla. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
 ## Jugar
 
@@ -30,7 +30,7 @@ Para jugar por internet hace falta alojarlo en un servidor con Node 18 o superio
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro` u `oficina` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina` o `barrio` | se vota |
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro` o `suelo` | se vota |
 | `ROUND` | Fija los segundos por ronda | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
@@ -62,6 +62,7 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 
 - **El andén**: de vez en cuando pasa un metro que arrolla a quien esté en la vía.
 - **La oficina**: recepción con cocina, pasillo, sala de mesas, reuniones, taller, estudio y despachos. De vez en cuando se va la luz unos segundos; quedan las ventanas, las señales de salida y una linterna débil.
+- **El barrio**: un patio entre bloques de pisos, con tienda, sótano, pisos comunicados y azoteas a las que se sube por tres escaleras. De vez en cuando se cierra la niebla y solo se ve de cerca.
 
 ## Reglas
 
@@ -106,7 +107,7 @@ Además del normal («Todos contra todos») hay siete. «Sorpresa» elige uno de
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A puño limpio | Sin armas ni dinamita: puñetazos y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz) | Pasan metros sin parar, o la luz se va una y otra vez |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso |
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con los puños y solo valen las armas del suelo |
 

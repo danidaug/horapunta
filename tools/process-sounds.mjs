@@ -20,6 +20,7 @@ const PLAN = {
   ambience: [[2], { loop: [0, 24], fade: .5 }], buzz: [[3], { loop: [0, 5], fade: .3 }],
   smg: [[1, 3], { drive: 2.6 }], trabuco: [[1, 3, 4], { drive: 3 }], minigun: [[3], { loop: [2, 6], fade: .4, drive: 2 }], spin: [[1], { loop: [2, 6], fade: .5 }], charge: [[2], { drive: 1.5 }], canon: [[1, 2, 4], { drive: 2.8 }], rocket: [[1, 3], { drive: 2.2 }], rocket_fly: [[2], { loop: [2, 6], fade: .5 }],
   katana: [[1, 2, 4], { gain: .8 }], slice: [[1, 2, 3], { drive: 1.5 }], taser: [[1, 2], { drive: 1.5 }], mina: [[4], {}], pickup: [[1, 4], {}], clatter: [[1, 3], {}], pa_suelo: [[1], { pa: true }],
+  wind: [[4], { loop: [1, 26], fade: 1 }], siren: [[2], {}], pa_barrio: [[1], { pa: true }], pa_niebla: [[1], { pa: true }], pa_minute_ba: [[1], { pa: true }], pa_end_ba: [[1], { pa: true }], pa_power_ba: [[1], { pa: true }], pa_cerrada: [[1], { pa: true }],
 };
 const manifest = {};
 for (const [name, [takes, o]] of Object.entries(PLAN)) {

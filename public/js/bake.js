@@ -13,7 +13,8 @@ function hit(F, ox, oy, oz, dx, dy, dz, max) { // ¿algo tapa el segmento?
   } return false;
 }
 const AO = [[.8, .6, 0], [-.8, .6, 0], [0, .6, .8], [0, .6, -.8], [0, 1, 0]];
-export function lighting(boxes, lights, AMB) {
+// sky(x, y, z, n, out): lo que llega del cielo en los mapas al aire libre
+export function lighting(boxes, lights, AMB, sky) {
   const live = lights.filter(l => !l.dead), near = new Map(), touch = (x, y, z, r) => boxes.filter(b => x + r > b[0] && x - r < b[3] && y + r > b[1] && y - r < b[4] && z + r > b[2] && z - r < b[5]);
   for (const l of live) l.F = pack(touch(l.x, l.y, l.z, l.rad + 1)); // solo las cajas que puede tocar cada luz
   const around = (x, y, z) => { const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = Math.floor(z / CELL), id = (i + 512) * 1048576 + (j + 32) * 4096 + k + 512; let F = near.get(id); if (!F) { const r = CELL / 2 + 1; near.set(id, F = pack(touch((i + .5) * CELL, (j + .5) * CELL, (k + .5) * CELL, r))); } return F; };
@@ -28,7 +29,7 @@ export function lighting(boxes, lights, AMB) {
         const v = k * k * (.22 + .78 * Math.max(0, nl)) * .62, o = l.on ? 9 : l.fl ? 3 : 0; out[o] += l.col[0] * v; out[o + 1] += l.col[1] * v; out[o + 2] += l.col[2] * v; out[6] += dx / d * v; out[7] += dy / d * v; out[8] += dz / d * v;
       }
     }
-    const up = n ? .82 + .18 * n[1] : 1; for (let i = 0; i < 3; i++) { out[i] = (out[i] + AMB[i] * up) * ao; out[i + 3] *= ao; out[i + 9] *= ao; }
+    if (sky) sky(px, py, pz, n, out); const up = n ? .82 + .18 * n[1] : 1; for (let i = 0; i < 3; i++) { out[i] = (out[i] + AMB[i] * up) * ao; out[i + 3] *= ao; out[i + 9] *= ao; }
   }
   return { live, shade };
 }
@@ -66,7 +67,7 @@ export function bake(B, T, cut, L) {
       const nn = [g.n[j], g.n[j + 1], g.n[j + 2]]; L.shade(g.p[j] + nn[0] * OFF, g.p[j + 1] + nn[1] * OFF, g.p[j + 2] + nn[2] * OFF, nn, out); col.set(out.subarray(0, 3), j); fli.set(out.subarray(3, 6), j); on.set(out.subarray(9, 12), j);
     }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.t, 2)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aFli', new THREE.BufferAttribute(fli, 3)); geo.setAttribute('aOn', new THREE.BufferAttribute(on, 3)); geo.setIndex(g.i);
-    const m = new THREE.Mesh(geo, baked(cut[key] || T[key], cut[key] ? { cutout: true, offset: 1, side: cut[key].both ? THREE.DoubleSide : THREE.FrontSide } : { flat: key === 'white' })); m.matrixAutoUpdate = false; group.add(m);
+    const m = new THREE.Mesh(geo, baked(cut[key] || T[key], cut[key] ? { cutout: true, offset: 1, side: cut[key].both ? THREE.DoubleSide : THREE.FrontSide, sky: cut[key].sky } : { flat: key === 'white' || T[key].sky, sky: T[key].sky })); m.matrixAutoUpdate = false; group.add(m);
   }
   const glowT = TX.glow(), halos = []; for (const l of L.live) { if (l.y < 1.3 || l.halo === 0) continue; const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), dynamic(glowT, { add: true, flat: true })), m = Math.max(...l.col), w = l.halo || (l.len < .5 ? 1.2 : 2.4); s.position.set(l.x, l.y - .02, l.z); s.scale.set(w, l.len < .5 || l.halo ? w : 1.5, 1); s.material.uniforms.uAmb.value.set(...l.col.map(c => c / m)); s.userData = l; halos.push(s); group.add(s); }
   group.userData.update = cam => { for (const h of halos) { h.quaternion.copy(cam.quaternion); h.material.uniforms.uOpacity.value = .28 * (h.userData.on ? 1 : U.uDim.value.y * (h.userData.fl ? U.uFlick.value : 1)); } }; return { group, verts };

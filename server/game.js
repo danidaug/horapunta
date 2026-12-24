@@ -1,5 +1,5 @@
 // Partida autoritativa: vida, munición, impactos con compensación de latencia, metro, objetos, rondas y clasificación.
-import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, TIMES, DARK, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, STUN, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
+import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, TIMES, DARK, FOG, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, STUN, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
 import { MAPS, MAP, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, barrelBox } from '../shared/map.js';
 import { moveBody, blocked, clear, rayWorld, rayPlayer, throwBody, stepToss, blastAt, shove, rayBox, launch, flyAt, floorAt, mineSpot, mineBox, STEP } from '../shared/physics.js';
 import { CHARACTERS } from '../shared/characters.js';
@@ -7,6 +7,7 @@ import { Bot, BOT_NAMES } from './bots.js';
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, finite = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
 const OPTIONS = { map: o => typeof o === 'string' && Object.hasOwn(MAPS, o), mode: o => typeof o === 'string' && (o === 'azar' || Object.hasOwn(MODES, o)), time: o => TIMES.includes(o), bots: o => BOTS.includes(o), level: o => typeof o === 'string' && Object.hasOwn(LEVELS, o) }; // lo que se vota
+const EVENT = { dark: DARK, fog: FOG }; // lo que pasa de vez en cuando en cada mapa
 export class Game {
   // mode, map, roundTime, bots y level fijan esa opción y la quitan de la votación. Con bots fijados, rellenan la sala hasta ese número. vote: false pasa de una ronda a otra sin votar.
   constructor({ now = () => performance.now() / 1000, board, bots = null, level = null, roundTime = null, random = Math.random, mode = null, map = null, vote = true } = {}) {
@@ -45,7 +46,7 @@ export class Game {
   flights(t, span) { // cohetes y armas en el aire: del punto anterior al actual, en línea recta
     const train = span && [TRAIN.x0, TRAIN.y0, span.z0, TRAIN.x1, TRAIN.y1, span.z1];
     for (const s of [...this.flying]) {
-      const to = flyAt(s, t), d = to.map((v, i) => v - s.last[i]), l = Math.hypot(...d); if (l < 1e-4) continue; for (let i = 0; i < 3; i++) d[i] /= l; const solid = [train, ...this.barrels.map(b => b.on ? barrelBox(b.p) : null)], wall = rayWorld(s.last, d, l, solid); let max = wall ? wall.t : l, who = null, head = false;
+      const to = flyAt(s, t), d = to.map((v, i) => v - s.last[i]), l = Math.hypot(...d); if (l < 1e-4) continue; for (let i = 0; i < 3; i++) d[i] /= l; const solid = [train, ...this.barrels.map(b => b.on ? barrelBox(b.p) : null)], wall = rayWorld(s.last, d, l, solid, s.k !== 'rocket'); let max = wall ? wall.t : l, who = null, head = false;
       for (const q of this.players.values()) { if (q.dead || (q.id === s.by && t - s.t0 < .35)) continue; const h = rayPlayer(s.last, d, q.body.p, q.H, max, this.rules.head || 1); if (h) { max = h.t; who = q; head = h.head; } }
       if (!who && !wall) { s.last = to; if (to[1] < -8 || t - s.t0 > 6) { this.flying.splice(this.flying.indexOf(s), 1); this.cast({ t: 'land', n: s.n, p: to.map(r2) }); } continue; }
       this.flying.splice(this.flying.indexOf(s), 1); const at = s.last.map((v, i) => v + d[i] * Math.max(0, max - .06)), by = this.players.get(s.by) || null;
@@ -236,9 +237,10 @@ export class Game {
     if (MAP.event === 'train' && this.phase !== 'vote') { // el metro
       if (!this.train && t >= this.nextEvent) { this.train = { t0: t + TRAIN.warn, dir: this.random() < .5 ? 1 : -1 }; this.cast({ t: 'train', train: this.train }); }
       if (this.train && t > this.train.t0 + TRAIN.duration) { this.train = null; this.nextEvent = again(this.rules.every || TRAIN.every) - TRAIN.warn; }
-    } else if (MAP.event === 'dark' && this.phase === 'play') { // se va la luz
-      if (!this.dark && t >= this.nextEvent) { const t0 = t + DARK.warn; this.dark = { t0, t1: t0 + DARK.time[0] + this.random() * (DARK.time[1] - DARK.time[0]) }; this.cast({ t: 'dark', dark: this.dark }); }
-      if (this.dark && t > this.dark.t1) { this.dark = null; this.nextEvent = again(this.rules.every || DARK.every); }
+    } else if (EVENT[MAP.event] && this.phase === 'play') { // se va la luz o se cierra la niebla
+      const E = EVENT[MAP.event];
+      if (!this.dark && t >= this.nextEvent) { const t0 = t + E.warn; this.dark = { t0, t1: t0 + E.time[0] + this.random() * (E.time[1] - E.time[0]) }; this.cast({ t: 'dark', dark: this.dark }); }
+      if (this.dark && t > this.dark.t1) { this.dark = null; this.nextEvent = again(this.rules.every || E.every); }
     }
     const span = trainSpan(this.train, t); if (this.phase === 'play') { this.explosives(t, span); this.flights(t, span); this.watch(t); if (!this.power && t >= this.nextPower) { const k = Object.keys(POWERS); this.power = { i: Math.floor(this.random() * POWER_SPOTS.length), k: k[Math.floor(this.random() * k.length)] }; this.cast({ t: 'power', ...this.power }); } }
     for (const p of this.players.values()) {

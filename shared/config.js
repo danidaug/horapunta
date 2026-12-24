@@ -33,7 +33,7 @@ export const WEAPONS = [
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 5;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 6;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
@@ -73,6 +73,8 @@ export const LEVELS = {
 
 // Apagones de la oficina: cada cuánto y cuánto duran.
 export const DARK = { warn: .9, every: [40, 70], time: [6, 11] };
+// Bancos de niebla del barrio.
+export const FOG = { warn: 2.2, every: [45, 75], time: [14, 20] };
 export const isDark = (d, t) => !!d && t >= d.t0 && t < d.t1;
 
 export const PICKUPS = { med: { hp: 50, respawn: 22 }, ammo: { rounds: [0, 12, 6], respawn: 18 } };

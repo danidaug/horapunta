@@ -1,0 +1,27 @@
+// El barrio: varias alturas, tres escaleras y bancos de niebla.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Game } from '../server/game.js'; import { edges, route } from '../server/bots.js';
+import { MAPS, BOXES, NODES, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, modeOf } from '../shared/map.js'; import { ROOMS, WALLS, LIM, roomAt } from '../shared/maps/barrio.js'; import { blocked, moveBody, steer, rayWorld, floorAt } from '../shared/physics.js'; import { MOVE, BARREL, FOG } from '../shared/config.js';
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function world(o = {}) { const c = { t: 100 }, g = new Game({ now: () => c.t, bots: 0, random: rnd, map: 'barrio', ...o }), step = s => { const e = c.t + s; while (c.t < e - 1e-9) { c.t = Math.min(e, c.t + 1 / 30); g.tick(); } }; const join = name => { const log = [], p = g.add({ name, char: 0, send: s => log.push(JSON.parse(s)) }); p.of = t => log.filter(m => m.t === t); return p; }; return { c, g, step, join }; }
+const things = () => [...SPAWNS, ...ITEMS.map(i => i.slice(1)), ...RACKS.map(i => i.slice(1)), ...POWER_SPOTS];
+
+test('el barrio: todo está unido, nada tapa nada y a todo se llega andando', () => {
+  useMap('barrio'); const E = edges(), seen = new Set([0]), q = [0]; while (q.length) for (const [v] of E[q.pop()]) if (!seen.has(v)) { seen.add(v); q.push(v); } assert.deepEqual(NODES.filter((_, i) => !seen.has(i)), []);
+  for (const s of things()) { assert.ok(!blocked(s[0], s[1] + .01, s[2], .36), `tapado ${s}`); assert.ok(Math.abs(floorAt([s[0], s[1] + .3, s[2]])[1] - s[1]) < .02, `sin suelo ${s}`); assert.ok(route([-6.4, 0, 5.8], s.slice(0, 3)).length, `sin camino a ${s}`); }
+  for (const b of BARRELS) { assert.ok(!blocked(b[0], b[1] + .01, b[2], BARREL.r, BARREL.h), `bidón ${b}`); for (const s of things()) assert.ok(Math.hypot(b[0] - s[0], (b[1] - s[1]) * 3, b[2] - s[2]) > 1.1, `bidón ${b} sobre ${s}`); }
+  assert.ok(BOXES.every(b => b[0] < b[3] && b[1] < b[4] && b[2] < b[5])); for (const [i, r] of ROOMS.entries()) assert.ok(NODES.some(n => roomAt(n[0], n[1] + .5, n[2]) === r || roomAt(n[0], n[1] + .5, n[2]) === i), `nadie puede entrar en ${r[0]}`);
+});
+test('el barrio: por todos los huecos de puerta cabe una persona andando', () => {
+  useMap('barrio'); let n = 0; for (const [ax, c0, c1, , , y0, , ...holes] of WALLS) for (const [u, v, p, q] of holes) { if (q - p < 1.74 || p !== y0) continue; const m = (u + v) / 2, mid = (c0 + c1) / 2; for (const s of [-1, 1]) { const at = k => ax === 'x' ? [mid + k, y0 + .01, m] : [m, y0 + .01, mid + k], b = { p: at(-s * .75), v: [0, 0, 0], ground: true }; assert.ok(!blocked(...b.p), `tapado ${ax} ${c0} ${m} ${y0}`); for (let i = 0; i < 40; i++) { steer(b, ax === 'x' ? s : 0, ax === 'x' ? 0 : s, MOVE.walk, 1 / 60); moveBody(b, 1 / 60); } assert.ok(((ax === 'x' ? b.p[0] : b.p[2]) - mid) * s > .5, `no se cruza ${ax} ${c0} ${m} ${y0} ${s}`); n++; } } assert.equal(n, 36);
+});
+test('el barrio: nadie sale del mapa ni saltando desde la azotea, pero las balas sí pasan', () => {
+  useMap('barrio'); for (const [x, y, z] of [[-17, 8.4, 14], [19, 8.4, 14], [2, 8.4, 17], [-17, 0, -20], [0, 0, -26], [19.3, 0, -20]]) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, b = { p: [x, y, z], v: [0, 0, 0], ground: true }; for (let i = 0; i < 180; i++) { if (b.ground && i % 20 === 0) b.v[1] = MOVE.jump; steer(b, Math.sin(a), Math.cos(a), MOVE.run, 1 / 60); moveBody(b, 1 / 60); } assert.ok(b.p[0] > LIM[0] - .1 && b.p[0] < LIM[1] + .1 && b.p[2] > LIM[2] - .1 && b.p[2] < LIM[3] + .1 && b.p[1] > -.1, `fuera desde ${[x, y, z]}: ${b.p.map(v => v.toFixed(1))}`); }
+  assert.equal(rayWorld([0, 10, 16], [0, 0, 1], 30), null, 'desde la azotea se ve y se dispara a lo lejos'); assert.ok(rayWorld([0, 10, 16], [0, 0, 1], 30, null, true), 'pero lo que se tira choca con el límite');
+});
+test('en el barrio se cierra la niebla, y «Hora punta» es niebla una y otra vez', () => {
+  assert.equal(modeOf('punta', 'barrio').name, 'Niebla cerrada'); assert.equal(Object.keys(MAPS).length, 3);
+  for (const [mode, min] of [['normal', 2], ['punta', 7]]) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); step(299); const l = a.of('dark'); assert.equal(a.of('train').length, 0); assert.ok(l.length >= min, `${mode}: ${l.length} bancos`); for (const m of l) { const s = m.dark.t1 - m.dark.t0; assert.ok(s >= FOG.time[0] && s <= FOG.time[1]); } for (let i = 1; i < l.length; i++) assert.ok(l[i].dark.t0 > l[i - 1].dark.t1); }
+});
+for (const mode of ['normal', 'punta', 'luna', 'tiro', 'punos', 'suelo']) test('el barrio con bots: ' + mode, () => {
+  const { g, step, join } = world({ bots: 8, mode, roundTime: 300 }), a = join('Ana'); a.dead = true; a.respawnAt = 1e9; const floors = new Set(); let far = 0; for (let i = 0; i < 150; i++) { step(.5); for (const p of g.players.values()) if (p.bot && !p.dead) { const [x, y, z] = p.body.p; assert.ok([x, y, z].every(Number.isFinite) && y > -.1 && y < 14 && x > LIM[0] - .2 && x < LIM[1] + .2 && z > LIM[2] - .2 && z < LIM[3] + .2, `${p.name} fuera: ${p.body.p}`); floors.add(y < 1 ? 0 : y < 4.5 ? 1 : y < 7.5 ? 2 : 3); far = Math.max(far, y); } } assert.ok(a.of(mode === 'punos' ? 'hit' : 'kill').length >= 3, `${a.of('kill').length} bajas`); assert.ok(floors.size >= 3, [...floors].join()); console.log('  ', mode, a.of('kill').length, 'bajas,', a.of('boom').length, 'explosiones, alturas', [...floors].sort().join());
+});

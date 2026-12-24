@@ -2,8 +2,14 @@
 import { BOXES } from './map.js'; import { MOVE, DYNAMITE, aimDir } from './config.js';
 const { hw, h, step } = MOVE;
 
+// Las cajas de cada mapa, repartidas en cuadros de 4 m con medio metro de margen: para chocar solo hay que mirar las del cuadro de uno, en el mismo orden.
+const CELL = 4, grids = new WeakMap();
+export function near(x, z) {
+  let g = grids.get(BOXES); if (!g) grids.set(BOXES, g = new Map()); const i = Math.floor(x / CELL), j = Math.floor(z / CELL), id = (i + 500) * 1000 + j; let l = g.get(id);
+  if (!l) g.set(id, l = BOXES.filter(b => (i + 1) * CELL + .5 > b[0] && i * CELL - .5 < b[3] && (j + 1) * CELL + .5 > b[2] && j * CELL - .5 < b[5])); return l;
+}
 export function blocked(x, y, z, r = hw, height = h) {
-  for (const b of BOXES) if (x + r > b[0] && x - r < b[3] && z + r > b[2] && z - r < b[5] && y + height > b[1] && y < b[4]) return b;
+  for (const b of r <= .5 ? near(x, z) : BOXES) if (x + r > b[0] && x - r < b[3] && z + r > b[2] && z - r < b[5] && y + height > b[1] && y < b[4]) return b;
   return null;
 }
 // Mueve un cuerpo {p, v, ground} sorteando escalones. Devuelve la velocidad de impacto al aterrizar.
@@ -41,8 +47,9 @@ export function rayBox(o, d, b, max) {
   return ax < 0 ? null : { t: t0, a: ax, s: d[ax] > 0 ? -1 : 1 };
 }
 // extra: una caja o una lista de cajas que se mueven o desaparecen (metro, bidones). El resultado lleva dyn y el índice i.
-export function rayWorld(o, d, max, extra) {
-  let best = null; for (const b of BOXES) { const r = rayBox(o, d, b, best ? best.t : max); if (r) best = r; }
+// Las cajas con un séptimo valor son límites invisibles: frenan a la gente y lo que se lanza (all), pero no las balas.
+export function rayWorld(o, d, max, extra, all) {
+  let best = null; for (const b of BOXES) { if (b[6] && !all) continue; const r = rayBox(o, d, b, best ? best.t : max); if (r) best = r; }
   if (extra) (typeof extra[0] === 'number' ? [extra] : extra).forEach((b, i) => { const r = b && rayBox(o, d, b, best ? best.t : max); if (r) { best = r; best.dyn = true; best.i = i; } });
   return best;
 }
@@ -75,7 +82,7 @@ export function rayPlayer(o, d, p, H, max, hs = 1) {
 export const flyAt = (s, t) => { const e = Math.max(0, t - s.t0); return [s.p[0] + s.v[0] * e, s.p[1] + s.v[1] * e - .5 * s.g * e * e, s.p[2] + s.v[2] * e]; };
 export function launch(p, yaw, pitch, speed, up = 0) { const d = aimDir(yaw, pitch), e = [p[0], p[1] + MOVE.eye - .06, p[2]], q = e.map((x, i) => x + d[i] * .5); return { p: clear(e, q) ? q : e, v: d.map((x, i) => x * speed + (i === 1 ? up : 0)) }; }
 // Suelo que hay debajo de un punto.
-export function floorAt(p, max = 6) { const h = rayWorld([p[0], p[1] + .3, p[2]], [0, -1, 0], max); return [p[0], h ? p[1] + .3 - h.t : p[1], p[2]]; }
+export function floorAt(p, max = 24) { const h = rayWorld([p[0], p[1] + .3, p[2]], [0, -1, 0], max); return [p[0], h ? p[1] + .3 - h.t : p[1], p[2]]; }
 // Dónde queda una mina puesta desde el ojo o mirando hacia d: en la pared o el suelo que se señala, o en el suelo de delante.
 export function mineSpot(o, d, range) {
   let h = rayWorld(o, d, range), from = o, dir = d; if (!h) { from = o.map((v, i) => v + d[i] * range * .8); dir = [0, -1, 0]; h = rayWorld(from, dir, 3); } if (!h) return null;

@@ -1,5 +1,5 @@
 // Bots: patrullan por una red de nodos, van a por objetos cuando los necesitan y pelean mejor o peor según la dificultad.
-import { MAP, NODES } from '../shared/map.js'; import { WEAPONS, MOVE, W as ARM, isDark } from '../shared/config.js'; import { blocked, clear, steer } from '../shared/physics.js';
+import { MAP, NODES } from '../shared/map.js'; import { WEAPONS, MOVE, W as ARM, isDark } from '../shared/config.js'; import { blocked, clear, near, steer } from '../shared/physics.js';
 const STYLE = { [ARM.revolver]: [11, 60], [ARM.shotgun]: [4.5, 15], [ARM.smg]: [7, 26], [ARM.trabuco]: [2.6, 7], [ARM.minigun]: [11, 45], [ARM.canon]: [13, 60], [ARM.rocket]: [10, 36], [ARM.katana]: [0, 5.5], [ARM.taser]: [4, 7.5] }; // distancia a la que se pelea con cada arma y alcance
 // La dificultad solo cambia cómo juegan: vida, daño y armas son los mismos para todos. Con dos valores, a cada bot le toca un punto entre el torpe y el fino.
 // react: lo que tarda en disparar al verte (s) · aim: error al apuntar (rad) · turn: lo rápido que gira (rad/s) · wait y gap: pausa fija y al azar entre tiros (s) · burst: con qué frecuencia corta una ráfaga y cuánto
@@ -13,7 +13,10 @@ const AI = {
 export const BOT_NAMES = ['Revisor', 'Taquillero', 'Vagón 13', 'Trasbordo', 'El Carteras', 'Línea Negra', 'Torniquete', 'Hora Punta', 'Andenero', 'Maquinista', 'Sin Billete', 'Catenaria', 'Último Tren', 'Bocacalle', 'Rata Gris', 'Farolillo'];
 function walkable(a, b) { // ¿se puede ir andando en línea recta?
   const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), n = Math.ceil(l / .1); let y = a[1];
-  for (let i = 1; i <= n; i++) { const x = a[0] + dx * i / n, z = a[2] + dz * i / n; let ok = false; for (const s of [0, .2, .38, -.2, -.38]) if (!blocked(x, y + s + .02, z, .34, MOVE.h) && blocked(x, y + s - .25, z, .3, .23)) { y += s; ok = true; break; } if (!ok) return false; }
+  for (let i = 1; i <= n; i++) { const x = a[0] + dx * i / n, z = a[2] + dz * i / n; const up = blocked(x, y + .02, z, .34, MOVE.h);
+    if (up) { if (up[4] - y > MOVE.step || blocked(x, up[4] + .02, z, .34, MOVE.h)) return false; y = up[4]; continue; }
+    let top = -9; for (const q of near(x, z)) if (q[4] > top && q[4] < y + .03 && x + .3 > q[0] && x - .3 < q[3] && z + .3 > q[2] && z - .3 < q[5]) top = q[4]; if (y - top > .45) return false; y = top; // baja con el suelo
+  }
   return Math.abs(y - b[1]) < .3;
 }
 const nets = {}; // caminos de cada mapa: se calculan la primera vez que hacen falta
@@ -26,7 +29,7 @@ const nearest = p => { let b = 0, s = 1e9; NODES.forEach((n, i) => { const d = M
 export function route(from, to) {
   const EDGES = edges(), a = nearest(from), z = nearest(to), D = NODES.map(() => 1e9), prev = [], done = new Set(); D[a] = 0;
   for (;;) { let u = -1; D.forEach((d, i) => { if (!done.has(i) && d < 1e9 && (u < 0 || d < D[u])) u = i; }); if (u < 0 || u === z) break; done.add(u); for (const [v, d] of EDGES[u]) if (D[u] + d < D[v]) { D[v] = D[u] + d; prev[v] = u; } }
-  if (D[z] >= 1e9) return []; const path = [z]; while (path[0] !== a) path.unshift(prev[path[0]]); return path.map(i => NODES[i]);
+  if (D[z] >= 1e9) return []; const path = [z]; while (path[0] !== a) path.unshift(prev[path[0]]); const out = path.map(i => NODES[i]), e = out.at(-1), d = Math.hypot(e[0] - to[0], e[2] - to[2]); if (d > .4 && d < 3 && walkable(e, to)) out.push(to.slice(0, 3)); return out; // acaba en el sitio pedido, no en el punto de paso de al lado
 }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Bot {
@@ -35,15 +38,15 @@ export class Bot {
   alert(by) { if (!this.foe) { this.foe = by.id; this.seen = this.g.now() - .1; this.lastSeen = this.g.now(); } }
   eye(q) { return [q.body.p[0], q.body.p[1] + MOVE.eye, q.body.p[2]]; }
   look(t) { // busca el enemigo visible más cercano dentro del campo de visión
-    let best = null, bd = isDark(this.g.dark, t) ? 8 : this.k.see; /* a oscuras ven poco */ for (const q of this.g.players.values()) { if (q === this.p || q.dead || q.shield > t) continue; const dx = q.body.p[0] - this.p.body.p[0], dz = q.body.p[2] - this.p.body.p[2], d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(-dx, -dz) - this.p.yaw)); if (d > bd || (a > 1.15 && d > 3.5)) continue; if (clear(this.eye(this.p), this.eye(q)) || clear(this.eye(this.p), [q.body.p[0], q.body.p[1] + .9, q.body.p[2]])) { best = q; bd = d; } }
+    let best = null, bd = isDark(this.g.dark, t) ? MAP.event === 'fog' ? 10 : 8 : this.k.see; /* a oscuras o con niebla ven poco */ for (const q of this.g.players.values()) { if (q === this.p || q.dead || q.shield > t) continue; const dx = q.body.p[0] - this.p.body.p[0], dz = q.body.p[2] - this.p.body.p[2], d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(-dx, -dz) - this.p.yaw)); if (d > bd || (a > 1.15 && d > 3.5)) continue; if (clear(this.eye(this.p), this.eye(q)) || clear(this.eye(this.p), [q.body.p[0], q.body.p[1] + .9, q.body.p[2]])) { best = q; bd = d; } }
     if (best) { if (this.foe !== best.id) { this.foe = best.id; this.seen = t; } this.lastSeen = t; this.known = best.body.p.slice(); }
     this.visible = !!best && best.id === this.foe; if (!best && !this.foe && this.k.hear) { let near = this.k.hear; for (const q of this.g.players.values()) { const d = Math.hypot(q.body.p[0] - this.p.body.p[0], q.body.p[2] - this.p.body.p[2]); if (q !== this.p && !q.dead && t - (q.loud ?? -9) < .4 && d < near) { near = d; this.foe = q.id; this.seen = this.lastSeen = t; this.known = q.body.p.slice(); this.path = []; } } } /* ha oído un disparo: va a mirar */ if (!best && t - this.lastSeen > 4) this.foe = null;
   }
   goal() {
     const { p, g } = this, need = p.hp < 45 ? 'med' : g.rules.bare ? null : p.res[1] + p.mag[1] < 8 && p.res[2] + p.mag[2] < 3 ? 'ammo' : null, me = p.body.p;
-    if (!p.gun && !need && g.guns.size && (g.rules.bare || g.random() < this.k.loot)) { let b = null, d = g.rules.bare ? 60 : 16; for (const q of g.guns.values()) { const l = Math.hypot(q.p[0] - me[0], q.p[2] - me[2]); if (l < d && q.p[1] > -.5) { d = l; b = q; } } if (b) return b.p; }
+    if (!p.gun && !need && g.guns.size && (g.rules.bare || g.random() < this.k.loot)) { let b = null, d = g.rules.bare ? 60 : 16; for (const q of g.guns.values()) { const l = Math.hypot(q.p[0] - me[0], q.p[2] - me[2]) + Math.abs(q.p[1] - me[1]) * 3; if (l < d && q.p[1] > -.5) { d = l; b = q; } } if (b) return b.p; }
     if (this.foe && this.known && !need) return this.known;
-    if (need || g.random() < .3) { const l = g.items.filter(i => i.type === (need || 'ammo') && i.at < g.now() && i.p[1] > -.5).sort((a, b) => Math.hypot(a.p[0] - me[0], a.p[2] - me[2]) - Math.hypot(b.p[0] - me[0], b.p[2] - me[2])); if (l[0]) return l[0].p; }
+    if (need || g.random() < .3) { const l = g.items.filter(i => i.type === (need || 'ammo') && i.at < g.now() && i.p[1] > -.5).sort((a, b) => Math.hypot(a.p[0] - me[0], (a.p[1] - me[1]) * 3, a.p[2] - me[2]) - Math.hypot(b.p[0] - me[0], (b.p[1] - me[1]) * 3, b.p[2] - me[2])); if (l[0]) return l[0].p; }
     return NODES[Math.floor(g.random() * NODES.length)];
   }
   think(dt, t) {
@@ -62,7 +65,7 @@ export class Bot {
     } else {
       if (p.gun === ARM.mina && b.ground && t > (this.mineAt || 0)) { this.mineAt = t + 5 + g.random() * 8; if (this.laid) { p.weapon = ARM.mina; g.fire(p, { w: ARM.mina, y: p.yaw, x: -1.1, s: 1 }); if (p.weapon === ARM.mina && !g.rules.bare) p.weapon = 1; } this.laid = true; }
       if (p.charge) g.hold(p, false); if (!g.rules.bare && !g.rules.melee) for (const w of [1, 2]) if (!p.reloadEnd && p.mag[w] < WEAPONS[w].mag && p.res[w] > 0) { p.weapon = w; g.startReload(p); break; }
-      if (!this.path.length) this.path = route(me, this.goal());
+      if (!this.path.length && t > (this.nextAt || 0)) { this.nextAt = t + .2; this.path = route(me, this.goal()); }
       const n = this.path[0]; if (n) { const dx = n[0] - me[0], dz = n[2] - me[2], d = Math.hypot(dx, dz); if (d < .55) this.path.shift(); else { wx = dx / d; wz = dz / d; yaw = Math.atan2(-dx, -dz); } } speed = this.foe ? MOVE.run : MOVE.walk + .6;
     }
     if (MAP.event !== 'train') { /* sin vías no hay foso */ } else if (me[1] < -.4) { wx = me[0] > 5.9 ? -1 : -.8; wz = 0; yaw = Math.PI / 2; if (b.ground) b.v[1] = MOVE.jump; speed = MOVE.run; } // si cae a la vía, sale corriendo

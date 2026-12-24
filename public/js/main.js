@@ -5,11 +5,11 @@ const sat = v => Math.max(0, Math.min(1, v)), wrap = a => Math.atan2(Math.sin(a)
 await Promise.all([document.fonts.load('16px VT323'), document.fonts.load('16px Silkscreen')]);
 const screen = new Screen($('#view')), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, .05, 170); cam.rotation.order = 'YXZ'; screen.lines = S.lines; screen.resize();
 const audio = new Audio3D(); audio.vol = S.vol; audio.preload();
-const station = new World(scene, screen); for (const [id, text] of [['metro', 'Encendiendo las luces…'], ['oficina', 'Abriendo la oficina…']]) { $('#loadtext').textContent = text; await new Promise(r => setTimeout(r, 30)); station.build(id); }
+const station = new World(scene, screen); for (const [id, text] of [['metro', 'Encendiendo las luces…'], ['oficina', 'Abriendo la oficina…'], ['barrio', 'Esperando a la niebla…']]) { $('#loadtext').textContent = text; await new Promise(r => setTimeout(r, 30)); station.build(id); }
 const shots = {}; for (const [id, m] of Object.entries(MAPS)) { // foto de cada mapa para la votación
   station.use(id); const [p, yaw, pitch] = m.INFO.shot, c = document.createElement('canvas'); c.width = 384; c.height = 178; cam.position.set(...p); cam.rotation.set(pitch, yaw, 0); cam.aspect = screen.aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); station.update(cam); screen.render([[scene, cam]]); const v = $('#view'), w = Math.min(v.width, v.height * 384 / 178), h = w * 178 / 384; c.getContext('2d').drawImage(v, (v.width - w) / 2, (v.height - h) / 2, w, h, 0, 0, 384, 178); shots[id] = c.toDataURL('image/png');
 }
-useMap(Math.random() < .5 ? 'metro' : 'oficina'); station.use(MAP.id); $('#loadtext').textContent = 'Repartiendo las armas…';
+useMap(Object.keys(MAPS)[Math.floor(Math.random() * Object.keys(MAPS).length)]); station.use(MAP.id); $('#loadtext').textContent = 'Repartiendo las armas…';
 const train = new Train(scene), items = new Items(scene), fx = new Effects(scene, station), vm = new ViewModel(); await Promise.all([loadMeta(), loadWeapons()]);
 const flash = fx.flashMesh; vm.scene.add(flash); const bodies = new Bodies(scene, station, fx, audio), barrels = new Barrels(scene), dyns = new Dynamites(scene, fx, audio, station), power = new Power(scene), floor = new Floor(scene), flights = new Flights(scene, fx, audio, station, bodies), mines = new Mines(scene, fx, station);
 // por número de arma: cuánto sube la mira con cada disparo, tamaño del fogonazo y consejo al cogerla
@@ -158,10 +158,10 @@ const stage = { // personaje posando en el mapa
   av: new Avatar(), get p() { return MAP.stage.p; }, get yaw() { return MAP.stage.yaw; }, on: false, show(char, w = 1) { this.w = w; this.on = true; this.av.o.visible = true; if (this.char !== char) { this.char = char; return this.av.load(char); } }, hide() { this.on = false; this.av.o.visible = false; },
   update(dt) { if (!this.on) return; this.av.o.position.set(...this.p); this.av.update(dt, { vx: 0, vz: 0, yaw: this.yaw + Math.sin(G.t * .5) * .12, pitch: 0, weapon: this.w, air: 0, dance: G.mode === 'end', t: G.t }); king(this.av, G.mode === 'end'); if (this.av.ready) station.light(this.p, this.av.mat, 1.35); },
 }; scene.add(stage.av.o);
-function camStage() { const s = MAP.stage; cam.fov = 46; cam.position.set(s.cam[0] + Math.sin(G.t * .23) * .05, s.cam[1] + Math.sin(G.t * .31) * .02, s.cam[2]); cam.rotation.set(-.04, s.face + (G.mode === 'end' ? s.end : G.mode === 'vote' ? s.vote : s.menu), 0); }
+function camStage() { const s = MAP.stage; cam.fov = 46; cam.position.set(s.cam[0] + Math.sin(G.t * .23) * .05, s.cam[1] + Math.sin(G.t * .31) * .02, s.cam[2]); cam.rotation.set(s.tilt ?? -.04, s.face + (G.mode === 'end' ? s.end : G.mode === 'vote' ? s.vote : s.menu), 0); }
 // La votación: antes de la primera ronda y después de cada una
 VOTE.sheet({ map: Object.entries(MAPS).map(([id, m]) => [id, m.INFO.name, m.INFO.text, shots[id]]), mode: [...Object.keys(MODES), 'azar'].map(k => [k, '', '']), time: TIMES.map(s => [s, `${s / 60} min`]), bots: BOTS.map(n => [n, n === 'no' ? 'Sin bots' : `${n}`]), level: Object.entries(LEVELS).map(([id, l]) => [id, l.name, l.text]) }, m => { audio.start(); audio.play('dry', { vol: .3, rate: 1.4, wet: 0 }); net.send(m); }, () => toMenu());
-const modeName = (k, map) => k === 'azar' ? ['Sorpresa', 'Un modo especial cualquiera'] : k === 'normal' ? [MODES.normal.name, 'El de siempre, sin cosas raras'] : k === 'punta' && !map ? ['Hora punta', 'Trenes o cortes de luz sin parar'] : [modeOf(k, map).name, modeOf(k, map).text];
+const modeName = (k, map) => k === 'azar' ? ['Sorpresa', 'Un modo especial cualquiera'] : k === 'normal' ? [MODES.normal.name, 'El de siempre, sin cosas raras'] : k === 'punta' && !map ? ['Hora punta', 'Trenes, apagones o niebla sin parar'] : [modeOf(k, map).name, modeOf(k, map).text];
 const ballot = () => VOTE.paint({ ...G.votes, now: G.bots }, me.id, [...players.values()].filter(p => !p.bot), modeName);
 function openVote(m) {
   G.mode = 'vote'; G.votes = { votes: m.votes, fixed: m.fixed, all: 0 }; G.train = G.dark = null; G.paused = false; me.dead = true; me.dance = false; me.power = null; me.corpse = null; me.av.o.visible = false; calm(); for (const e of ents.values()) { e.dead = true; hush(e); } keys.clear(); mouse.l = mouse.r = false; bodies.clear(); HUD.call(); HUD.power(); HUD.spot(); HUD.death(); HUD.show(false); HUD.table(false); $('#pause').hidden = true; ballot(); VOTE.show(true); $('#vote').scrollTop = 0; stage.show(S.char, 1); if (document.pointerLockElement) document.exitPointerLock(); audio.play('chime', { vol: .4, vary: 0, wet: .5 }); pa('pa_vote', .5, true);
@@ -236,8 +236,9 @@ function sounds(dt, span, k) {
 }
 let flick = 1, flickT = 0; function flicker(dt, k) { flickT -= dt; if (flickT <= 0) { const bad = Math.random() < .35 + k * .4; flick = bad ? rnd(.05, .6) : 1; flickT = bad ? rnd(.03, .11) : rnd(.08, 1.6); } U.uFlick.value += (flick - U.uFlick.value) * Math.min(1, dt * 40); }
 
-function blackout(dt, t) { // el apagón de la oficina: parpadeo, a oscuras y vuelta
-  const d = G.dark, on = isDark(d, t); if (on && !G.wasDark) { audio.play('dark_off', { vol: .75, vary: .02, wet: .5 }); if (G.mode === 'play') HUD.sign('Se ha ido la luz', 4); if (!G.darkTold && !rules().every) { G.darkTold = true; pa('pa_dark', 1.4); } } if (!on && G.wasDark) { audio.play('dark_on', { vol: .7, vary: .02, wet: .4 }); if (d && t > d.t1 + 1) G.dark = null; } G.wasDark = on; station.power(on ? 1 : d && ((t < d.t0 && t > d.t0 - .8) || (t >= d.t1 && t < d.t1 + .5)) ? 2 : 0, dt, cam); if (d && t > d.t1 + 1) G.dark = null;
+function blackout(dt, t) { // el apagón de la oficina: parpadeo, a oscuras y vuelta. En el barrio, el banco de niebla
+  const d = G.dark, on = isDark(d, t); if (MAP.event === 'fog') { if (on && !G.wasDark) { audio.play('siren', { p: [-40, 14, -60], vol: 1.1, vary: .02, ref: 40, roll: .6, wet: .9 }); if (G.mode === 'play') HUD.sign('Se cierra la niebla', 4); if (!G.darkTold && !rules().every) { G.darkTold = true; pa('pa_niebla', 2.2); } } G.wasDark = on; station.haze(on, dt); if (d && t > d.t1 + 1) G.dark = null; return; }
+  if (on && !G.wasDark) { audio.play('dark_off', { vol: .75, vary: .02, wet: .5 }); if (G.mode === 'play') HUD.sign('Se ha ido la luz', 4); if (!G.darkTold && !rules().every) { G.darkTold = true; pa('pa_dark', 1.4); } } if (!on && G.wasDark) { audio.play('dark_on', { vol: .7, vary: .02, wet: .4 }); if (d && t > d.t1 + 1) G.dark = null; } G.wasDark = on; station.power(on ? 1 : d && ((t < d.t0 && t > d.t0 - .8) || (t >= d.t1 && t < d.t1 + .5)) ? 2 : 0, dt, cam); if (d && t > d.t1 + 1) G.dark = null;
 }
 
 function frame(ms) {

@@ -19,6 +19,7 @@ const NAMES = [
   ['[neutral station announcer] Ronda especial. Cortes', 'pa_cortes'], ['[neutral station announcer] Atención. Objeto especial en la oficina', 'pa_power_of'], ['Power outage', 'dark_off'], ['Electricity comes back', 'dark_on'], ['Empty office at night', 'office'],
   ['Single submachine gun', 'smg'], ['Blunderbuss blast', 'trabuco'], ['Minigun firing', 'minigun'], ['Rotary gun barrels', 'spin'], ['Railgun charging', 'charge'], ['Railgun shot', 'canon'], ['Rocket launcher firing', 'rocket'], ['Rocket motor', 'rocket_fly'],
   ['Katana swing', 'katana'], ['Sword blade cutting', 'slice'], ['Taser gun shot', 'taser'], ['Land mine being', 'mina'], ['Picking up a heavy weapon', 'pickup'], ['Metal gun thrown', 'clatter'], ['[neutral station announcer] Ronda especial. Desarmados', 'pa_suelo'],
+  ['Cold wind over', 'wind'], ['Distant civil defense', 'siren'], ['[neutral station announcer] Bienvenidos al barrio', 'pa_barrio'], ['[neutral station announcer] Atención, vecinos', 'pa_niebla'], ['[neutral station announcer] Vecinos, queda', 'pa_minute_ba'], ['[neutral station announcer] Fin de la ronda en el barrio', 'pa_end_ba'], ['[neutral station announcer] Vecinos, hay', 'pa_power_ba'], ['[neutral station announcer] Ronda especial. Niebla', 'pa_cerrada'],
 ];
 fs.mkdirSync(OUT, { recursive: true });
 const seen = new Set(), counts = {}, jobs = [];

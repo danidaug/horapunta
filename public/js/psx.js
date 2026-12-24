@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const MAXL = 4;
 export const U = {
   uRes: { value: new THREE.Vector2(480, 270) }, uAffine: { value: .55 }, uFlick: { value: 1 }, uDim: { value: new THREE.Vector3(1, 1, 1) }, // uDim: lo que queda de luz cuando se va la corriente
-  uTime: { value: 0 },
+  uTime: { value: 0 }, uHaze: { value: 0 }, // uHaze: cuánto tapa la niebla lo que está más allá del mapa (cielo y torres)
   uFog: { value: new THREE.Vector3(.035, .055, .038) }, uFogR: { value: new THREE.Vector2(10, 78) },
   uPL: { value: Array.from({ length: MAXL }, () => new THREE.Vector4(0, -99, 0, 1)) }, uPC: { value: Array.from({ length: MAXL }, () => new THREE.Vector3()) },
 };
@@ -38,7 +38,7 @@ void main() {
   vF = clamp((-mv.z - uFogR.x) / (uFogR.y - uFogR.x), 0., 1.); vF = vF * (2. - vF) * .97;
 }`;
 const FRAG = /* glsl */`
-uniform sampler2D map; uniform float uAffine, uOpacity, uGhost; uniform vec3 uFog, uTint;
+uniform sampler2D map; uniform float uAffine, uOpacity, uGhost, uHaze; uniform vec3 uFog, uTint;
 varying vec2 vUv; varying vec3 vUvw; varying vec3 vL; varying float vF;
 void main() {
   vec4 t = texture2D(map, mix(vUv, vUvw.xy / vUvw.z, uAffine));
@@ -46,14 +46,19 @@ void main() {
   if (t.a < .5) discard; if (uGhost > 0. && fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) < uGhost) discard; // uGhost: deshace la figura en puntos
   #endif
   vec3 c = t.rgb * vL * uTint;
-  #ifdef ADD
-  gl_FragColor = vec4(c * t.a * uOpacity * (1. - vF), 1.);
+  #ifdef SKY
+  float fog = uHaze;
   #else
-  gl_FragColor = vec4(mix(c, uFog, vF), t.a * uOpacity);
+  float fog = vF;
+  #endif
+  #ifdef ADD
+  gl_FragColor = vec4(c * t.a * uOpacity * (1. - fog), 1.);
+  #else
+  gl_FragColor = vec4(mix(c, uFog, fog), t.a * uOpacity);
   #endif
 }`;
-function material(map, { baked, flat, cutout, add, blend, side = THREE.FrontSide, offset } = {}) {
-  const defines = {}; if (baked) defines.BAKED = 1; if (flat) defines.FLAT = 1; if (cutout) defines.CUTOUT = 1; if (add) defines.ADD = 1;
+function material(map, { baked, flat, cutout, add, blend, sky, side = THREE.FrontSide, offset } = {}) {
+  const defines = {}; if (baked) defines.BAKED = 1; if (flat) defines.FLAT = 1; if (cutout) defines.CUTOUT = 1; if (add) defines.ADD = 1; if (sky) defines.SKY = 1;
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, side, uniforms: { ...U, map: { value: map }, uOpacity: { value: 1 }, uGhost: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uDirC: { value: new THREE.Vector3() } } });
   if (add) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.transparent = true; m.depthWrite = false; } else if (blend) { m.transparent = true; m.depthWrite = false; }
   if (offset) { m.polygonOffset = true; m.polygonOffsetFactor = -offset; m.polygonOffsetUnits = -offset * 2; } return m;
