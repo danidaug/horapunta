@@ -1,5 +1,5 @@
 // Cajas y colección: puntos, skins, bailes y cuchillos. Las cuentas las lleva el servidor; aquí solo se enseñan.
-import { api } from './api.js'; import { $, S, save } from './hud.js'; import { BOX, RARITIES, GOODS, GOOD, SKINS, DANCES, KNIVES, FREE, KEY, owns } from '/shared/loot.js';
+import { api, awake } from './api.js'; import { $, S, save } from './hud.js'; import { BOX, RARITIES, GOODS, GOOD, SKINS, DANCES, KNIVES, FREE, KEY, owns } from '/shared/loot.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CATS = [['todos', 'Todas'], ['viajeros', 'Calle'], ['policia', 'Policía'], ['servicios', 'Servicios'], ['asesinos', 'Asesinos'], ['monstruos', 'Monstruos']];
 if (!KEY.test(S.key || '')) { S.key = [...crypto.getRandomValues(new Uint8Array(16))].map(v => ABC[v % 32]).join(''); save(); }
@@ -7,7 +7,7 @@ const KINDS = { skin: { l: SKINS, name: 'Skins', set: 'char', on: 'Puesta', put:
 export const BAG = { pts: 0, own: [], on: false };
 const has = id => owns(BAG.own, id), mine = l => l.filter(g => has(g.id));
 async function ask(a, more) { // habla con el servidor y se queda con lo que diga
-  try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); Object.assign(BAG, { pts: m.me.pts, own: m.me.own, on: true }); S.char = m.me.skin; S.dance = m.me.dance; S.knife = m.me.knife || 0; save(); return m; } catch { return null; }
+  try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, s: S.seal, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); Object.assign(BAG, { pts: m.me.pts, own: m.me.own, on: true }); S.char = m.me.skin; S.dance = m.me.dance; S.knife = m.me.knife || 0; if (m.seal) S.seal = m.seal; save(); return m; } catch { return null; }
 }
 export function face(g) { const i = el('i', 'face'), n = g.n + (g.kind === 'skin' ? 0 : SKINS.length + (g.kind === 'knife' ? DANCES.length : 0)); i.style.backgroundPosition = `${(n % 10) / 9 * 100}% ${Math.floor(n / 10) / 9 * 100}%`; return i; }
 export const SHOP = {
@@ -20,7 +20,7 @@ export const SHOP = {
     $('#openbox').onclick = () => this.roll(); $('#shopclose').onclick = () => this.hide(); $('#roll').onclick = () => this.skip?.(); for (const b of document.querySelectorAll('.toshop')) b.onclick = () => this.show();
     $('#prev').onclick = () => this.turn(-1); $('#next').onclick = () => this.turn(1); addEventListener('keydown', e => { if (this.open && e.code === 'Escape') this.hide(); });
     const code = $('#code'); code.textContent = S.key.match(/.{4}/g).join('-'); $('#usecode').onsubmit = async e => { e.preventDefault(); const i = $('#newcode'), k = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), note = $('#codenote'); if (!KEY.test(k)) { note.textContent = 'Ese código no vale: son 16 letras y números.'; return; } const old = S.key; S.key = k; if (!await ask('get')) { S.key = old; note.textContent = 'No se ha podido comprobar. Prueba otra vez.'; return; } save(); code.textContent = k.match(/.{4}/g).join('-'); i.value = ''; note.textContent = 'Hecho: esta es ahora tu colección.'; this.paint(); look(S.char, null); };
-    await ask('get'); if (!has('s' + S.char)) S.char = FREE[0]; this.paint(); look(S.char, null);
+    if (await Promise.race([awake, new Promise(r => setTimeout(r, 2500, false))])) await ask('get'); else awake.then(ok => ok && this.sync()); if (!BAG.on || !has('s' + S.char)) S.char = BAG.on ? FREE[0] : S.char ?? FREE[0]; this.paint(); look(S.char, null);
   },
   pose(g = GOOD.get({ skin: 's' + S.char, dance: 'd' + S.dance, knife: 'k' + S.knife }[this.tab])) { this.look(g.kind === 'skin' ? g.n : S.char, g.kind === 'dance' ? g.n : null, g.kind === 'knife' ? g.n : null); },
   turn(d) { const l = mine(SKINS), i = l.findIndex(g => g.n === S.char); this.wear(l[(i + d + l.length) % l.length]); },
@@ -43,6 +43,7 @@ export const SHOP = {
     if (!BAG.own.includes(won.id)) BAG.own = [...BAG.own, won.id]; this.rolling = false; if (this.quiet) { this.quiet = false; this.paint(); return; } strip.children[AT].classList.add('won'); const top = ['epico', 'legendario', 'unico'].includes(won.rar); this.sound(top ? 'power' : 'chime', { vol: .55, vary: 0, wet: .5 });
     this.tab = won.kind; this.cat = 'todos'; this.see = won.id; this.paint(); this.pose(won); const put = el('button', '', KINDS[won.kind].put), t = el('span'); put.type = 'button'; t.append(KINDS[won.kind].got, el('b', won.rar, won.name), ` (${RARITIES[won.rar].name.toLowerCase()})`); put.onclick = () => { $('#shopclose').focus({ preventScroll: true }); put.remove(); this.wear(won); }; $('#result').replaceChildren(t, put); put.dataset.help = won.name; put.focus({ preventScroll: true });
   },
-  got(m) { BAG.pts = m.pts; this.paint(); }, // puntos al acabar una ronda
+  async sync() { if (!await ask('get')) return; this.paint(); if (!this.open) this.done(); }, // al despertar el servidor y al salir de una partida
+  got(m) { BAG.pts = m.pts; if (m.seal) { S.seal = m.seal; save(); } this.paint(); }, // puntos al acabar una ronda
   next(n, d) { const l = mine(DANCES), i = l.findIndex(g => g.n === n); return l[(i + d + l.length) % l.length]; },
 };

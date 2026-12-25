@@ -4,20 +4,18 @@ services:
   - type: web
     name: gibbed # la página de Vercel lo busca en https://gibbed.onrender.com
     runtime: node
-    plan: starter
+    plan: free # se duerme tras 15 minutos sin nadie y tarda cerca de un minuto en volver; al dormirse pierde los archivos
     region: frankfurt
     buildCommand: npm ci --omit=dev
     startCommand: node server/index.js
     healthCheckPath: /health
     autoDeployTrigger: 'off' # se publica a mano, para no cortar una partida con cada cambio
-    disk: # aquí se guardan la clasificación y las colecciones
-      name: datos
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: '22'
       - key: PUBLIC
         value: '1'
-      - key: BOARD_FILE
-        value: /var/data/leaderboard.json
+      - key: SEAL_KEY # firma la copia de la colección que guarda cada navegador; la inventa Render
+        generateValue: true
+# Con un plan de pago (starter) no se duerme y admite disco, para conservar también la clasificación:
+#   disk: { name: datos, mountPath: /var/data, sizeGB: 1 }   y la variable BOARD_FILE=/var/data/leaderboard.json

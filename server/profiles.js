@@ -4,15 +4,23 @@ import { BOX, GIFT, FREE, KEY, GOOD, DANCES, SKINS, KNIVES, draw, owns } from '.
 const MAX = 20000, hash = k => crypto.createHash('sha256').update(k).digest('hex').slice(0, 32), any = l => l[crypto.randomInt(l.length)], fair = () => crypto.randomInt(2 ** 32) / 2 ** 32;
 export class Profiles {
   // file: null para no guardar nada. was: skin que ya llevaba alguien con ese nombre antes de que hubiera cajas
-  constructor(file, { random = fair, was = () => null, lag = 0, max = MAX } = {}) { // lag: milisegundos que espera para guardar varios cambios de una vez, sin parar la partida; 0, al momento
-    this.lag = lag; this.max = max; this.file = file; this.random = random; this.was = was; this.rows = new Map(); this.fresh = new Map(); if (!file) return;
+  constructor(file, { random = fair, was = () => null, lag = 0, max = MAX, secret = '' } = {}) { // lag: milisegundos que espera para guardar varios cambios de una vez, sin parar la partida; 0, al momento
+    this.lag = lag; this.max = max; this.secret = secret; this.file = file; this.random = random; this.was = was; this.rows = new Map(); this.fresh = new Map(); if (!file) return;
     try { for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) this.rows.set(k, r); } catch (e) { if (e.code !== 'ENOENT') { console.error('Colecciones ilegibles, se guarda una copia:', e.message); try { fs.copyFileSync(file, file + '.bak'); } catch { } } }
   }
   valid(key) { return typeof key === 'string' && KEY.test(key); }
   has(key) { const h = hash(key); return this.rows.has(h) || this.fresh.has(h); }
   get(key, name = '') { // quien aún no ha ganado ni abierto nada no se guarda en el disco
     if (!this.valid(key)) return null; const h = hash(key), old = this.rows.get(h) || this.fresh.get(h); if (old) return old;
-    const own = SKINS[this.was(name)] && !FREE.includes(this.was(name)) ? ['s' + this.was(name)] : [], r = { pts: GIFT, own, skin: own.length ? this.was(name) : any(FREE), dance: 0, knife: 0, boxes: 0, seen: 0 }; Object.defineProperty(r, 'h', { value: h }); if (this.fresh.size >= 500) this.fresh.delete(this.fresh.keys().next().value); this.fresh.set(h, r); return r;
+    const own = SKINS[this.was(name)] && !FREE.includes(this.was(name)) ? ['s' + this.was(name)] : [], r = { pts: GIFT, own, skin: own.length ? this.was(name) : any(FREE), dance: 0, knife: 0, boxes: 0, seen: 0 }; Object.defineProperty(r, 'h', { value: h }); Object.defineProperty(r, 'born', { value: true, writable: true }); if (this.fresh.size >= 500) this.fresh.delete(this.fresh.keys().next().value); this.fresh.set(h, r); return r;
+  }
+  // Copia firmada, para servidores que pierden el disco al apagarse: la guarda cada navegador y la enseña al volver. Sin la clave secreta no se puede falsificar.
+  sign(s) { return crypto.createHmac('sha256', this.secret).update(s).digest('base64url'); }
+  seal(r) { if (!this.secret || !r?.h || !r.seen) return undefined; const s = Buffer.from(JSON.stringify({ ...this.view(r), h: r.h })).toString('base64url'); return s + '.' + this.sign(s); }
+  unseal(key, seal) { // solo vale si el servidor no se acordaba de esa colección; lo que se haya ganado mientras tanto se junta
+    if (!this.secret || !this.valid(key) || typeof seal !== 'string') return false; const h = hash(key), old = this.rows.get(h) || this.fresh.get(h); if (old && !old.born) return false;
+    const [s, mac = ''] = seal.split('.'), a = Buffer.from(mac), b = Buffer.from(this.sign(s)); if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false; let d; try { d = JSON.parse(Buffer.from(s, 'base64url')); } catch { return false; } if (d.h !== h) return false;
+    const r = old || Object.defineProperty({}, 'h', { value: h }); if (old) old.born = false; Object.assign(r, { pts: old?.seen ? Math.max(old.pts, d.pts) : d.pts, own: [...new Set([...d.own, ...(old?.own || [])])].filter(id => GOOD.has(id)), skin: d.skin, dance: d.dance, knife: d.knife, boxes: Math.max(d.boxes, old?.boxes || 0) }); this.keep(r); return true;
   }
   pay(r, n) { if (!(n > 0)) return; r.pts += Math.round(n); this.keep(r); }
   open(r) { // { id } de lo que ha salido, o { no } con el motivo

@@ -146,7 +146,7 @@ export class Game {
   dress(p) { if (!p.prof) return; p.dance = p.prof.dance; p.knife = p.prof.knife || 0; if (p.char !== p.prof.skin) { p.char = p.prof.skin; p.H = CHARACTERS[p.char].height; } } // lo que se cambia entre rondas
   pay(p, i) { // puntos de la ronda; i: su puesto, o -1 si se va antes de acabar. Quien no ha peleado no cobra
     if (!p.prof || !this.profiles || (!p.k && !p.d)) return; const s = p.stat, l = [['Jugar', Math.floor(Math.max(0, this.now() - p.joined) / 60 * POINTS.minute)], ['Bajas', Math.min(POINTS.kills, (s.real || 0) * POINTS.kill + (s.bots || 0) * POINTS.bot)]]; if (p.k > 0 && this.players.size > 1 && i >= 0 && i < 3) l.push(i ? ['Podio', POINTS.podium] : ['Victoria', POINTS.win]);
-    const got = l.reduce((a, x) => a + x[1], 0); this.profiles.pay(p.prof, got); this.send(p, { t: 'pts', got, l: l.filter(x => x[1]), pts: p.prof.pts });
+    const got = l.reduce((a, x) => a + x[1], 0); this.profiles.pay(p.prof, got); this.send(p, { t: 'pts', got, l: l.filter(x => x[1]), pts: p.prof.pts, seal: this.profiles.seal?.(p.prof) });
   }
   roster() { this.cast({ t: 'roster', l: this.list() }); }
   list() { return [...this.players.values()].map(p => [p.id, p.name, p.char, p.bot ? 1 : 0, p.k, p.d, Math.round(p.ping), this.steps ? p.rung : null, p.knife]); }
