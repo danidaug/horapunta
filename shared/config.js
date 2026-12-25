@@ -58,7 +58,7 @@ export const WEAPONS = [
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 16;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 18;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
@@ -91,7 +91,7 @@ export const MODES = {
   suelo: { name: 'Desarmados', text: 'Sin nada: coge armas del suelo', bare: true },
   carrera: { name: 'Carrera de armas', text: 'Quince armas al azar, sin límite de tiempo. Gana quien mate a cuchillo en la última', ladder: true, pa: 'none' },
 };
-// Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima. En cada mapa se saltan las que no caben (ban).
+// Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima; morir por culpa propia, también. En cada mapa se saltan las que no caben (ban).
 // En cada partida salen RACE, contando el cuchillo: se sortean y las que se quedan fuera entran seguro en la siguiente. No hay límite de tiempo, salvo que alguien se quede sin rivales: entonces acaba a los ALONE segundos.
 export const RACE = 15, ALONE = 120;
 export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'caza', 'revolver', 'llamas', 'deagle', 'granada', 'sierra', 'ballesta', 'trabuco', 'bengala', 'franco', 'canon', 'shuriken', 'molotov', 'katana', 'bate', 'cuchillo'];

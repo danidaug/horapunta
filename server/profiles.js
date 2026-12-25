@@ -3,16 +3,17 @@ import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node
 import { BOX, GIFT, FREE, KEY, GOOD, DANCES, SKINS, KNIVES, draw, owns } from '../shared/loot.js';
 const MAX = 20000, hash = k => crypto.createHash('sha256').update(k).digest('hex').slice(0, 32), any = l => l[crypto.randomInt(l.length)], fair = () => crypto.randomInt(2 ** 32) / 2 ** 32;
 export class Profiles {
-  // file: null para no guardar nada. was: skin que ya llevaba alguien con ese nombre antes de que hubiera cajas
-  constructor(file, { random = fair, was = () => null, lag = 0, max = MAX, secret = '' } = {}) { // lag: milisegundos que espera para guardar varios cambios de una vez, sin parar la partida; 0, al momento
-    this.lag = lag; this.max = max; this.secret = secret; this.file = file; this.random = random; this.was = was; this.rows = new Map(); this.fresh = new Map(); if (!file) return;
-    try { for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) this.rows.set(k, r); } catch (e) { if (e.code !== 'ENOENT') { console.error('Colecciones ilegibles, se guarda una copia:', e.message); try { fs.copyFileSync(file, file + '.bak'); } catch { } } }
+  // file: null para no guardar nada
+  constructor(file, { random = fair, lag = 0, max = MAX, secret = '' } = {}) { // lag: milisegundos que espera para guardar varios cambios de una vez, sin parar la partida; 0, al momento
+    this.lag = lag; this.max = max; this.secret = secret; this.file = file; this.random = random; this.rows = new Map(); this.fresh = new Map(); if (!file) return;
+    try { for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) this.rows.set(k, this.mend(r)); } catch (e) { if (e.code !== 'ENOENT') { console.error('Colecciones ilegibles, se guarda una copia:', e.message); try { fs.copyFileSync(file, file + '.bak'); } catch { } } }
   }
+  mend(r) { const own = r.own || []; r.pts += BOX * own.filter(id => /^s\d+$/.test(id)).length; /* las skins de los personajes que se quitaron: se devuelve su caja */ r.own = own.filter(id => GOOD.has(id)); if (!SKINS[r.skin] || !owns(r.own, 'n' + r.skin)) r.skin = FREE[0]; return r; } // quita lo que ya no existe
   valid(key) { return typeof key === 'string' && KEY.test(key); }
   has(key) { const h = hash(key); return this.rows.has(h) || this.fresh.has(h); }
-  get(key, name = '') { // quien aún no ha ganado ni abierto nada no se guarda en el disco
+  get(key) { // quien aún no ha ganado ni abierto nada no se guarda en el disco
     if (!this.valid(key)) return null; const h = hash(key), old = this.rows.get(h) || this.fresh.get(h); if (old) return old;
-    const own = SKINS[this.was(name)] && !FREE.includes(this.was(name)) ? ['s' + this.was(name)] : [], r = { pts: GIFT, own, skin: own.length ? this.was(name) : any(FREE), dance: 0, knife: 0, boxes: 0, seen: 0 }; Object.defineProperty(r, 'h', { value: h }); Object.defineProperty(r, 'born', { value: true, writable: true }); if (this.fresh.size >= 500) this.fresh.delete(this.fresh.keys().next().value); this.fresh.set(h, r); return r;
+    const r = { pts: GIFT, own: [], skin: any(FREE), dance: 0, knife: 0, boxes: 0, seen: 0 }; Object.defineProperty(r, 'h', { value: h }); Object.defineProperty(r, 'born', { value: true, writable: true }); if (this.fresh.size >= 500) this.fresh.delete(this.fresh.keys().next().value); this.fresh.set(h, r); return r;
   }
   // Copia firmada, para servidores que pierden el disco al apagarse: la guarda cada navegador y la enseña al volver. Sin la clave secreta no se puede falsificar.
   sign(s) { return crypto.createHmac('sha256', this.secret).update(s).digest('base64url'); }
@@ -20,13 +21,13 @@ export class Profiles {
   unseal(key, seal) { // solo vale si el servidor no se acordaba de esa colección; lo que se haya ganado mientras tanto se junta
     if (!this.secret || !this.valid(key) || typeof seal !== 'string') return false; const h = hash(key), old = this.rows.get(h) || this.fresh.get(h); if (old && !old.born) return false;
     const [s, mac = ''] = seal.split('.'), a = Buffer.from(mac), b = Buffer.from(this.sign(s)); if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false; let d; try { d = JSON.parse(Buffer.from(s, 'base64url')); } catch { return false; } if (d.h !== h) return false;
-    const r = old || Object.defineProperty({}, 'h', { value: h }); if (old) old.born = false; Object.assign(r, { pts: old?.seen ? Math.max(old.pts, d.pts) : d.pts, own: [...new Set([...d.own, ...(old?.own || [])])].filter(id => GOOD.has(id)), skin: d.skin, dance: d.dance, knife: d.knife, boxes: Math.max(d.boxes, old?.boxes || 0) }); this.keep(r); return true;
+    const r = old || Object.defineProperty({}, 'h', { value: h }); if (old) old.born = false; Object.assign(r, { pts: old?.seen ? Math.max(old.pts, d.pts) : d.pts, own: [...new Set([...d.own, ...(old?.own || [])])], skin: d.skin, dance: d.dance, knife: d.knife, boxes: Math.max(d.boxes, old?.boxes || 0) }); this.mend(r); this.keep(r); return true;
   }
   pay(r, n) { if (!(n > 0)) return; r.pts += Math.round(n); this.keep(r); }
   open(r) { // { id } de lo que ha salido, o { no } con el motivo
     if (r.pts < BOX) return { no: 'points' }; const g = draw(r.own, this.random); if (!g) return { no: 'all' }; r.pts -= BOX; r.own.push(g.id); r.boxes++; this.keep(r); return { id: g.id };
   }
-  wear(r, { skin, dance, knife } = {}) { let ok = false; if (Number.isInteger(skin) && GOOD.has('s' + skin) && owns(r.own, 's' + skin)) { r.skin = skin; ok = true; } if (Number.isInteger(dance) && DANCES[dance] && owns(r.own, 'd' + dance)) { r.dance = dance; ok = true; } if (Number.isInteger(knife) && KNIVES[knife] && owns(r.own, 'k' + knife)) { r.knife = knife; ok = true; } if (ok) this.keep(r); return ok; }
+  wear(r, { skin, dance, knife } = {}) { let ok = false; if (Number.isInteger(skin) && GOOD.has('n' + skin) && owns(r.own, 'n' + skin)) { r.skin = skin; ok = true; } if (Number.isInteger(dance) && DANCES[dance] && owns(r.own, 'd' + dance)) { r.dance = dance; ok = true; } if (Number.isInteger(knife) && KNIVES[knife] && owns(r.own, 'k' + knife)) { r.knife = knife; ok = true; } if (ok) this.keep(r); return ok; }
   view(r) { return { pts: r.pts, own: r.own, skin: r.skin, dance: r.dance, knife: r.knife || 0, boxes: r.boxes }; } // las colecciones de antes no tienen cuchillo: el de serie
   keep(r) {
     r.seen = Date.now(); if (r.h) { this.fresh.delete(r.h); if (!this.rows.has(r.h)) this.rows.set(r.h, r); } const used = q => q.boxes > 1 || q.pts > 0; if (this.rows.size > this.max) { const l = [...this.rows].sort((a, b) => used(a[1]) - used(b[1]) || a[1].seen - b[1].seen); for (const [k] of l.slice(0, Math.max(this.rows.size - this.max, Math.floor(this.max / 50)))) this.rows.delete(k); } // primero sobran las que solo abrieron la caja de regalo

@@ -28,6 +28,15 @@ test('cada baja da la siguiente arma cargada, y morir no quita nada', () => {
 test('a cuchillo o de una patada, la víctima retrocede un arma; nunca por debajo de la primera', () => {
   const { g, join } = world(), a = join('Ana'), b = join('Beto'); b.rung = 2; g.arm(b); down(g, a, b, 0); assert.equal(b.rung, 1); assert.equal(a.rung, 1); assert.equal(a.of('kill').at(-1).dn, 1); g.spawn(b); assert.equal(b.weapon, g.steps[1]); down(g, a, b, 'kick'); assert.equal(b.rung, 0); down(g, a, b, 0); assert.equal(b.rung, 0); assert.equal(a.of('kill').at(-1).dn, undefined); assert.equal(a.rung, 3);
 });
+test('morir por culpa propia hace retroceder un arma; si te empujan o ya has ganado, no', () => {
+  const { g, step, join } = world(), a = join('Ana'), b = join('Beto'), l = g.steps, set = (p, r) => { if (p.dead) g.spawn(p); p.rung = r; g.arm(p); p.shield = 0; p.pusher = null; p.hp = MAX_HP; }, last = () => a.of('kill').at(-1);
+  for (const w of ['boom', W.molotov, W.sierra]) { set(a, 5); down(g, a, a, w); assert.equal(a.rung, 4); assert.equal(last().dn, 1); assert.equal(last().vr, 4); assert.equal(last().r, 4); g.spawn(a); assert.equal(a.weapon, l[4]); }
+  for (const w of ['fall', 'train', 'lava']) { set(a, 5); g.damage(a, null, 999, { w, train: true, at: [0, 0, 0] }); assert.equal(a.rung, 4, w); assert.equal(last().dn, 1); }
+  set(a, 5); set(b, 2); g.damage(a, b, 5, { w: 'boom', at: [0, 0, 0] }); g.damage(a, null, 999, { w: 'fall', train: true, at: [0, 0, 0] }); assert.equal(a.rung, 5, 'lo empujaron'); assert.equal(b.rung, 3); assert.equal(last().dn, undefined);
+  set(a, 5); set(b, 2); const bar = g.barrels[0]; b.body.p = [90, 0, 90]; a.body.p = [bar.p[0] + .8, bar.p[1], bar.p[2]]; a.hp = 1; g.hurtBarrel(bar, 999, a); assert.ok(a.dead, 'le pilla su barril'); assert.equal(a.rung, 4); assert.equal(b.rung, 2);
+  set(a, 0); down(g, a, a, 'boom'); assert.equal(a.rung, 0, 'nunca por debajo de la primera'); assert.equal(last().dn, undefined); set(a, 5); down(g, b, a, 'boom'); assert.equal(a.rung, 5); set(a, l.length - 1); down(g, a, a, 'boom'); assert.equal(a.rung, l.length - 2, 'también desde el cuchillo');
+  a.dead = false; a.hp = 9; a.shield = 0; a.pusher = null; a.rung = l.length; g.damage(a, null, 999, { w: 'fall', train: true, at: [0, 0, 0] }); assert.equal(a.rung, l.length, 'quien ya ha ganado');
+});
 test('la última baja tiene que ser a cuchillo, y con ella acaba la ronda y se gana', () => {
   const { g, step, join } = world(), a = join('Ana'), b = join('Beto'), n = g.steps.length; b.k = 40; a.rung = n - 1; g.arm(a); assert.equal(a.weapon, 0); down(g, a, b, 'boom'); assert.equal(a.rung, n - 1, 'una explosión no vale'); assert.equal(g.phase, 'play'); step(.1); assert.equal(g.phase, 'play');
   b.dead = false; b.hp = 20; b.shield = 0; a.body.p = [0, 0, 0]; b.body.p = [0, 0, -1.2]; b.hist = []; a.cool = 0; a.yaw = 0; g.fire(a, { w: 0, y: 0, x: 0, s: 1 }); assert.ok(b.dead, 'cae de una cuchillada'); step(.1); assert.equal(g.phase, 'end'); assert.equal(a.of('minute').length, 0); const f = g.final; assert.equal(f[0].name, 'Ana', 'gana aunque otro tenga más bajas'); assert.equal(f[0].r, n); assert.equal(f[0].n, n);

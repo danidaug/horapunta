@@ -65,7 +65,7 @@ Sale al entrar en una partida vacía y después de cada ronda. Hay 25 segundos p
 
 ## Cajas, skins, bailes y cuchillos
 
-Las 77 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+Las 23 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
 
 | Puntos por ronda | |
 | --- | --- |
@@ -76,7 +76,7 @@ Las 77 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas 
 | Quedar en segundo o tercer puesto | 25 |
 
 - Las bajas dan como mucho 300 puntos por ronda. Quien ni mata ni muere no cobra. Quien se va antes cobra lo jugado, pero no el puesto.
-- Una caja cuesta 250 puntos y nunca repite. Se empieza con los puntos justos para una, seis skins y un baile.
+- Una caja cuesta 250 puntos y nunca repite. Se empieza con los puntos justos para una, una skin y un baile.
 - Probabilidades: común 60 %, raro 26 %, épico 11 % y legendario 3 %. Cuando se completa una rareza, su parte se reparte entre las demás.
 - Se abren en «Cajas y colección», en el menú o durante la votación. Al pulsar algo bloqueado se ve en el personaje. Lo que te pongas durante una ronda se ve en la siguiente.
 - La colección se guarda en el servidor y va con un código que tiene cada navegador. Para seguir en otro equipo, o si cambias de `localhost` a la dirección de red, copia el código que sale al final de la colección. Quien lo tenga puede usarla.
@@ -195,7 +195,8 @@ En la «Carrera de armas»:
 - Salen 15 armas en cada partida (`RACE`), contando el cuchillo, que es siempre la última. Se sortean, y las que se quedan fuera entran seguro en la siguiente.
 - De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
 - Matar a cuchillo o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior. Para ganar, en la última, solo vale el cuchillo.
-- Morir de otra forma no quita nada. Tampoco avanza nadie si te caes o te vuelas solo.
+- Morir por tu propia culpa también te hace volver al arma anterior: con tu fuego, tu explosión, un barril que has reventado, o si te caes, te quemas en la lava o te pilla el metro sin que nadie te empuje. No avanza nadie.
+- Que te maten de otra forma no quita nada.
 - La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
 - No hay límite de tiempo, aunque se vote una duración. Solo si te quedas sin rivales acaba a los dos minutos. Quien entra a media ronda empieza donde vaya la persona más retrasada.
 
@@ -214,13 +215,13 @@ Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonc
 - `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
 - `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
 - `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las 23 armas del suelo de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
-- `tools/build-models.mjs` (`npm run build:models`): convierte los GLB de `source-models/` y les calcula un esqueleto.
+- `tools/build-bodies.py` (`npm run build:bodies`, con Python, numpy, opencv-python y pillow): modela los personajes a partir de sus láminas de `source-models/cuerpos/`, con las vistas de frente, de lado y de espaldas, y les pone el esqueleto. Una ropa nueva es otra lámina del mismo muñeco en la misma postura, apuntada en `BODIES`. Después hay que rehacer las fotos con `npm run build:portraits`.
+- `tools/build-models.mjs` (`npm run build:models`): convierte los GLB del revólver y la escopeta y separa sus piezas móviles.
 - `tools/process-sounds.mjs`: recorta y normaliza las tomas de `source-sounds/`. Con nombres detrás (`node tools/process-sounds.mjs deagle caza`) solo rehace esos.
 - `npm test`: pruebas de reglas, armas, mapas y votación, y una ronda corta con dos clientes por red.
 
 ## Créditos y licencias
 
-- [«Characters PSX»](https://sketchfab.com/3d-models/characters-psx-d940162487c3493b9e203d624fdd763a), de Elbolillo, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptados. La licencia obliga a mantener esta atribución, que también aparece en el menú del juego.
 - «PSX Revolver», de Timnuts, y «PSX Double Barrel Shotgun», de Charckes: licencia estándar de Sketchfab. Se pueden usar dentro del juego, pero no redistribuir los modelos sueltos, así que sus GLB originales no están en el repositorio. Solo hacen falta para repetir `npm run build:models`: descárgalos de Sketchfab y ponlos en `source-models/` como `psx_revolver.glb` y `psx_double_barrel_shotgun.glb`.
 - Sonidos y megafonía creados con ElevenLabs.
 - Letras de los menús y del marcador: [MGS1 Fonts](https://gleeson.itch.io/mgs1-fonts), de Andrew Gleeson, con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Modificadas: se les han añadido las letras y signos del español, y conservan esa licencia ([texto](public/assets/fonts/LICENSE.txt)).

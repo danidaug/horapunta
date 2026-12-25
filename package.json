@@ -11,6 +11,7 @@
     "build:web": "node tools/build-web.mjs",
     "build:portraits": "node tools/portraits.mjs",
     "build:models": "node tools/build-models.mjs",
+    "build:bodies": "python tools/build-bodies.py",
     "build:weapons": "python tools/build-weapons.py"
   },
   "engines": {

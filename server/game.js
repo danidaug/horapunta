@@ -122,6 +122,7 @@ export class Game {
     const last = this.steps.length - 1, punch = how === 0 || (pushed && q.pusher.w === 0), x = {}; if (by.rung < last || punch) by.rung++; /* la última, solo a cuchillo: valen también los que tiran a alguien al vacío o a la vía */ if ((punch || how === 'kick') && q.rung > 0) { q.rung--; x.dn = 1; }
     if (by.rung > last) this.endsAt = this.now(); /* ha ganado: la ronda acaba en este instante */ else if (!by.dead) { this.arm(by); this.ammo(by); } return x;
   }
+  slip(q) { return q.rung > 0 && q.rung < this.steps.length && !!q.rung--; } // muere por su propia culpa: vuelve al arma anterior (quien ya ha ganado, no)
   score(p) { return this.steps ? p.rung : p.k; }
 
   get rules() { return MODES[this.mode]; }
@@ -260,12 +261,13 @@ export class Game {
   kill(q, by, { w, head, dir, train, kind }) {
     const t = this.now(); q.dead = true; q.hp = 0; q.d++; q.respawnAt = t + RESPAWN_TIME; q.reloadEnd = 0; q.charge = q.stun = 0; q.lunge = q.stab = q.burning = q.hook = null; this.dropGun(q, w === 'fall' || w === 'lava' || !!this.steps); const x = kind ? { e: kind } : {}, top = this.leader(), nemesis = by;
     if (train && q.pusher && t - q.pusher.at < 5) by = this.players.get(q.pusher.id) || null; // empujado a la vía, al vacío o a la lava: el punto es de quien lo empujó
+    const own = train && !by && !(q.pusher && t - q.pusher.at < 5); // se ha caído, quemado o puesto delante del metro sin ayuda de nadie
     const how = w, add = (p, k) => { p.stat[k] = (p.stat[k] || 0) + 1; };
     if (by && by !== q) {
       by.k++; by.st++; by.mk = t - by.mkT < 4.5 ? by.mk + 1 : 1; by.mkT = t; by.stat.streak = Math.max(by.stat.streak || 0, by.st); { const c = q.bot ? 'bots' : 'real'; by.stat[c] = (by.stat[c] || 0) + 1; } if (by.mk > 1) x.m = by.mk; if (by.st > 2) x.s = by.st; if (!this.blood) { this.blood = true; x.fb = 1; } if (by.nem === q.id) { x.rv = 1; by.nem = 0; } q.nem = by.id; if (q.st > 2) x.es = q.st;
       if (this.steps) Object.assign(x, this.climb(by, q, how, train)); if (head) add(by, 'head'); if (how === 'boom') add(by, 'boom'); if (train) add(by, 'push'); if (how === 'kick' || how === 0 || how === 'gun' || WEAPONS[how]?.blade) add(by, 'melee');
       if (top === q && this.players.size > 2) { x.rg = 1; if (!by.dead) { by.hp = Math.min(MAX_HP, by.hp + 50); if (!this.rules.melee && !this.steps) by.dyn = Math.min(DYNAMITE.max, by.dyn + 1); this.ammo(by); } } // derribar a quien lleva la corona da premio
-    } else if (by === q) add(q, 'self'); if (how === 'train') add(q, 'run'); q.st = 0; q.mk = 0; q.power = null;
+    } else { if (by === q) add(q, 'self'); if (this.steps && (by === q || own) && this.slip(q)) x.dn = 1; } if (how === 'train') add(q, 'run'); q.st = 0; q.mk = 0; q.power = null;
     this.cast({ t: 'kill', k: by ? by.id : 0, v: q.id, w: how, h: head ? 1 : 0, dir: dir ? dir.map(r2) : [0, 0, 1], kk: by ? by.k : 0, vd: q.d, ...(this.steps && { r: by ? by.rung : 0, vr: q.rung }), ...x });
   }
   leader() { let a = null, tie = false; for (const p of this.players.values()) { const d = a ? this.score(p) - this.score(a) : 1; if (d > 0) { a = p; tie = false; } else if (!d) tie = true; } return a && this.score(a) > 0 && !tie ? a : null; }

@@ -5,14 +5,15 @@ const MOUNTS = [['/shared/', 'shared'], ['/vendor/three/', 'node_modules/three/b
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Retratos</title><style>body{background:#222;color:#eee;font:16px sans-serif}canvas{image-rendering:pixelated}</style><p id="s">Haciendo fotos…</p><canvas id="o"></canvas>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three-addons/"}}</script><script type="module">
 import * as THREE from 'three'; import { Avatar } from '/js/models.js'; import { glbs } from '/js/glbs.js'; import { U, dynamic } from '/js/psx.js'; import { SKINS, DANCES, KNIVES } from '/shared/loot.js';
-const N = 64, COLS = 10, arms = await glbs(), all = [...SKINS, ...DANCES], sheet = document.querySelector('#o'); sheet.width = sheet.height = N * COLS; const g = sheet.getContext('2d');
+const N = 64, COLS = 7, arms = await glbs(), all = [...SKINS, ...DANCES], sheet = document.querySelector('#o'); sheet.width = sheet.height = N * COLS; const g = sheet.getContext('2d');
 const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true }); r.setSize(N, N, false); r.outputColorSpace = THREE.LinearSRGBColorSpace; U.uRes.value.set(512, 512); U.uAffine.value = 0; U.uFogR.value.set(50, 90);
+const LONG = ['Costillas', 'Siesta']; // sin camisa: de busto serían iguales
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 30), WHEN = [.1, .36, .5, .2, .36, .6, .1, 1.4, .32, .2, .45, 2.098, 1.19, .1], AT = [1.08, 1.1, .98, 1, 1.12, .9, 1.05, .98, .72, .95, .95, .68, 1.75, 1.3], FAR = { 8: 3.7, 11: 4, 12: 4.2, 13: 3.7 };
 for (const [i, it] of all.entries()) {
-  const av = new Avatar(); await av.load(it.kind === 'skin' ? it.n : [4, 45, 59, 37, 9, 52, 0, 45, 26, 72, 66, 67, 61, 70][it.n]); scene.add(av.o); const H = av.def.height, t = WHEN[it.n];
+  const av = new Avatar(); await av.load(it.kind === 'skin' ? it.n : (it.n * 3 + 3) % SKINS.length); scene.add(av.o); const H = av.def.height, t = WHEN[it.n];
   for (let k = 0; k < 40; k++) av.update(.05, { vx: 0, vz: 0, yaw: 0, pitch: 0, weapon: 0, air: false, dance: it.kind === 'dance' ? it.n + 1 : 0, t }); if (it.kind === 'skin') for (const [s, S, x] of [['L', 4, -1], ['R', 7, 1]]) { const p = av.rig.bones[S].position.clone(); av.rig.reach(s, p, p.clone().add(new THREE.Vector3(x * .1, -.52, 0)), new THREE.Vector3(0, -1, 0), new THREE.Vector3(-x, 0, 0), new THREE.Vector3(0, 0, 1), .3); }
   const m = av.mat.uniforms; m.uAmb.value.set(.58, .58, .62); m.uDir.value.set(-.5, .55, -.67); m.uDirC.value.set(.62, .58, .5);
-  if (it.kind === 'skin') { cam.position.set(-.55, H - .14, -1.75); cam.lookAt(0, H - .24, 0); } else { const d = FAR[it.n] || 4.9; cam.position.set(-.3 * d, AT[it.n] + .25, -.95 * d); cam.lookAt(0, AT[it.n], 0); } cam.updateMatrixWorld(); r.setClearColor(0, 0); r.clear(); r.render(scene, cam);
+  if (LONG.includes(it.name)) { cam.position.set(-1, 1.45, -3.2); cam.lookAt(0, 1.13, 0); } else if (it.kind === 'skin') { cam.position.set(-.55, H - .14, -1.75); cam.lookAt(0, H - .24, 0); } else { const d = FAR[it.n] || 4.9; cam.position.set(-.3 * d, AT[it.n] + .25, -.95 * d); cam.lookAt(0, AT[it.n], 0); } cam.updateMatrixWorld(); r.setClearColor(0, 0); r.clear(); r.render(scene, cam);
   g.drawImage(r.domElement, i % COLS * N, Math.floor(i / COLS) * N); scene.remove(av.o); av.dispose();
 }
 for (const [k, it] of KNIVES.entries()) { // de lado, en diagonal y llenando la casilla
