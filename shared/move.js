@@ -1,8 +1,8 @@
 // Movimiento de las personas: correr, agacharse, deslizarse, correr por las paredes y saltar desde ellas.
 // No sabe nada de teclas ni de cámara, así que se puede probar sin navegador. Los bots siguen usando steer y moveBody.
-import { MOVE, SLIDE, WALL } from './config.js'; import { near, blocked, moveBody, steer } from './physics.js';
+import { MOVE, SLIDE, WALL, HOOK } from './config.js'; import { near, blocked, moveBody, steer } from './physics.js';
 
-export const fresh = () => ({ low: false, slide: 0, slideCd: 0, armed: true, wall: null, wallT: 0, rode: '', kicked: '', kicks: 0, touch: null, touchT: 9, soft: 0, air: 0, hop: false, buf: 0 });
+export const fresh = () => ({ low: false, slide: 0, slideCd: 0, armed: true, wall: null, wallT: 0, rode: '', kicked: '', kicks: 0, touch: null, touchT: 9, soft: 0, air: 0, hop: false, buf: 0, leaps: 0, hang: 0 });
 const key = w => w.a + ':' + w.n, flat = v => Math.hypot(v[0], v[2]);
 function cap(v, top) { const s = flat(v); if (s > top) { v[0] *= top / s; v[2] *= top / s; } }
 
@@ -17,12 +17,12 @@ function touching(b, wall) { // la pared por la que ya se corre o, si no, la que
   for (const a of [0, 2]) for (const n of [1, -1]) { const s = Math.abs(b.v[2 - a]); if (s > v && wallOn(b.p, a, n)) { best = { a, n }; v = s; } } return best;
 }
 
-// b: {p, v, ground}. i: {x, z: hacia dónde se quiere ir; speed; jump: tecla pulsada; tap: recién pulsada; low: agacharse; k, jumpK: multiplicadores}.
-// Devuelve lo que ha pasado, para el sonido y la cámara: {land, jump, kick, slide, ride}.
+// b: {p, v, ground}. i: {x, z: hacia dónde se quiere ir; speed; jump: tecla pulsada; tap: recién pulsada; low: agacharse; k, jumpK: multiplicadores; air: saltos de más en el aire; hook: [x, y, z, impulso] del gancho}.
+// Devuelve lo que ha pasado, para el sonido y la cámara: {land, jump, leap, kick, slide, ride, unhook}.
 export function drive(b, i, dt, g = MOVE.gravity) {
   const s = b.m ||= fresh(), k = i.k || 1, jumpK = i.jumpK || 1, v = b.v, out = { land: 0 }, wish = Math.hypot(i.x, i.z);
   s.buf = i.tap ? WALL.buffer : Math.max(0, s.buf - dt); s.slideCd = Math.max(0, s.slideCd - dt); s.soft = Math.max(0, s.soft - dt); s.touchT += dt;
-  if (b.ground) { s.air = 0; s.hop = false; s.wall = s.touch = null; s.rode = s.kicked = ''; s.kicks = 0; } else s.air += dt;
+  if (b.ground) { s.air = 0; s.hop = false; s.wall = s.touch = null; s.rode = s.kicked = ''; s.kicks = s.leaps = 0; } else s.air += dt;
 
   // agacharse y deslizarse: solo se levanta si cabe de pie
   if (i.low) s.low = true; else { s.armed = true; s.slide = 0; if (s.low && !blocked(...b.p)) s.low = false; }
@@ -31,6 +31,13 @@ export function drive(b, i, dt, g = MOVE.gravity) {
     s.armed = false; const h = flat(v); if (h > SLIDE.min * k) { s.slide = SLIDE.time; if (!s.slideCd) { const to = Math.max(h, Math.min(h + SLIDE.boost, SLIDE.top * k)); v[0] *= to / h; v[2] *= to / h; } s.slideCd = SLIDE.cd; out.slide = true; }
   }
   b.h = s.low ? MOVE.low : undefined;
+
+  // gancho: tira del cuerpo; se suelta al llegar, al saltar o si algo lo frena
+  if (i.hook) {
+    const d = [i.hook[0] - b.p[0], i.hook[1] - b.p[1] - 1, i.hook[2] - b.p[2]], l = Math.hypot(...d) || 1e-6; s.hang = Math.hypot(...v) < 2.2 ? s.hang + dt : 0; s.wall = null; s.slide = 0; s.rode = s.kicked = ''; s.kicks = 0; b.ground = false; s.hop = true;
+    if (!i.tap && l > HOOK.reach && s.hang < HOOK.stop) { const to = Math.min(HOOK.speed, 3 + l * 7), q = Math.min(1, dt * 9); for (let a = 0; a < 3; a++) v[a] += (d[a] / l * to - v[a]) * q; s.air = 0; out.land = moveBody(b, dt, 0); return out; }
+    v[1] = i.tap ? Math.max(v[1], MOVE.jump * jumpK) : i.hook[3] ? Math.max(v[1], HOOK.hop) : Math.min(v[1], MOVE.jump); cap(v, HOOK.keep); s.hang = 0; s.buf = 0; s.air = 0; out.unhook = true; out.land = moveBody(b, dt, g); return out;
+  }
 
   // saltar: desde el suelo, o un instante después de dejar un borde
   if (i.jump && (b.ground || (i.tap && !s.hop && !s.wall && s.air < MOVE.coyote))) { v[1] = MOVE.jump * jumpK; b.ground = false; s.hop = true; s.slide = 0; s.buf = 0; s.air = 0; out.jump = true; }
@@ -49,6 +56,9 @@ export function drive(b, i, dt, g = MOVE.gravity) {
       s.wall = s.touch = null; s.rode = s.kicked = key(c); s.kicks++; s.buf = 0; s.hop = true; s.soft = .25; out.kick = true;
     }
   }
+
+  // otro salto en el aire, que además deja cambiar de dirección
+  if (i.tap && i.air && !b.ground && !s.wall && !out.jump && !out.kick && s.leaps < i.air) { s.leaps++; v[1] = MOVE.jump * 1.06 * jumpK; if (wish > .1) { const h = Math.max(flat(v), i.speed * .9); v[0] = i.x / wish * h; v[2] = i.z / wish * h; } s.hop = true; s.buf = 0; out.leap = true; }
 
   // velocidad
   if (s.wall) {

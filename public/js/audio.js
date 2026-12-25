@@ -22,5 +22,9 @@ export class Audio3D {
     let l = this.loops[id]; if (!l) { if (!this.b[name] || vol <= 0) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.b[name][0]; s.loop = true; g.gain.value = 0; s.connect(g); const n = p ? this.panner(p, ref, roll) : null, o = n ? g.connect(n) : g; o.connect(this.master); if (wet) { const w = this.ctx.createGain(); w.gain.value = wet; o.connect(w).connect(this.verb); } s.start(0, Math.random() * s.buffer.duration); l = this.loops[id] = { s, g, n }; }
     l.g.gain.setTargetAtTime(vol, this.ctx.currentTime, .06); l.s.playbackRate.value = rate; if (l.n && p) this.move(l.n, p);
   }
+  blip(kind = 'move') { // pitidos de los menús: ondas cuadradas, como los de un chip
+    const c = this.ctx; if (!c || c.state !== 'running') return; const N = { move: [[620, 0, .035]], ok: [[660, 0, .05], [990, .05, .09]], back: [[520, 0, .05], [330, .05, .09]], start: [[330, 0, .07], [495, .07, .07], [660, .14, .07], [990, .21, .3]] }[kind];
+    for (const [f, t, d] of N) { const o = c.createOscillator(), g = c.createGain(), a = c.currentTime + t; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(kind === 'move' ? .035 : .06, a); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g).connect(this.master); if (kind === 'start' && this.verb) g.connect(this.verb); o.start(a); o.stop(a + d + .02); }
+  }
   stop(id) { const l = this.loops[id]; if (!l) return; delete this.loops[id]; l.g.gain.setTargetAtTime(0, this.ctx.currentTime, .15); l.s.stop(this.ctx.currentTime + .9); }
 }

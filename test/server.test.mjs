@@ -6,7 +6,7 @@ async function client(name) { const ws = new WebSocket(`ws://${host}/ws`), c = {
 test('dos clientes por red juegan una ronda completa', { timeout: 60000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metro-')), srv = spawn(process.execPath, ['server/index.js'], { cwd: root, env: { ...process.env, PORT, BOTS: '', ROUND: 20, BOARD_FILE: path.join(dir, 'lb.json') }, stdio: ['ignore', 'pipe', 'inherit'] });
   try {
-    await new Promise(r => srv.stdout.once('data', r)); const page = await fetch(`http://localhost:${PORT}/`); assert.equal(page.status, 200); assert.match(await page.text(), /Último Metro/);
+    await new Promise(r => srv.stdout.once('data', r)); const page = await fetch(`http://localhost:${PORT}/`); assert.equal(page.status, 200); assert.match(await page.text(), /GIBBED/);
     for (const u of ['/js/main.js', '/shared/map.js', '/vendor/three/three.module.js', '/assets/models/models.json', '/assets/sfx/manifest.json', '/vendor/fonts/vt323/files/vt323-latin-400-normal.woff2']) assert.equal((await fetch(`http://localhost:${PORT}${u}`)).status, 200, u);
     for (const u of ['/..%2fserver/index.js', '/shared/..%2f..%2fpackage.json', '/vendor/fonts/..%2f..%2fpackage.json', '/data/leaderboard.json']) assert.notEqual((await fetch(`http://localhost:${PORT}${u}`)).status, 200, u);
     // la dirección de red funciona de verdad, y no se enseña a quien entra por un dominio

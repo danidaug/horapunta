@@ -1,0 +1,35 @@
+// Puntos y colección de cada persona. Se guarda en data/profiles.json. La clave es un código que se inventa cada navegador; aquí solo queda su huella.
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+import { BOX, GIFT, FREE, KEY, GOOD, DANCES, SKINS, KNIVES, draw, owns } from '../shared/loot.js';
+const MAX = 20000, hash = k => crypto.createHash('sha256').update(k).digest('hex').slice(0, 32), any = l => l[crypto.randomInt(l.length)], fair = () => crypto.randomInt(2 ** 32) / 2 ** 32;
+export class Profiles {
+  // file: null para no guardar nada. was: skin que ya llevaba alguien con ese nombre antes de que hubiera cajas
+  constructor(file, { random = fair, was = () => null, lag = 0, max = MAX } = {}) { // lag: milisegundos que espera para guardar varios cambios de una vez, sin parar la partida; 0, al momento
+    this.lag = lag; this.max = max; this.file = file; this.random = random; this.was = was; this.rows = new Map(); this.fresh = new Map(); if (!file) return;
+    try { for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) this.rows.set(k, r); } catch (e) { if (e.code !== 'ENOENT') { console.error('Colecciones ilegibles, se guarda una copia:', e.message); try { fs.copyFileSync(file, file + '.bak'); } catch { } } }
+  }
+  valid(key) { return typeof key === 'string' && KEY.test(key); }
+  has(key) { const h = hash(key); return this.rows.has(h) || this.fresh.has(h); }
+  get(key, name = '') { // quien aún no ha ganado ni abierto nada no se guarda en el disco
+    if (!this.valid(key)) return null; const h = hash(key), old = this.rows.get(h) || this.fresh.get(h); if (old) return old;
+    const own = SKINS[this.was(name)] && !FREE.includes(this.was(name)) ? ['s' + this.was(name)] : [], r = { pts: GIFT, own, skin: own.length ? this.was(name) : any(FREE), dance: 0, knife: 0, boxes: 0, seen: 0 }; Object.defineProperty(r, 'h', { value: h }); if (this.fresh.size >= 500) this.fresh.delete(this.fresh.keys().next().value); this.fresh.set(h, r); return r;
+  }
+  pay(r, n) { if (!(n > 0)) return; r.pts += Math.round(n); this.keep(r); }
+  open(r) { // { id } de lo que ha salido, o { no } con el motivo
+    if (r.pts < BOX) return { no: 'points' }; const g = draw(r.own, this.random); if (!g) return { no: 'all' }; r.pts -= BOX; r.own.push(g.id); r.boxes++; this.keep(r); return { id: g.id };
+  }
+  wear(r, { skin, dance, knife } = {}) { let ok = false; if (Number.isInteger(skin) && GOOD.has('s' + skin) && owns(r.own, 's' + skin)) { r.skin = skin; ok = true; } if (Number.isInteger(dance) && DANCES[dance] && owns(r.own, 'd' + dance)) { r.dance = dance; ok = true; } if (Number.isInteger(knife) && KNIVES[knife] && owns(r.own, 'k' + knife)) { r.knife = knife; ok = true; } if (ok) this.keep(r); return ok; }
+  view(r) { return { pts: r.pts, own: r.own, skin: r.skin, dance: r.dance, knife: r.knife || 0, boxes: r.boxes }; } // las colecciones de antes no tienen cuchillo: el de serie
+  keep(r) {
+    r.seen = Date.now(); if (r.h) { this.fresh.delete(r.h); if (!this.rows.has(r.h)) this.rows.set(r.h, r); } const used = q => q.boxes > 1 || q.pts > 0; if (this.rows.size > this.max) { const l = [...this.rows].sort((a, b) => used(a[1]) - used(b[1]) || a[1].seen - b[1].seen); for (const [k] of l.slice(0, Math.max(this.rows.size - this.max, Math.floor(this.max / 50)))) this.rows.delete(k); } // primero sobran las que solo abrieron la caja de regalo
+    if (this.lag) this.timer ??= setTimeout(() => this.save(), this.lag); else this.flush();
+  }
+  text() { return JSON.stringify(Object.fromEntries(this.rows)); }
+  async save() { // sin parar la partida; si mientras tanto hay cambios, keep ya ha pedido otra vez
+    if (this.saving) { this.timer = setTimeout(() => this.save(), this.lag); return; } this.timer = null; if (!this.file) return; this.saving = true;
+    try { await fs.promises.mkdir(path.dirname(this.file), { recursive: true }); await fs.promises.writeFile(this.file + '.tmp', this.text()); await fs.promises.rename(this.file + '.tmp', this.file); } catch (e) { console.error('No se pudieron guardar las colecciones:', e.message); this.timer ??= setTimeout(() => this.save(), 5000); } finally { this.saving = false; }
+  }
+  flush() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; } if (this.file) try { fs.mkdirSync(path.dirname(this.file), { recursive: true }); fs.writeFileSync(this.file + '.ya', this.text()); fs.renameSync(this.file + '.ya', this.file); } catch (e) { console.error('No se pudieron guardar las colecciones:', e.message); }
+  }
+}

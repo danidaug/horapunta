@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Último Metro</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%23e0b92e'/><path d='M5 3h6v10H5v-2h4V9H6V7h3V5H5z' fill='%23101211'/></svg>">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GIBBED</title><meta name="game-server" content=""><meta name="description" content="Juego de tiros multijugador para navegador, con gráficos de los 90. Gratis y sin instalar nada. Para ordenador, con teclado y ratón.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%23c41a10'/><path d='M4 3h8v3H7v4h2V8h3v5H4z' fill='%23f4ecd8'/></svg>">
+<link rel="preload" href="/assets/fonts/hud.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/codec.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/game.css">
-<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three-addons/"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -23,51 +24,85 @@
   <div id="call"></div>
   <div id="spot" hidden><i></i><span></span></div>
   <div id="power" hidden><span></span><div class="bar"><i></i></div></div>
-  <div id="health"><b id="hp">100</b><div class="bar"><i id="hpbar"></i></div></div>
+  <div id="health"><div class="bar"><i id="hpbar"></i></div><small>Vida</small><b id="hp">100</b></div>
   <div id="ammo"><b id="mag">6</b><span id="res">24</span><small id="wname">Revólver</small><div id="dyn"><kbd>G</kbd><span></span></div></div>
-  <ul id="slots"><li data-w="1"><kbd>1</kbd>Revólver</li><li data-w="2"><kbd>2</kbd>Escopeta</li><li data-w="0"><kbd>3</kbd>Puños</li><li data-w="-1" id="found" hidden><kbd>4</kbd><span></span></li></ul>
+  <ul id="slots"><li data-w="1"><kbd>1</kbd>Revólver</li><li data-w="2"><kbd>2</kbd>Escopeta</li><li data-w="0"><kbd>3</kbd>Cuchillo</li><li data-w="-1" id="found" hidden><kbd>4</kbd><span></span></li></ul>
   <div id="grab" hidden><kbd>E</kbd><span></span></div><div id="charge" hidden><i></i></div>
   <div id="death"><h2></h2><p></p></div>
 </div>
 
-<section id="table" class="sheet" hidden><header><h2 id="tabletitle">Clasificación</h2><span id="tablesub"></span></header><table><thead><tr><th>#</th><th>Nombre</th><th>Bajas</th><th>Muertes</th><th>Ping</th></tr></thead><tbody></tbody></table><ul id="awards"></ul></section>
+<section id="table" class="win sheet" hidden><header><h2 id="tabletitle">Clasificación</h2><span id="tablesub"></span></header><table><thead><tr><th>#</th><th>Nombre</th><th>Bajas</th><th>Muertes</th><th>Ping</th></tr></thead><tbody></tbody></table><ul id="awards"></ul><p id="earned" hidden></p></section>
 
 <main id="menu" hidden>
-  <header><b class="line">3</b><h1>Último Metro</h1></header>
-  <p class="lead">Todos contra todos, en el andén, en la oficina, en las azoteas del barrio, en lo alto de un castillo, entre las dunas o en una mole de hormigón. El mapa, el modo, la duración y los bots se votan antes de cada ronda.</p>
-  <form id="join">
-    <label for="name">Tu nombre</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Viajero">
-    <div class="pick">
-      <div id="cats" role="group" aria-label="Tipo de personaje"></div>
-      <div class="who"><button type="button" id="prev" aria-label="Personaje anterior">◄</button><output id="cname"></output><button type="button" id="next" aria-label="Personaje siguiente">►</button></div>
+  <div class="deck">
+    <h1><img src="/assets/ui/logo.png" alt="GIBBED"></h1>
+    <form id="join">
+      <div id="list">
+        <button id="go" type="submit" data-help="Todos contra todos. El mapa, el modo, la duración y los bots se votan antes de cada ronda.">Entrar a jugar</button>
+        <button type="button" class="toshop" data-help="Abre cajas con los puntos que ganas jugando y elige tu skin y tu baile."><span>Colección</span><span class="points"></span></button>
+        <button type="button" data-tab="keys" data-help="Teclas para moverte, disparar y bailar.">Controles</button>
+        <button type="button" data-tab="top" data-help="Quién ha ganado más rondas en este servidor.">Clasificación</button>
+        <button type="button" data-tab="opts" data-help="Ratón, volumen, campo de visión y píxeles.">Ajustes</button>
+        <button type="button" data-tab="credits" data-help="Quién ha hecho los modelos, los sonidos y las letras.">Créditos</button>
+      </div>
+      <p id="status" role="status"></p>
+      <p id="invite" hidden>Para jugar juntos en la misma red, abrid <b></b> <button type="button" data-help="Copia la dirección para pasarla a los demás.">Copiar</button></p>
+      <section id="card" class="win"><h2 class="tag">Tu ficha</h2>
+        <div id="mug"></div>
+        <div>
+          <label for="name">Nombre</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" data-help="Escribe tu nombre. Si lo dejas vacío, usarás el de tu personaje.">
+          <div class="step"><button type="button" id="prev" aria-label="Skin anterior" data-help="Cambia entre las skins que ya tienes.">◄</button><output id="cname"></output><button type="button" id="next" aria-label="Skin siguiente" data-help="Cambia entre las skins que ya tienes.">►</button></div>
+          <div id="nextbox"><span></span><div class="bar"><i></i></div></div>
+        </div>
+      </section>
+    </form>
+    <div id="sub" class="win" hidden><h2 class="tag" id="subtitle"></h2>
+      <div class="tab" id="tab-keys"><dl><dt>W A S D</dt><dd>Moverse</dd><dt>Mayús / W W</dt><dd>Correr</dd><dt>Espacio</dt><dd>Saltar. En el aire, junto a una pared, impulsarse en ella. Corriendo a su lado, ir por ella</dd><dt>C</dt><dd>Agacharse. Corriendo, deslizarse</dd><dt>Clic izq.</dt><dd>Disparar o golpear</dd><dt>Clic der.</dt><dd>Apuntar, dar una cuchillada fuerte, embestir con la catana, girar la ametralladora o detonar las bombas lapa</dd><dt>R</dt><dd>Recargar</dd><dt>F</dt><dd>Patada: empuja y devuelve dinamita</dd><dt>G</dt><dd>Lanzar dinamita</dd><dt>E / X</dt><dd>Coger el arma del suelo / lanzarla</dd><dt>B</dt><dd>Bailar. Con la rueda, otro baile</dd><dt>V</dt><dd>Lucir el cuchillo</dd><dt>1 2 3 4 / Rueda</dt><dd>Cambiar de arma</dd><dt>Tab</dt><dd>Marcador</dd></dl></div>
+      <div class="tab" id="tab-top" hidden><table><thead><tr><th>#</th><th>Nombre</th><th>Rondas</th><th>Bajas</th><th>Mejor</th></tr></thead><tbody></tbody></table><p class="empty">Aún no ha terminado ninguna ronda. Sé la primera persona de la lista.</p></div>
+      <div class="tab" id="tab-opts" hidden></div>
+      <div class="tab" id="tab-credits" hidden><p><a href="https://sketchfab.com/3d-models/characters-psx-d940162487c3493b9e203d624fdd763a" target="_blank" rel="noopener">Characters PSX</a>, de Elbolillo, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Adaptados: se les ha añadido esqueleto y se ha reducido la textura.</p><p>PSX Revolver, de Timnuts, y PSX Double Barrel Shotgun, de Charckes (Sketchfab).</p><p>Letras: <a href="https://gleeson.itch.io/mgs1-fonts" target="_blank" rel="noopener">MGS1 Fonts</a>, de Andrew Gleeson, con licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Adaptadas: se les han añadido las letras del español. En los carteles, VT323 y Silkscreen.</p><p>Sonidos y megafonía creados con ElevenLabs. Motor three.js.</p></div>
+      <button type="button" id="back" data-help="Vuelve al menú principal.">Volver</button>
     </div>
-    <button id="go" type="submit">Entrar a jugar</button>
-    <p id="status" role="status"></p>
-    <p id="invite" hidden>Para jugar juntos en la misma red, abrid <b></b> <button type="button">Copiar</button></p>
-  </form>
-  <nav><button type="button" data-tab="keys" class="on">Controles</button><button type="button" data-tab="top">Clasificación</button><button type="button" data-tab="opts">Ajustes</button><button type="button" data-tab="credits">Créditos</button></nav>
-  <div class="tab" id="tab-keys"><dl><dt>W A S D</dt><dd>moverse</dd><dt>Mayús o W W</dt><dd>correr</dd><dt>Espacio</dt><dd>saltar; en el aire, junto a una pared, impulsarse en ella</dd><dt>C</dt><dd>agacharse; corriendo, deslizarse</dd><dt>Saltar corriendo junto a una pared</dt><dd>correr por ella</dd><dt>Clic izq.</dt><dd>disparar o golpear</dd><dt>Clic der.</dt><dd>apuntar, embestir con la catana o girar la ametralladora; con el francotirador, la mira</dd><dt>R</dt><dd>recargar</dd><dt>F</dt><dd>patada: empuja y devuelve dinamita</dd><dt>G</dt><dd>lanzar dinamita</dd><dt>E</dt><dd>cambiar tu arma por la del suelo</dd><dt>X</dt><dd>lanzar el arma que has cogido</dd><dt>B</dt><dd>bailar</dd><dt>1 2 3 4 o rueda</dt><dd>cambiar de arma</dd><dt>Tab</dt><dd>marcador</dd></dl></div>
-  <div class="tab" id="tab-top" hidden><table><thead><tr><th>#</th><th>Nombre</th><th>Rondas ganadas</th><th>Bajas</th><th>Mejor ronda</th></tr></thead><tbody></tbody></table><p class="empty">Aún no ha terminado ninguna ronda. Sé la primera persona de la lista.</p></div>
-  <div class="tab" id="tab-opts" hidden></div>
-  <div class="tab" id="tab-credits" hidden><p><a href="https://sketchfab.com/3d-models/characters-psx-d940162487c3493b9e203d624fdd763a" target="_blank" rel="noopener">«Characters PSX»</a>, de Elbolillo, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Adaptados: se les ha añadido esqueleto y se ha reducido la textura.</p><p>«PSX Revolver», de Timnuts, y «PSX Double Barrel Shotgun», de Charckes (Sketchfab).</p><p>Sonidos y megafonía creados con ElevenLabs. Tipografías VT323 y Silkscreen. Motor three.js.</p></div>
+  </div>
 </main>
 
-<section id="vote" hidden aria-labelledby="votetitle">
-  <header><h2 id="votetitle">¿A qué jugamos?</h2><span id="votetime"></span></header>
+<section id="vote" class="deck wide" hidden aria-labelledby="votetitle">
+  <header><h2 id="votetitle">¿A qué jugamos?</h2><div id="votebar"><i></i></div><span id="votetime"></span></header>
   <p id="voteinfo" role="status"></p>
   <fieldset data-c="map"><legend>Mapa</legend><div class="maps"></div></fieldset>
   <fieldset data-c="mode"><legend>Modo</legend><div class="modes"></div></fieldset>
-  <div class="pair">
-    <fieldset data-c="time"><legend>Duración</legend><div class="times"></div></fieldset>
-    <fieldset data-c="bots"><legend>Bots</legend><div class="count"></div></fieldset>
-  </div>
-  <fieldset data-c="level"><legend>Dificultad de los bots</legend><div class="levels"></div></fieldset>
-  <div class="row"><button type="button" id="ready"></button><button type="button" id="voteleave" class="ghost">Salir al menú</button></div>
+  <fieldset data-c="time" class="line"><legend>Duración</legend><div class="times"></div></fieldset>
+  <fieldset data-c="bots" class="line"><legend>Bots</legend><div class="count"></div></fieldset>
+  <fieldset data-c="level" class="line"><legend>Dificultad</legend><div class="levels"></div></fieldset>
+  <div class="row"><button type="button" id="ready" data-help="Si todo el mundo está listo, la partida empieza ya."></button><button type="button" class="toshop" data-help="Abre cajas o cámbiate de skin mientras se vota."><span>Colección</span><span class="points"></span></button><button type="button" id="voteleave" data-help="Deja la partida.">Salir</button></div>
 </section>
 
-<section id="pause" class="sheet" hidden><header><h2>En pausa</h2></header><p>La ronda sigue sin ti: te pueden disparar.</p><div id="pauseopts"></div><div class="row"><button id="resume">Volver al juego</button><button id="leave" class="ghost">Salir al menú</button></div></section>
+<section id="shop" class="deck wide" hidden aria-labelledby="shoptitle">
+  <header><h2 id="shoptitle">Colección</h2><span class="points"></span><button type="button" id="shopclose" data-help="Cierra la colección.">Volver</button></header>
+  <div class="win box"><h3 class="tag">Cajas</h3><i class="crate"></i><div><button type="button" id="openbox" data-help="Sale una skin, un baile o, con muchísima suerte, un cuchillo que no tengas."></button><p id="need" role="status"></p><p id="odds"></p></div></div>
+  <div id="roll" hidden><div id="strip"></div></div>
+  <p id="result" role="status"></p>
+  <nav><button type="button" data-k="skin" data-help="Personajes que puedes llevar."></button><button type="button" data-k="dance" data-help="Bailes para la tecla B."></button><button type="button" data-k="knife" data-help="Cuchillos. Todos hacen el mismo daño."></button></nav>
+  <div id="kinds" role="group" aria-label="Tipo de skin"></div>
+  <div id="goods"></div>
+  <details><summary data-help="Tu colección va con un código.">Llevar tu colección a otro navegador</summary><p>Tu colección va con este código. Quien lo tenga puede usarla, así que no lo enseñes.</p><p id="code"></p><form id="usecode"><label for="newcode">Usar otro código</label><input id="newcode" autocomplete="off" spellcheck="false" maxlength="24"><button>Usar</button></form><p id="codenote" role="status"></p></details>
+</section>
 
-<div id="load"><b class="line">3</b><p id="loadtext">Encendiendo las luces…</p></div>
-<script type="module" src="/js/main.js"></script>
+<section id="pause" class="win sheet" hidden><h2 class="tag">Pausa</h2><p>La ronda sigue sin ti: te pueden disparar.</p><div id="pauseopts"></div><div class="row"><button type="button" id="resume">Volver al juego</button><button type="button" id="leave">Salir al menú</button></div></section>
+
+<div id="camera" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="camname"></span></div>
+<footer id="hints"><span id="help"></span><span class="pads"><span><b class="x">✕</b> Intro: aceptar</span><span class="esc"><b class="o">○</b> Esc: volver</span></span></footer>
+
+<div id="load"><img src="/assets/ui/logo.png" alt="GIBBED"><div id="loadbar"><i></i></div><p id="loadtext">Encendiendo las luces…</p></div>
+<div id="crt" aria-hidden="true"></div>
+<section id="phone" class="win" role="dialog" aria-labelledby="phonetitle" hidden><img src="/assets/ui/logo.png" alt="GIBBED"><h2 id="phonetitle">Hace falta un ordenador</h2><p>GIBBED se juega con teclado y ratón. Ábrelo en un ordenador: es gratis y no hay que instalar nada.</p><p id="phoneurl"></p><div class="row"><button type="button" id="phoneshare">Compartir el enlace</button><button type="button" id="phonego">Entrar de todos modos</button></div></section>
+<script type="module">
+  // En un móvil no se descarga el juego hasta que se pide. Con ratón o panel táctil, directo.
+  const $ = q => document.querySelector(q), play = () => import('/js/main.js');
+  if (matchMedia('(any-pointer: fine)').matches) play(); else {
+    $('#phone').hidden = false; $('#phoneurl').textContent = location.host; $('#phonego').onclick = () => { $('#phone').remove(); play(); };
+    $('#phoneshare').onclick = async e => { const url = location.origin; try { if (navigator.share) await navigator.share({ title: 'GIBBED', url }); else { await navigator.clipboard.writeText(url); e.target.textContent = 'Enlace copiado'; } } catch (x) { if (x.name !== 'AbortError') e.target.textContent = 'Copia la dirección de arriba'; } };
+  }
+</script>
 </body>
 </html>

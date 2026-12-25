@@ -6,16 +6,16 @@ const grain = (A, B, s, { n = 64, k = .2, f = 4 } = {}) => tex(paint(n, n, (u, v
 const OCRE = [186, 152, 102], PALE = [206, 180, 134], RUST = [178, 122, 70], GREY = [142, 124, 98];
 
 // Hiladas de sillares: cada fila con su alto y cada piedra con su ancho, su tono y sus golpes
-function blocks(n, rows, wide, s, { A = OCRE, B = PALE, joint = .5, wear = 1 } = {}) {
+export function blocks(n, rows, wide, s, { A = OCRE, B = PALE, hot = RUST, cold = GREY, joint = .5, wear = 1 } = {}) {
   const Y = [0]; for (let i = 0; i < rows; i++) Y.push(Y[i] + .75 + .5 * hash(i, 1, s)); const H = Y.at(-1), top = Y.map(v => Math.round(v / H * n)), cut = top.slice(0, -1).map((_, r) => { const l = [0]; while (l.at(-1) < n - wide * .5) l.push(l.at(-1) + Math.round(wide * (.65 + .8 * hash(l.length, r, s + 1)))); l[l.length - 1] = n; const o = Math.floor(hash(r, 7, s) * n); return [l, o]; });
   return paint(n, n, (u, v, x, y) => {
     let r = 0; while (y >= top[r + 1]) r++; const [l, o] = cut[r], X = (x + o) % n; let i = 0; while (X >= l[i + 1]) i++; const a = hash(i, r, s + 2), b = hash(i, r, s + 3), f = fbm(u, v, 9, 9, s + 4), g = fbm(u, v, 3, 3, s + 5);
-    const ex = Math.min(X - l[i], l[i + 1] - 1 - X), ey = Math.min(y - top[r], top[r + 1] - 1 - y), e = Math.min(ex, ey) + (f - .5) * 4 * wear; let c = mix3(A, B, a); if (b > .82) c = mix3(c, RUST, .5); else if (b < .16) c = mix3(c, GREY, .45);
+    const ex = Math.min(X - l[i], l[i + 1] - 1 - X), ey = Math.min(y - top[r], top[r + 1] - 1 - y), e = Math.min(ex, ey) + (f - .5) * 4 * wear; let c = mix3(A, B, a); if (b > .82) c = mix3(c, hot, .5); else if (b < .16) c = mix3(c, cold, .45);
     let k = (.82 + .3 * f) * (.9 + .2 * hash(x, y, s + 6)) * (1 - .22 * sat((g - .5) * 4)); if (e < .8) k *= joint; else if (ey <= 1.6 && y - top[r] < 2) k *= 1.12; else if (e < 1.8) k *= .84; if (fbm(u, v, 16, 16, s + 8) > .69) k *= .72; if (Math.abs(fbm(u, v, 4, 4, s + 9, 4) - .5) < .006 && a > .5) k *= .6; return mul(c, k);
   });
 }
 // Losas o adoquines redondeados: a cada píxel, la piedra más cercana
-function cobbles(n, m, s, A, B, soil, gap = .09, fill = .5) {
+export function cobbles(n, m, s, A, B, soil, gap = .09, fill = .5) {
   return paint(n, n, (u, v, x, y) => { const X = u * m, Y = v * m, i = Math.floor(X), j = Math.floor(Y); let d1 = 9, d2 = 9, id = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const p = (i + a + m) % m, q = (j + b + m) % m, dx = i + a + .5 + (hash(p, q, s) - .5) * .72 - X, dy = j + b + .5 + (hash(p, q, s + 1) - .5) * .72 - Y, d = Math.hypot(dx, dy); if (d < d1) { d2 = d1; d1 = d; id = q * m + p; } else if (d < d2) d2 = d; }
     const e = d2 - d1, a = hash(id, 3, s + 2), sand = fbm(u, v, 4, 4, s + 3), h = hash(x, y, s + 4); if (e < gap + (sand - .5) * .3 || sand > 1 - fill * .5 + (e * .3)) return mul(mix3(soil, mul(soil, .7), fbm(u, v, 9, 9, s + 5)), .84 + .3 * h); return mul(mix3(A, B, a), (.72 + .42 * sat(e * 2.4)) * (.86 + .24 * h) * (.84 + .3 * fbm(u, v, 12, 12, s + 6))); });
 }

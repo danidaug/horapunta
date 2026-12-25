@@ -1,0 +1,23 @@
+# Para alojar el juego en Render: https://render.com/docs/blueprint-spec
+# Un solo servidor: la partida vive en su memoria, así que no se puede repartir entre varios.
+services:
+  - type: web
+    name: gibbed # la página de Vercel lo busca en https://gibbed.onrender.com
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    autoDeployTrigger: 'off' # se publica a mano, para no cortar una partida con cada cambio
+    disk: # aquí se guardan la clasificación y las colecciones
+      name: datos
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: PUBLIC
+        value: '1'
+      - key: BOARD_FILE
+        value: /var/data/leaderboard.json

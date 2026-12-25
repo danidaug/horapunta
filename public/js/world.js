@@ -1,11 +1,11 @@
 // Los mapas ya construidos y el ambiente de cada uno: niebla, color, eco y apagones.
-import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js';
-const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon };
+import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js'; import { buildCentro, LOOK as CENTRO } from './centro.js'; import { buildPueblo, LOOK as PUEBLO } from './pueblo.js';
+const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon, centro: buildCentro, pueblo: buildPueblo };
 const LOOK = {
   metro: { fog: [.035, .055, .038], far: [10, 78], tint: [.94, 1.04, .81], lift: [.008, .017, .01], back: [.02, .031, .024], amb: 'ambience', ambVol: .42, echo: .85, buzz: .16 },
   oficina: { fog: [.085, .08, .07], far: [9, 48], tint: [1, 1, .96], lift: [.008, .01, .011], back: [.27, .255, .23], amb: 'office', ambVol: .5, echo: .3, buzz: .07 },
   barrio: { fog: FOG, far: [10, 92], thick: [1, 15], tint: [.95, 1, .95], lift: [.012, .018, .016], back: FOG, amb: 'wind', ambVol: .5, echo: .16, buzz: .05 },
-  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON,
+  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON, centro: CENTRO, pueblo: PUEBLO,
 };
 const NIGHT = [.05, .055, .08]; // lo que queda de luz en un apagón
 export class World {

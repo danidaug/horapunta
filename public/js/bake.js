@@ -36,15 +36,24 @@ export function lighting(boxes, lights, AMB, sky) {
 
 // ---------- constructor de geometría ----------
 export class Builder {
-  constructor() { this.g = new Map(); }
-  quad(key, o, u, v, { step = 1.15, size = [2, 2], uo = 0, vo = 0, uv, emit, fl } = {}) {
+  constructor() { this.g = new Map(); this.flat = []; }
+  quad(key, o, u, v, { step = 1.15, size = [2, 2], uo = 0, vo = 0, uv, emit, fl, back, core } = {}) {
     let g = this.g.get(key); if (!g) this.g.set(key, g = { p: [], t: [], n: [], e: [], i: [] });
-    const lu = Math.hypot(...u), lv = Math.hypot(...v), nu = Math.max(1, Math.round(lu / step)), nv = Math.max(1, Math.round(lv / step)), base = g.p.length / 3, n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
+    const lu = Math.hypot(...u), lv = Math.hypot(...v), nu = Math.max(1, Math.round(lu / step)), nv = Math.max(1, Math.round(lv / step)), base = g.p.length / 3, n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, N = core ? .5 : 1; // normal corta: el sombreador no le toca la profundidad (de canto, el corazón de un muro asomaría por delante)
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const a = i / nu, b = j / nv; g.p.push(o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b); g.n.push(n[0] / l, n[1] / l, n[2] / l); g.e.push(emit ? [emit, fl] : 0);
+      const a = i / nu, b = j / nv; g.p.push(o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b); g.n.push(n[0] / l * N, n[1] / l * N, n[2] / l * N); g.e.push(emit ? [emit, fl] : 0);
       if (uv) g.t.push(uv[0] + (uv[2] - uv[0]) * a, uv[1] + (uv[3] - uv[1]) * b); else g.t.push((uo + lu * a) / size[0], (vo + lv * b) / size[1]);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; g.i.push(a, b, d, a, d, c); }
+    const ax = n.findIndex(q => Math.abs(q) > l * .9999), one = w => w.filter(q => Math.abs(q) > 1e-6).length === 1; if (ax >= 0 && !back && !core && one(u) && one(v)) { const s = Math.sign(n[ax]), q = [0, 1, 2].filter(i => i !== ax), lim = i => { const a = o[i], b = a + u[i] + v[i]; return a < b ? [a, b] : [b, a]; }; this.flat.push({ key, g, base, n: (nu + 1) * (nv + 1), ax, s, d: o[ax] * s, a: lim(q[0]), b: lim(q[1]) }); }
+  }
+  // Dos caras en la misma capa parpadean: la que se puso después (o el dibujo recortado) queda 3 mm por delante de la que tapa
+  layers(cut) {
+    const planes = new Map(), GAP = .003; this.flat.map((q, i) => ({ q, i, c: cut[q.key] ? 1 : 0 })).sort((p, r) => p.c - r.c || p.q.d - r.q.d || p.i - r.i).forEach(({ q }) => {
+      const id = Math.floor(q.d / .02), near = [-1, 0, 1].flatMap(j => planes.get(q.ax * 2e7 + (q.s > 0 ? 1e7 : 0) + id + j) || []).filter(p => Math.min(p.a[1], q.a[1]) - Math.max(p.a[0], q.a[0]) > .008 && Math.min(p.b[1], q.b[1]) - Math.max(p.b[0], q.b[0]) > .008); let d = q.d;
+      for (let k = 0; k < 8; k++) { const p = near.filter(p => Math.abs(p.at - d) < GAP * .95); if (!p.length) break; d = Math.max(...p.map(p => p.at)) + GAP; }
+      q.at = d; const m = (d - q.d) * q.s; if (m) for (let i = 0; i < q.n; i++) q.g.p[(q.base + i) * 3 + q.ax] += m; const key = q.ax * 2e7 + (q.s > 0 ? 1e7 : 0) + Math.floor(d / .02), l = planes.get(key); l ? l.push(q) : planes.set(key, [q]);
+    }); this.flat.length = 0;
   }
   floor(k, x0, x1, z0, z1, y, o = {}) { this.quad(k, [x0, y, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], { uo: x0, vo: -z1, ...o }); }
   ceil(k, x0, x1, z0, z1, y, o = {}) { this.quad(k, [x0, y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], { uo: x0, vo: z0, ...o }); }
@@ -59,7 +68,7 @@ export class Builder {
 
 // Convierte lo construido en mallas con su luz, y pone un halo a cada lámpara. emit: brilla solo; con fl 1 parpadea y con fl 2 no depende de la corriente.
 export function bake(B, T, cut, L) {
-  const group = new THREE.Group(), out = new Float32Array(12), OFF = .045; let verts = 0;
+  B.layers(cut); const group = new THREE.Group(), out = new Float32Array(12), OFF = .045; let verts = 0;
   for (const [key, g] of B.g) {
     const n = g.p.length / 3, col = new Float32Array(n * 3), fli = new Float32Array(n * 3), on = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); verts += n;
     L.key = key; for (let i = 0; i < n; i++) { // key: por si el cielo del mapa quiere saber qué se está iluminando
@@ -67,7 +76,7 @@ export function bake(B, T, cut, L) {
       const nn = [g.n[j], g.n[j + 1], g.n[j + 2]]; L.shade(g.p[j] + nn[0] * OFF, g.p[j + 1] + nn[1] * OFF, g.p[j + 2] + nn[2] * OFF, nn, out); col.set(out.subarray(0, 3), j); fli.set(out.subarray(3, 6), j); on.set(out.subarray(9, 12), j);
     }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.t, 2)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aFli', new THREE.BufferAttribute(fli, 3)); geo.setAttribute('aOn', new THREE.BufferAttribute(on, 3)); geo.setIndex(g.i);
-    const m = new THREE.Mesh(geo, baked(cut[key] || T[key], cut[key] ? { cutout: true, offset: 1, side: cut[key].both ? THREE.DoubleSide : THREE.FrontSide, sky: cut[key].sky } : { flat: key === 'white' || T[key].sky, sky: T[key].sky })); m.matrixAutoUpdate = false; group.add(m);
+    const m = new THREE.Mesh(geo, baked(cut[key] || T[key], cut[key] ? { cutout: true, offset: 1, side: cut[key].both ? THREE.DoubleSide : THREE.FrontSide, sky: cut[key].sky } : { flat: key === 'white' || T[key].sky, sky: T[key].sky })); m.matrixAutoUpdate = false; m.userData.key = key; group.add(m);
   }
   const glowT = TX.glow(), halos = []; for (const l of L.live) { if (l.y < 1.3 || l.halo === 0) continue; const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), dynamic(glowT, { add: true, flat: true })), m = Math.max(...l.col), w = l.halo || (l.len < .5 ? 1.2 : 2.4); s.position.set(l.x, l.y - .02, l.z); s.scale.set(w, l.len < .5 || l.halo ? w : 1.5, 1); s.material.uniforms.uAmb.value.set(...l.col.map(c => c / m)); s.userData = l; halos.push(s); group.add(s); }
   group.userData.update = cam => { for (const h of halos) { h.quaternion.copy(cam.quaternion); h.material.uniforms.uOpacity.value = .28 * (h.userData.on ? 1 : U.uDim.value.y * (h.userData.fl ? U.uFlick.value : 1)); } }; return { group, verts };

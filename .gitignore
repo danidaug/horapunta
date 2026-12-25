@@ -1,4 +1,5 @@
 node_modules/
+dist/
 data/
 # Su licencia no permite publicar los modelos sueltos
 source-models/psx_revolver.glb

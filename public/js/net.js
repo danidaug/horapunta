@@ -1,8 +1,9 @@
 // Conexión con el servidor y reloj común.
+import { socket } from './api.js';
 export class Net {
   constructor(on) { this.on = on; this.off = 0; this.best = 9; this.rtt = 0; this.samples = []; }
   connect(hello) {
-    this.close(); const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.samples = [];
+    this.close(); const ws = this.ws = new WebSocket(socket()); this.samples = [];
     ws.onopen = () => { if (ws !== this.ws) return; this.send({ t: 'join', ...hello }); this.ping(); this.timer = setInterval(() => this.ping(), 1000); };
     ws.onmessage = e => { if (ws !== this.ws) return; const m = JSON.parse(e.data); if (m.t === 'pong') { this.pong(m); return; } if (m.t === 'welcome' && !this.samples.length) this.off = m.now - performance.now() / 1000; this.on(m); };
     ws.onclose = () => { if (ws !== this.ws) return; clearInterval(this.timer); this.ws = null; this.on({ t: 'closed' }); };

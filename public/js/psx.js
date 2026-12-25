@@ -1,7 +1,7 @@
 // Aspecto PSX: vértices que tiemblan al ajustarse a la rejilla, texturas afines, luz por vértice, niebla,
 // baja resolución y color de 15 bits con tramado.
 import * as THREE from 'three';
-export const MAXL = 4;
+export const MAXL = 6;
 export const U = {
   uRes: { value: new THREE.Vector2(480, 270) }, uAffine: { value: .55 }, uFlick: { value: 1 }, uDim: { value: new THREE.Vector3(1, 1, 1) }, // uDim: lo que queda de luz cuando se va la corriente
   uTime: { value: 0 }, uHaze: { value: 0 }, // uHaze: cuánto tapa la niebla lo que está más allá del mapa (cielo y torres)
@@ -25,7 +25,9 @@ void main() {
   #include <begin_vertex>
   #include <skinning_vertex>
   vec4 wp = modelMatrix * vec4(transformed, 1.); vec3 n = normalize(mat3(modelMatrix) * objectNormal); vec4 mv = viewMatrix * wp; vec4 p = projectionMatrix * mv;
-  if (p.w > .02) { vec2 g = uRes * .5; p.xy = floor(p.xy / p.w * g + .5) / g * p.w; }
+  if (p.w > .02) { vec2 g = uRes * .5; vec2 q = floor(p.xy / p.w * g + .5) / g; p.xy = q * p.w;
+    // al mover el vértice en pantalla, su profundidad pasa a ser la del plano de la cara en ese punto: si no, dos capas a un centímetro se cruzan y parpadean
+    vec3 N = mat3(viewMatrix) * n, r = vec3(q.x / projectionMatrix[0][0], q.y / projectionMatrix[1][1], -1.); float c = dot(N, r); if (p.w > .2 && abs(c) > 1e-4 && dot(objectNormal, objectNormal) > .5) { float d = clamp(dot(N, mv.xyz) / c, p.w * .93, p.w * 1.07); p.z = (projectionMatrix[3][2] / d - projectionMatrix[2][2]) * p.w; } }
   gl_Position = p; vUv = uv; float w = max(p.w, .12); vUvw = vec3(uv * w, w);
   #ifdef BAKED
   vL = (aCol + aFli * uFlick) * uDim + aOn;

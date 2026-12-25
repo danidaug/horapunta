@@ -1,4 +1,4 @@
-# Último Metro
+# GIBBED
 
 FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio o en un pueblo del desierto. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
@@ -23,18 +23,35 @@ Si alguien no puede entrar:
 - La primera vez, Windows puede pedir permiso para que Node acepte conexiones: hay que aceptarlo.
 - Tras reiniciar el router, la dirección puede cambiar. La actual es siempre la del menú.
 
-Para jugar por internet hace falta alojarlo en un servidor con Node 18 o superior y WebSocket. No necesita base de datos.
+### Tenerlo en internet
+
+Hace falta un servidor siempre encendido, con Node 18.17 o superior, WebSocket y un disco que no se borre. No necesita base de datos. Un solo proceso: la partida vive en su memoria.
+
+`render.yaml` lo deja preparado para [Render](https://render.com): al crear un *Blueprint* con este repositorio, monta el servidor y el disco de los datos. Tiene coste mensual. Publicar cambios se hace a mano, porque cada publicación corta la partida.
+
+La página puede ir aparte, en Vercel, que la sirve más rápido: `vercel.json` y `npm run build:web` dejan en `dist/` lo necesario, y las partidas siguen en Render. Vercel no sirve para las partidas. La dirección del servidor va en la variable `GAME_SERVER` (por defecto, `https://gibbed.onrender.com`). Al publicar una versión nueva hay que publicar en los dos sitios. La página que sirve Render también funciona sola.
+
+Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás de un proxy. Solo debe usarse así: sin proxy, cualquiera podría falsear su dirección.
+
+- **Carga**: los archivos van comprimidos y con la versión en la dirección (`/assets/v-…/`), así que el navegador los guarda y solo vuelve a pedir lo que cambia. Lo hace `server/files.js`, sin pasos de compilación.
+- **Límites por persona** (`server/limits.js`): 8 conexiones a la vez, 12 colecciones nuevas de golpe y una más cada 5 minutos, y un tope de peticiones. En la red local no se aplican.
+- **Nombres** (`server/names.js`): no se admiten insultos ni apología, tampoco disfrazados con cifras o espacios. Es un filtro sencillo; las listas están al principio del archivo.
+- **Móvil**: avisa de que hace falta un ordenador y no descarga el juego si no se le pide.
+- `/health` responde `ok` si el servidor está en marcha.
 
 | Variable | Qué hace | Por defecto |
 | --- | --- | --- |
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas` u `hormigon` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro` o `pueblo` | se vota |
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
-| `ROUND` | Fija los segundos por ronda | se vota |
+| `ROUND` | Fija los segundos por ronda, menos en la carrera, que no tiene límite | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
+| `PUBLIC` | Con `1`, el juego está en internet detrás de un proxy | 0 |
+| `PER_IP` | Conexiones a la vez desde la misma casa, si no es la red local | 8 |
 | `BOARD_FILE` | Archivo de la clasificación histórica | `data/leaderboard.json` |
+| `PROFILE_FILE` | Archivo de los puntos y colecciones | `profiles.json`, junto a la clasificación |
 
 ## Votación
 
@@ -44,6 +61,26 @@ Sale al entrar en una partida vacía y después de cada ronda. Hay 25 segundos p
 - Los bots son la excepción: al principio no hay, y si nadie los vota siguen como en la ronda anterior.
 - Se puede cambiar de voto hasta el final. Cuando ha votado todo el mundo, la ronda empieza a los 3 segundos. «Listo» sirve para no elegir en algún apartado.
 - Quien entra con la ronda empezada juega directamente y vota en la siguiente.
+
+## Cajas, skins, bailes y cuchillos
+
+Las 77 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+
+| Puntos por ronda | |
+| --- | --- |
+| Cada minuto jugado | 10 |
+| Baja a una persona | 10 |
+| Baja a un bot | 5 |
+| Ganar la ronda | 60 |
+| Quedar en segundo o tercer puesto | 25 |
+
+- Las bajas dan como mucho 300 puntos por ronda. Quien ni mata ni muere no cobra. Quien se va antes cobra lo jugado, pero no el puesto.
+- Una caja cuesta 250 puntos y nunca repite. Se empieza con los puntos justos para una, seis skins y un baile.
+- Probabilidades: común 60 %, raro 26 %, épico 11 % y legendario 3 %. Cuando se completa una rareza, su parte se reparte entre las demás.
+- Se abren en «Cajas y colección», en el menú o durante la votación. Al pulsar algo bloqueado se ve en el personaje. Lo que te pongas durante una ronda se ve en la siguiente.
+- La colección se guarda en el servidor y va con un código que tiene cada navegador. Para seguir en otro equipo, o si cambias de `localhost` a la dirección de red, copia el código que sale al final de la colección. Quien lo tenga puede usarla.
+- Los cuchillos son la rareza más alta («Único»): salen en una de cada cien cajas, y esa probabilidad no sube aunque completes otras rarezas. Todos hacen el mismo daño; cambian el modelo, el sonido y las animaciones.
+- Precios, probabilidades, bailes y cuchillos están en `shared/loot.js`; los movimientos, en `public/js/dances.js` y `public/js/knives.js`. Tras añadir una skin, un baile o un cuchillo, `npm run build:portraits` rehace las fotos.
 
 ## Bots
 
@@ -61,11 +98,13 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 ## Mapas
 
 - **El andén**: de vez en cuando pasa un metro que arrolla a quien esté en la vía.
-- **La oficina**: recepción con cocina, pasillo, sala de mesas, reuniones, taller, estudio y despachos. De vez en cuando se va la luz unos segundos; quedan las ventanas, las señales de salida y una linterna débil.
-- **El barrio**: un patio entre bloques de pisos, con tienda, sótano, pisos comunicados y azoteas a las que se sube por tres escaleras. De vez en cuando se cierra la niebla y solo se ve de cerca.
-- **El castillo**: en lo alto de una montaña, de noche. Por fuera, patio, andamio y una pasarela estrecha sobre el precipicio: si te caes, te mueres, y si alguien te empuja se lleva el punto. Por dentro, sala de lava, cripta, salón gótico y azotea con una torre en ruinas. De vez en cuando se apagan las antorchas.
-- **Las dunas**: callejones de arenisca bajo el sol, con la distribución de Dust II: largo con su foso, corto, medio, túneles y dos zonas, A y B. De vez en cuando llega una tormenta de arena.
-- **Hormigón**: brutalismo en gris. Una nave colosal con pórticos, una pared inclinada con gradas y tiras de sol entre viga y viga; un atrio con claraboya, dos galerías y mirillas por las que se puede disparar; y una plaza hundida con una torre de bloques. Las figuras tapadas con una sábana son estatuas, aunque de lejos parezcan alguien. De vez en cuando se levanta una nube de cemento.
+- **La oficina**: recepción con cocina, pasillo, sala de mesas, reuniones, taller, estudio y despachos. En «Cortes de luz» se va la luz unos segundos, una y otra vez; quedan las ventanas, las señales de salida y una linterna débil.
+- **El barrio**: un patio entre bloques de pisos, con tienda, sótano, pisos comunicados y azoteas a las que se sube por tres escaleras. En «Niebla cerrada» solo se ve de cerca.
+- **El castillo**: en lo alto de una montaña, de noche. Por fuera, patio, andamio y una pasarela estrecha sobre el precipicio: si te caes, te mueres, y si alguien te empuja se lleva el punto. Por dentro, sala de lava, cripta, salón gótico y azotea con una torre en ruinas. En «Noche cerrada» se apagan las antorchas.
+- **Las dunas**: callejones de arenisca bajo el sol, con la distribución de Dust II: largo con su foso, corto, medio, túneles y dos zonas, A y B. En «Tormenta de arena» llega una tras otra.
+- **Hormigón**: brutalismo en gris. Una nave colosal con pórticos, una pared inclinada con gradas y tiras de sol entre viga y viga; un atrio con claraboya, dos galerías y mirillas por las que se puede disparar; y una plaza hundida con una torre de bloques. Las figuras tapadas con una sábana son estatuas, aunque de lejos parezcan alguien. En «Polvo de cemento» se levantan nubes de cemento.
+- **Centro comercial**: abandonado y de dos plantas. Un atrio con la fuente seca, techo de lucernarios hexagonales, dos parejas de escaleras mecánicas paradas, la torre del reloj y una galería que da toda la vuelta. Abajo, híper, ropa, recreativos, juguetes, discos, zapatos y farmacia; arriba, patio de comidas, muebles, fotos, peluquería, electro y un cine con gradas. Las tiendas se comunican por detrás, y los escaparates y las barandillas paran a la gente pero no las balas. En «Hora de cierre» se apagan las tiendas una y otra vez y solo queda la luz de los lucernarios.
+- **El pueblo**: un pueblecito italiano antiguo en cuesta, con tres alturas. De la puerta sale la calle grande, que pasa bajo un paso cubierto y sube a la plaza de la fuente; a los lados, callejones, arcos y escaleras que llevan hasta la iglesia. Se entra en cinco edificios: la trattoria con el albergo encima, la cantina de los toneles, la panadería, una casa de dos pisos con salida a la calle alta y la iglesia, con coro. Por el paso cubierto se cruza de la trattoria a la terraza de la cantina. En «Niebla del valle» la niebla baja una y otra vez.
 
 ## Movimiento
 
@@ -76,22 +115,24 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 | Deslizarse | Pulsa C mientras corres. Si saltas a mitad, conservas la velocidad |
 | Correr por la pared | Salta corriendo junto a una pared y sigue avanzando. Dura algo más de un segundo |
 | Saltar desde la pared | Pulsa Espacio otra vez en el aire, tocando una pared |
+| Doble salto | Con los shurikens en la mano, pulsa Espacio otra vez en el aire. Puedes cambiar de dirección |
+| Gancho | Dispáralo a una pared, un techo o una cornisa y te lleva hasta allí. Salta para soltarte antes |
 
 - Cada pared sirve una vez hasta que pisas el suelo o usas otra. Entre dos paredes enfrentadas se pueden encadenar hasta tres saltos.
 - La tecla es C y no Ctrl porque Ctrl + W cierra la pestaña del navegador.
-- Los bots corren y saltan, pero no se deslizan ni usan las paredes.
-- Los valores están en `MOVE`, `SLIDE` y `WALL`, en `shared/config.js`; la lógica, en `shared/move.js`.
+- Los bots corren y saltan, pero no se deslizan ni usan las paredes, el doble salto o el gancho.
+- Los valores están en `MOVE`, `SLIDE`, `WALL` y `HOOK`, en `shared/config.js`; la lógica, en `shared/move.js`.
 
 ## Reglas
 
 - Gana quien consiga más bajas. En caso de empate, quien haya muerto menos.
-- Revólver: preciso; un tiro a la cabeza casi mata. Escopeta: letal de cerca, dos cartuchos. Puños: tres golpes, y empujan.
+- Revólver: preciso; un tiro a la cabeza casi mata. Escopeta: letal de cerca, dos cartuchos. Cuchillo (3): con el clic izquierdo, tajos rápidos, tres para matar; con el derecho, una cuchillada que quita más del doble pero tarda en llegar y en recuperarse. Con V lo luces.
 - Patada (F): quita poca vida, pero empuja mucho. También manda a volar cuerpos y devuelve la dinamita.
 - Dinamita (G): explota a los 2,3 segundos y rebota. Empiezas con una y cada caja de munición da otra, hasta tres. A ti también te hiere, la mitad.
 - Los bidones rojos explotan si les disparas y vuelven a salir a los 26 segundos.
 - Quien va en cabeza lleva corona. Quien se la quita recupera 50 de vida y gana una dinamita.
 - Cada poco aparece un objeto especial, que dura 14 segundos: Furia (daño doble), Turbo (corres y saltas más) o Fantasma (casi invisible).
-- Bailar (B) no sirve para nada. Te pueden disparar.
+- Bailar (B) no sirve para nada. Te pueden disparar. Con la rueda cambias entre tus bailes.
 - En el andén, si empujas a alguien a la vía y lo arrolla el metro, la baja es tuya.
 - También en el andén: en la pared de la vía hay dos nichos de refugio, con un botiquín y munición.
 - La clasificación histórica solo cuenta las rondas entre personas. Si ha habido bots, la ronda no puntúa.
@@ -116,6 +157,15 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Bate | Corres algo más, manda lejos a quien golpea y devuelve la dinamita |
 | Lanzallamas | Corto alcance. Quien se quema sigue perdiendo vida un par de segundos |
 | Ballesta | Silenciosa. El virote tarda en llegar y cae un poco: apunta por delante |
+| Deagle | Siete balas y mucho retroceso. Dos tiros al cuerpo o uno a la cabeza |
+| Rifle de caza | Seis balas. Preciso de lejos incluso sin apuntar; a la cabeza, mata |
+| Lanzasierras | El disco atraviesa a la gente y rebota hasta cinco veces. Después del primer rebote también te corta a ti |
+| Arpón | Engancha a alguien a menos de 24 metros y te lo trae a los pies, listo para una patada |
+| Pistola de bengalas | Prende fuego a quien le da. Donde cae, arde 14 segundos: alumbra en los apagones y se ve a través de la niebla |
+| Bomba lapa | Se pega a una pared o a alguien. El clic derecho detona todas las que tengas puestas, hasta cuatro. Si sueltas el arma, estallan solas; si mueres, se apagan |
+| Cóctel molotov | Deja un charco de fuego de seis segundos y medio que corta el paso. A ti te quema la mitad |
+| Shurikens | Ocho estrellas silenciosas. Con ellos en la mano tienes doble salto |
+| Gancho | No hace daño: tira de ti hasta donde lo claves, a 34 metros como mucho. No se gasta |
 
 - E cambia tu arma por la que tienes al lado. La 4 o la rueda la sacan.
 - X la lanza y hace daño. Cuando se vacía, basta con hacer clic.
@@ -132,20 +182,27 @@ Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de 
 | --- | --- |
 | Gravedad lunar | Se salta mucho más y los cuerpos flotan |
 | Cabezones | Cabezas enormes, más fáciles de acertar |
-| A puño limpio | Sin armas ni dinamita: puñetazos y patadas |
+| A cuchillo | Sin armas ni dinamita: cuchilladas y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
 | Un solo tiro | Cualquier bala mata |
-| Desarmados | Se empieza con los puños y solo valen las armas del suelo |
-| Carrera de armas | Un arma y los puños. Cada baja te da la siguiente, más difícil; la última es a puñetazos y quien la consigue gana y acaba la ronda |
+| Desarmados | Se empieza con el cuchillo y solo valen las armas del suelo |
+| Carrera de armas | Quince armas que cambian en cada partida. Cada baja te da la siguiente, más difícil; la última es a cuchillo y hasta que alguien la consigue no acaba la ronda |
 
 En la «Carrera de armas»:
 
-- El orden es fusil, ametralladora, subfusil, escopeta, lanzacohetes, revólver, lanzallamas, lanzagranadas, ballesta, trabuco, francotirador, atraviesamuros, catana, bate y puños. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
-- Matar a puñetazos o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior.
+- Salen 15 armas en cada partida (`RACE`), contando el cuchillo, que es siempre la última. Se sortean, y las que se quedan fuera entran seguro en la siguiente.
+- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
+- Matar a cuchillo o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior. Para ganar, en la última, solo vale el cuchillo.
 - Morir de otra forma no quita nada. Tampoco avanza nadie si te caes o te vuelas solo.
 - La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
-- Si se acaba el tiempo, gana quien vaya más adelante. Quien entra a media ronda empieza donde vaya la persona más retrasada.
+- No hay límite de tiempo, aunque se vote una duración. Solo si te quedas sin rivales acaba a los dos minutos. Quien entra a media ronda empieza donde vaya la persona más retrasada.
+
+## Menús
+
+Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonces y se amplía siempre por un número entero (×2, ×3 o ×4 según la ventana). Se manejan con el ratón o con las flechas, Intro y Escape (`public/js/pad.js`). La portada va pasando por todos los mapas.
+
+- El rótulo, los marcos, los fondos y las letras salen de `tools/build-ui.py`: `pip install fonttools brotli pillow numpy` y `npm run build:ui`. El nombre del rótulo está en la función `logo`.
 
 ## Cómo está hecho
 
@@ -153,9 +210,11 @@ En la «Carrera de armas»:
 - `server/`: el servidor decide vida, munición, impactos, metro y rondas; compensa la latencia y rechaza teletransportes.
 - `public/js/ragdoll.js`: los cuerpos con física. Cada navegador calcula los suyos, así que pueden caer distinto en cada pantalla; no afecta a las reglas.
 - `public/`: el juego (three.js, sin compilación). Las texturas de los mapas se generan por código y la luz se calcula al cargar.
-- `public/js/arsenal.js`: modelos de las armas del suelo, hechos por código.
+- `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
+- `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
+- `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las 23 armas del suelo de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
 - `tools/build-models.mjs` (`npm run build:models`): convierte los GLB de `source-models/` y les calcula un esqueleto.
-- `tools/process-sounds.mjs`: recorta y normaliza las tomas de `source-sounds/`.
+- `tools/process-sounds.mjs`: recorta y normaliza las tomas de `source-sounds/`. Con nombres detrás (`node tools/process-sounds.mjs deagle caza`) solo rehace esos.
 - `npm test`: pruebas de reglas, armas, mapas y votación, y una ronda corta con dos clientes por red.
 
 ## Créditos y licencias
@@ -163,4 +222,5 @@ En la «Carrera de armas»:
 - [«Characters PSX»](https://sketchfab.com/3d-models/characters-psx-d940162487c3493b9e203d624fdd763a), de Elbolillo, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptados. La licencia obliga a mantener esta atribución, que también aparece en el menú del juego.
 - «PSX Revolver», de Timnuts, y «PSX Double Barrel Shotgun», de Charckes: licencia estándar de Sketchfab. Se pueden usar dentro del juego, pero no redistribuir los modelos sueltos, así que sus GLB originales no están en el repositorio. Solo hacen falta para repetir `npm run build:models`: descárgalos de Sketchfab y ponlos en `source-models/` como `psx_revolver.glb` y `psx_double_barrel_shotgun.glb`.
 - Sonidos y megafonía creados con ElevenLabs.
-- Tipografías VT323 y Silkscreen (OFL). Motor: three.js (MIT).
+- Letras de los menús y del marcador: [MGS1 Fonts](https://gleeson.itch.io/mgs1-fonts), de Andrew Gleeson, con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Modificadas: se les han añadido las letras y signos del español, y conservan esa licencia ([texto](public/assets/fonts/LICENSE.txt)).
+- En los carteles de los mapas, VT323 y Silkscreen (OFL). Motor: three.js (MIT).

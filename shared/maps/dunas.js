@@ -32,7 +32,6 @@ export const SLOPES = [
   ['exterior largo', 4.5, 9, 18.5, 23.5, 'z', 1.2, 2.4, 10, 'r', 'sand'], ['arco del medio', -6, -2, 20, 23.5, 'z', 1.2, 2.4, 6, 's', 'cobble'], ['exterior de túneles', -14.6, -11.6, 24, 28.5, 'x', 1.2, 2.4, 10, 'r', 'sand'],
   ['túnel superior', -27, -23.9, -8, -5, 'z', .6, 1.2, 5, 'r', 'tile', 4.1], ['túnel inferior', -13.6, -10.4, -4, -.4, 'z', -1.2, 1.2, 12, 's', 'tile', 4.1], ['túnel inferior', -7.2, -6, -7.2, -4, 'x', -1.2, -.6, 3, 's', 'tile', 1.7],
 ];
-const DIPS = { 12: 1.7 }; // el tramo bajo de la escalera de los túneles
 for (const [, x0, x1, z0, z1, y] of FLOORS) add('f', x0, BASE, z0, x1, y, z1);
 export const RISE = []; // por cada caja de rampa lisa, lo que baja su peldaño respecto a lo que se pinta
 for (const [, x0, x1, z0, z1, ax, a, b, n, k] of SLOPES) for (let i = 0; i < n; i++) { const y = a < b ? a + (i + 1) * (b - a) / n : b + (n - i) * (a - b) / n, p = i / n, q = (i + 1) / n; ax === 'x' ? add(k, x0 + (x1 - x0) * p, BASE, z0, x0 + (x1 - x0) * q, y, z1) : add(k, x0, BASE, z0 + (z1 - z0) * p, x1, y, z0 + (z1 - z0) * q); if (k === 'r') RISE[BOXES.length - 1] = Math.abs(b - a) / n; }
@@ -52,7 +51,7 @@ export const EDGE = [-31, 31, -33.5, 33], OPEN = [...FLOORS, ...SLOPES], ROOFS =
   for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const q = id[j * N + i]; if (!q || used.has(j * N + i)) continue; let i1 = i, j1 = j; const ok = (a, b) => id[b * N + a] === q && !used.has(b * N + a); while (i1 + 1 < N && ok(i1 + 1, j)) i1++; for (; j1 + 1 < M; j1++) { let all = true; for (let a = i; a <= i1; a++) all &&= ok(a, j1 + 1); if (!all) break; } for (let b = j; b <= j1; b++) for (let a = i; a <= i1; a++) used.add(b * N + a); ROOFS.push([X[i], X[i1 + 1], Z[j], Z[j1 + 1], q[4], q[5], q[6]]); }
   for (const [x0, x1, z0, z1, h, k] of ROOFS) add(k, x0, BASE, z0, x1, h, z1);
   const over = (x0, x1, z0, z1, y) => { const q = at((x0 + x1) / 2, (z0 + z1) / 2); add(q[5] === 'k' ? 'b' : q[5], x0, y, z0, x1, q[4], z1); ROOFS.push([x0, x1, z0, z1, q[4], q[5]]); }; // techos de túneles y dinteles
-  for (const [n, x0, x1, z0, z1, , , top] of FLOORS) if (top && n !== 'paso de CT') over(x0, x1, z0, z1, top); SLOPES.forEach(([, x0, x1, z0, z1, , , , , , , top], i) => { if (!top) return; if (DIPS[i]) { over(x0, x1, z0, -3.1, DIPS[i]); over(x0, x1, -3.1, z1, top); } else over(x0, x1, z0, z1, top); });
+  for (const [n, x0, x1, z0, z1, , , top] of FLOORS) if (top && n !== 'paso de CT') over(x0, x1, z0, z1, top); SLOPES.forEach(([, x0, x1, z0, z1, , , , , , , top], i) => { if (top) over(x0, x1, z0, z1, top); }); // el techo sube desde el primer peldaño: si no, hay que agacharse
 }
 add('f', 6.5, 1.75, -17.5, 10.5, 2, -14); add('b', 6, 1.75, -17.5, 6.5, 4.7, -14); ROOFS.push([6, 6.5, -17.5, -14, 4.7, 'b']); // el corto pasa por encima del paso de CT
 export const ARCHES = [ // arcos decorativos bajo un dintel recto: [eje del muro, plano 0, plano 1, desde, hasta, arranque, clave]

@@ -25,8 +25,10 @@ export const tall = (H, flags) => flags & POSE.low ? H * LOWK : H, eyeOf = flags
 // Las armas con found no se tienen de salida: se cogen del suelo, no se recargan y, vacías, se tiran a la cabeza de alguien.
 // near, far y farK: el daño baja con la distancia. kick: empujón que recibe quien dispara. dash: impulso hacia delante.
 // shell: lo que dispara vuela (speed, up, g) en vez de llegar al instante. push: manda a volar. burn: deja ardiendo. scope: solo acierta con la mira. quiet: no se oye. odds: papeletas en el sorteo del suelo (3 si no se dice).
+// bounce: rebotes que aguanta el disco. reel: trae a quien engancha. pool: fuego que deja donde cae (floor: solo en el suelo). sticky: se pega y se detona a mano. hook: tira de quien dispara. air: saltos de más en el aire con ella en la mano.
+// stab: el ataque fuerte del cuchillo, con el clic derecho; el golpe llega a los wait segundos.
 export const WEAPONS = [
-  { id: 'fists', name: 'Puños', dmg: 34, head: 1.35, cd: .44, range: 1.95, pellets: 1, spread: 0, knock: 5 },
+  { id: 'cuchillo', name: 'Cuchillo', con: 'con el cuchillo', dmg: 34, head: 1.35, cd: .44, range: 1.95, pellets: 1, spread: 0, knock: 5, stab: { dmg: 75, cd: 1.2, wait: .3, range: 2.1, knock: 8 } },
   { id: 'revolver', name: 'Revólver', dmg: 38, head: 2.4, cd: .42, range: 120, pellets: 1, spread: .004, move: .022, mag: 6, reserve: 24, max: 48, reload: 1.9, knock: 1.6 },
   { id: 'shotgun', name: 'Escopeta', dmg: 13, head: 1.4, cd: .36, range: 45, pellets: 9, spread: .062, move: .075, near: 7, far: 22, farK: .3, mag: 2, reserve: 10, max: 24, reload: 2.2, knock: 1.15 },
   { id: 'smg', name: 'Subfusil', con: 'con el subfusil', found: true, auto: true, dual: true, dmg: 12, head: 1.5, cd: .08, range: 60, pellets: 1, spread: .017, move: .04, near: 9, far: 28, farK: .45, mag: 32, knock: .5 },
@@ -41,23 +43,35 @@ export const WEAPONS = [
   { id: 'franco', name: 'Francotirador', con: 'con el francotirador', found: true, scope: true, dmg: 90, head: 2, cd: 1.3, range: 160, pellets: 1, spread: .0004, move: .06, mag: 5, knock: 3, odds: 2 },
   { id: 'granada', name: 'Lanzagranadas', con: 'con el lanzagranadas', found: true, dmg: 0, cd: .65, range: 60, pellets: 1, spread: 0, mag: 6, shell: 'gra', speed: 21, up: 2.2, g: 15.5, odds: 2 },
   { id: 'bate', name: 'Bate', con: 'con el bate', found: true, blade: true, dmg: 45, head: 1.4, cd: .7, range: 2.5, pellets: 1, spread: 0, push: [13, 5], run: 1.08 },
-  { id: 'llamas', name: 'Lanzallamas', con: 'con el lanzallamas', found: true, auto: true, dmg: 3, head: 1, cd: .075, range: 7.5, pellets: 3, spread: .09, near: 4, far: 7.5, farK: .5, mag: 110, knock: .05, slow: .9, loop: 'rocket_fly', burn: { dmg: 5, every: .5, time: 2.6 }, odds: 2 },
+  { id: 'llamas', name: 'Lanzallamas', con: 'con el lanzallamas', found: true, auto: true, dmg: 3, head: 1, cd: .075, range: 7.5, pellets: 3, spread: .09, near: 4, far: 7.5, farK: .5, mag: 110, knock: .05, slow: .9, loop: 'llamas', burn: { dmg: 5, every: .5, time: 2.6 }, odds: 2 },
   { id: 'ballesta', name: 'Ballesta', con: 'con la ballesta', found: true, quiet: true, dmg: 85, head: 1.8, cd: .95, range: 90, pellets: 1, spread: 0, mag: 5, knock: 4, shell: 'virote', speed: 58, up: 0, g: 5 },
+  { id: 'deagle', name: 'Deagle', con: 'con la Deagle', found: true, dmg: 62, head: 2.4, cd: .36, range: 110, pellets: 1, spread: .006, move: .045, near: 25, far: 70, farK: .65, mag: 7, knock: 3.4 },
+  { id: 'caza', name: 'Rifle de caza', con: 'con el rifle de caza', found: true, dmg: 78, head: 2.2, cd: .95, range: 150, pellets: 1, spread: .0015, move: .028, mag: 6, knock: 3.2 },
+  { id: 'sierra', name: 'Lanzasierras', con: 'con una sierra', found: true, dmg: 70, head: 1.5, cd: .75, range: 80, pellets: 1, spread: 0, mag: 6, knock: 3, shell: 'disco', speed: 23, up: 0, g: 0, bounce: 5, self: .6 },
+  { id: 'arpon', name: 'Arpón', con: 'con el arpón', found: true, dmg: 35, head: 1.5, cd: 1.3, range: 24, pellets: 1, spread: 0, mag: 4, shell: 'harpon', speed: 46, up: 0, g: 2, reel: true },
+  { id: 'bengala', name: 'Pistola de bengalas', con: 'con una bengala', found: true, dmg: 25, head: 1.3, cd: .85, range: 60, pellets: 1, spread: 0, mag: 4, knock: 1, shell: 'luz', speed: 32, up: 1, g: 6, burn: { dmg: 5, every: .5, time: 3.6 }, pool: { r: .9, time: 14, dmg: 6, every: .4 }, odds: 2 },
+  { id: 'lapa', name: 'Bomba lapa', con: 'con una bomba lapa', found: true, quiet: true, sticky: true, dmg: 0, cd: .55, range: 30, pellets: 1, spread: 0, mag: 4, shell: 'bomba', speed: 16, up: 2.4, g: 15.5, odds: 2 },
+  { id: 'molotov', name: 'Cóctel molotov', con: 'con un cóctel molotov', found: true, quiet: true, dmg: 15, head: 1, cd: .9, range: 30, pellets: 1, spread: 0, mag: 3, knock: 1, shell: 'botella', speed: 15, up: 3, g: 15.5, burn: { dmg: 5, every: .5, time: 1.6 }, pool: { r: 2.6, time: 6.5, dmg: 10, every: .4, floor: true }, odds: 2 },
+  { id: 'shuriken', name: 'Shurikens', con: 'con un shuriken', found: true, quiet: true, dmg: 45, head: 2.3, cd: .34, range: 60, pellets: 1, spread: 0, mag: 8, knock: 1.5, shell: 'estrella', speed: 42, up: .8, g: 9, run: 1.05, air: 1 },
+  { id: 'gancho', name: 'Gancho', con: 'con el gancho', found: true, quiet: true, hook: true, dmg: 0, cd: .9, range: 34, pellets: 1, spread: 0, odds: 2 },
 ];
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 9;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 16;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
 export const DYNAMITE = { speed: 13, up: 2.4, fuse: 2.3, max: 3, start: 1, cd: .5, regen: 2.2 };
-export const BLAST = { dyn: { dmg: 125, r: 6, full: 1.5, push: 12 }, bar: { dmg: 135, r: 6.6, full: 1.9, push: 13 }, roc: { dmg: 120, r: 4.8, full: 1.1, push: 13, self: .27, jump: 1.3 }, gra: { dmg: 95, r: 4.2, full: 1, push: 11, self: .4 }, min: { dmg: 125, r: 3.6, full: 1.3, push: 12 }, self: .5 }; // self: lo que se hace uno mismo; jump: empujón extra para saltar con el cohete
+export const BLAST = { dyn: { dmg: 125, r: 6, full: 1.5, push: 12 }, bar: { dmg: 135, r: 6.6, full: 1.9, push: 13 }, roc: { dmg: 120, r: 4.8, full: 1.1, push: 13, self: .27, jump: 1.3 }, gra: { dmg: 95, r: 4.2, full: 1, push: 11, self: .4 }, min: { dmg: 125, r: 3.6, full: 1.3, push: 12 }, lap: { dmg: 115, r: 4.6, full: 1.2, push: 12 }, self: .5 }; // self: lo que se hace uno mismo; jump: empujón extra para saltar con el cohete
 export const BARREL = { hp: 30, r: .3, h: .92, respawn: 26, chain: .16 };
 
 // Armas por el suelo: some es cuántas hay a la vez respecto a los sitios de cada mapa (RACKS); cuáles y dónde se sortea cada vez (server/spots.js). Lanzar un arma hace daño; las minas esperan a que alguien las pise.
 export const FLOOR = { some: .5, bareSome: 1, respawn: 20, bare: 9, drop: 18, reach: 1.7, throw: { dmg: 35, speed: 17, up: 2.2, knock: 5 } };
 export const MINE = { arm: 1, r: 1.15, max: 4, size: .12 };
+export const LAPA = { arm: .3, max: 4, orphan: 1.5 }; // orphan: lo que tardan en estallar solas si quien las puso suelta el arma
+// Gancho: velocidad, lo que aguanta enganchado, a qué distancia se suelta, impulso final para subir a la cornisa y cuánto espera si algo lo frena.
+export const HOOK = { speed: 19, time: 2.6, reach: .6, hop: 7.2, stop: .16, keep: 11 };
 export const LAVA = { dmg: 26, every: .4 }; // daño por estar dentro y cada cuánto
 export const STUN = { safe: 2.5 }; // segundos sin que te puedan volver a electrocutar
 
@@ -70,15 +84,17 @@ export const MODES = {
   normal: { name: 'Todos contra todos', text: '' },
   luna: { name: 'Gravedad lunar', text: 'Aquí nadie pesa: salta', gravity: 4.6 },
   cabezones: { name: 'Cabezones', text: 'Cabezas enormes, fáciles de acertar', head: 2.1 },
-  punos: { name: 'A puño limpio', text: 'Sin armas: puñetazos y patadas', melee: true },
+  punos: { name: 'A cuchillo', text: 'Sin armas de fuego: cuchilladas y patadas', melee: true },
   dinamita: { name: 'Lluvia de dinamita', text: 'Dinamita sin límite con la G', dyn: true },
   punta: { name: 'Hora punta', text: 'Los trenes no dejan de pasar', every: [9, 16] },
   tiro: { name: 'Un solo tiro', text: 'Cualquier bala mata', oneshot: true },
   suelo: { name: 'Desarmados', text: 'Sin nada: coge armas del suelo', bare: true },
-  carrera: { name: 'Carrera de armas', text: 'Cada baja, un arma más difícil. La última, a puños', ladder: true, time: 600, pa: 'none' },
+  carrera: { name: 'Carrera de armas', text: 'Quince armas al azar, sin límite de tiempo. Gana quien mate a cuchillo en la última', ladder: true, pa: 'none' },
 };
-// Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a puñetazos; matar a puños hace retroceder un arma a la víctima. En cada mapa se saltan las que no caben (ban).
-export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'revolver', 'llamas', 'granada', 'ballesta', 'trabuco', 'franco', 'canon', 'katana', 'bate', 'fists'];
+// Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima. En cada mapa se saltan las que no caben (ban).
+// En cada partida salen RACE, contando el cuchillo: se sortean y las que se quedan fuera entran seguro en la siguiente. No hay límite de tiempo, salvo que alguien se quede sin rivales: entonces acaba a los ALONE segundos.
+export const RACE = 15, ALONE = 120;
+export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'caza', 'revolver', 'llamas', 'deagle', 'granada', 'sierra', 'ballesta', 'trabuco', 'bengala', 'franco', 'canon', 'shuriken', 'molotov', 'katana', 'bate', 'cuchillo'];
 export const RELOAD = 2; // lo que tardan en recargarse, solo en la carrera, las armas que en los demás modos no se recargan
 
 // Bots: cuántos se pueden votar y con qué dificultad. Cómo se porta cada una está en server/bots.js.

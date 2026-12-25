@@ -44,9 +44,18 @@ test('las dunas: de todo sitio al que se sube o se cae se puede volver', () => {
 });
 test('en las dunas llega la tormenta de arena, y en «Hora punta» una y otra vez', () => {
   assert.equal(modeOf('punta', 'dunas').name, 'Tormenta de arena'); assert.equal(INFO.say, 'Llega una tormenta de arena');
-  for (const [mode, min] of [['normal', 2], ['punta', 7]]) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); step(299); const l = a.of('dark'); assert.equal(a.of('train').length, 0); assert.ok(l.length >= min, `${mode}: ${l.length} tormentas`); for (const m of l) { const s = m.dark.t1 - m.dark.t0; assert.ok(s >= FOG.time[0] && s <= FOG.time[1]); } }
+  for (const mode of ['normal', 'carrera', 'luna']) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); join('Beto'); step(299); assert.equal(a.of('dark').length, 0, mode); } for (const [mode, min] of [['punta', 7]]) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); step(299); const l = a.of('dark'); assert.equal(a.of('train').length, 0); assert.ok(l.length >= min, `${mode}: ${l.length} tormentas`); for (const m of l) { const s = m.dark.t1 - m.dark.t0; assert.ok(s >= FOG.time[0] && s <= FOG.time[1]); } }
 });
 for (const mode of ['normal', 'punta', 'luna', 'tiro', 'punos', 'suelo']) test('las dunas con bots: ' + mode, () => {
   const { g, step, join } = world({ bots: 8, mode, roundTime: 300 }), a = join('Ana'); a.dead = true; a.respawnAt = 1e9; const seen = new Set(); for (let i = 0; i < 180; i++) { step(.5); for (const p of g.players.values()) if (p.bot && !p.dead) { const [x, y, z] = p.body.p; assert.ok([x, y, z].every(Number.isFinite) && y > -1.7 && y < 14 && x > X0 && x < X1 && z > Z0 && z < Z1, `${p.name} fuera: ${p.body.p}`); for (const q of ZONES) if (inside(q, p.body.p)) seen.add(q[0]); } }
   const n = a.of(mode === 'punos' ? 'hit' : 'kill').length; assert.ok(n >= 3, `${n} bajas`); assert.ok(seen.size >= 12, `solo pasan por ${[...seen]}`); console.log('  ', mode, a.of('kill').length, 'bajas,', a.of('boom').length, 'explosiones,', seen.size, 'zonas de', ZONES.length);
+});
+test('las dunas: las escaleras y las rampas se suben y se bajan de pie, sin agacharse', () => {
+  useMap('dunas'); let n = 0;
+  for (const [name, x0, x1, z0, z1, ax, a, b] of SLOPES) for (const d of [1, -1]) for (const speed of [MOVE.walk, MOVE.run]) for (const jump of [false, true]) {
+    const mid = ax === 'x' ? (z0 + z1) / 2 : (x0 + x1) / 2, lo = ax === 'x' ? x0 : z0, hi = ax === 'x' ? x1 : z1, P = u => ax === 'x' ? [u, mid] : [mid, u], [px, pz] = P(d > 0 ? lo - .5 : hi + .5), [ex, ez] = P(d > 0 ? hi + .5 : lo - .5), y = d > 0 ? a : b;
+    if (blocked(px, y + .02, pz) || blocked(ex, (d > 0 ? b : a) + .02, ez)) continue; const q = { p: [px, y + .02, pz], v: [0, 0, 0], ground: true }; let t = 0; n++;
+    for (; t < 500 && Math.hypot(ex - q.p[0], ez - q.p[2]) > .35; t++) { steer(q, ex - q.p[0], ez - q.p[2], speed, 1 / 60); if (jump && q.ground && t % 25 === 3) { q.v[1] = MOVE.jump; q.ground = false; } moveBody(q, 1 / 60); }
+    assert.ok(t < 500, `${name}: ${d > 0 ? 'ida' : 'vuelta'}${jump ? ' saltando' : ''} se para en ${q.p.map(v => v.toFixed(2))}`);
+  } assert.ok(n >= 24, `${n} recorridos`); console.log('  ', n, 'recorridos de pie');
 });

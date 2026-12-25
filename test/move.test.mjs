@@ -1,6 +1,6 @@
 // Movimiento: correr, agacharse, deslizarse, correr por las paredes y saltar desde ellas.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { MAPS, BOXES, SPAWNS, useMap } from '../shared/map.js'; import { blocked } from '../shared/physics.js'; import { drive } from '../shared/move.js'; import { MOVE, SLIDE, WALL, POSE, SPAWN_SHIELD, rng, tall } from '../shared/config.js'; import { Game } from '../server/game.js';
+import { MAPS, BOXES, SPAWNS, useMap } from '../shared/map.js'; import { blocked, hookSpot } from '../shared/physics.js'; import { drive } from '../shared/move.js'; import { MOVE, SLIDE, WALL, POSE, SPAWN_SHIELD, rng, tall } from '../shared/config.js'; import { Game } from '../server/game.js';
 
 const DT = 1 / 60, idle = { x: 0, z: 0, speed: 0, jump: false, tap: false, low: false }, speed = b => Math.hypot(b.v[0], b.v[2]);
 // Escenario vacío, muy lejos del mapa: suelo y las cajas que haga falta.
@@ -49,12 +49,21 @@ test('entre dos paredes se encadenan como mucho tres saltos', () => lane(x => {
   const b = body(x, 0, 1080); let kicks = 0, best = 0; run(b, 400, k => { const side = b.m?.kicked === '0:-1' ? -1 : 1; return { x: side, z: 0, speed: MOVE.run, jump: true, tap: k % 4 === 0 }; }, () => { kicks = b.m.kicks; best = Math.max(best, kicks); }); assert.equal(best, WALL.kicks);
 }, [1, 0, 2, 30], [-2, 0, -1, 30]));
 
+test('doble salto: uno por salto, más alto, y cambia de dirección en el aire', () => lane(x => {
+  const top = air => { const b = body(x, 0, 1080); let y = 0, n = 0; run(b, 90, k => ({ ...north, jump: k % 14 < 3, tap: k % 14 === 0 && k < 60, air }), e => { y = Math.max(y, b.p[1]); n += e.leap ? 1 : 0; }); return [y, n]; }; const [one, none] = top(0), [two, n] = top(1); assert.equal(none, 0); assert.ok(n >= 1 && n <= 2); assert.ok(two > one * 1.6, `${one} → ${two}`);
+  const b = body(x, 0, 1080, [0, 0, -MOVE.run]); run(b, 20, k => ({ ...north, jump: k < 3, tap: k === 0, air: 1 })); run(b, 1, { x: 0, z: 1, speed: MOVE.run, jump: true, tap: true, air: 1 }, e => assert.ok(e.leap)); assert.ok(b.v[2] > 5, 'da la vuelta'); run(b, 3, { ...idle, air: 1 }); run(b, 1, { ...north, tap: true, jump: true, air: 1 }, e => assert.ok(!e.leap, 'solo uno'));
+}));
+test('gancho: sube a una cornisa, se suelta al saltar y no se queda atascado', () => lane(x => { BOXES.push([x - 5, 0, 980, x + 5, 9, 990]); try {
+  const at = d => { const l = Math.hypot(...d); return hookSpot([x, MOVE.eye, 1000], d.map(v => v / l), 34); }, h = at([0, 7.3, -10]); assert.ok(h && Math.abs(h.at[2] - 990) < .01, String(h?.at)); const b = body(x, 0, 1000); let hook = h.to, t = 0, top = 0, up = false; run(b, 200, () => ({ ...north, hook }), e => { if (hook) t += DT; if (e.unhook) hook = null; top = Math.max(top, b.p[1]); up ||= b.ground && Math.abs(b.p[1] - 9) < .1 && b.p[2] < 990; }); assert.ok(t < 1.3, `tarda ${t}`); assert.ok(up, `no sube: llega a ${top}`);
+  const c = body(x, 0, 1000); hook = h.to; run(c, 20, { ...north, hook }); run(c, 1, { ...north, hook, tap: true, jump: true }, e => assert.ok(e.unhook)); assert.ok(c.v[1] >= MOVE.jump - .3); const d = body(x, 0, 1000); let off = 0; run(d, 200, { ...idle, hook: [x, 5, 980, 1] }, e => { off ||= e.unhook ? 1 : 0; }); assert.ok(off, 'contra una pared se suelta'); assert.equal(at([0, 1, 5]), null, 'al cielo no se agarra');
+} finally { BOXES.pop(); } }));
+
 for (const id of Object.keys(MAPS)) test(`${id}: moviéndose a lo loco nadie se sale del mapa ni se queda dentro de una pared`, () => {
-  useMap(id); const { fall, lim } = MAPS[id].INFO, own = BOXES.slice(), L = lim || { barrio: [-18, 20, -27, 18] }[id] || [Math.min(...own.map(b => b[0])), Math.max(...own.map(b => b[3])), Math.min(...own.map(b => b[2])), Math.max(...own.map(b => b[5]))], r = rng(7); let rides = 0, kicks = 0, slides = 0;
-  SPAWNS.forEach(([x, y, z], n) => { for (let rep = 0; rep < 3; rep++) { const b = body(x, y, z); let a = r() * 7, low = false, jump = false;
-    for (let k = 0; k < 1500; k++) { if (r() < .02) a += (r() - .5) * 3; if (r() < .03) low = !low && r() < .5; const was = jump; jump = r() < .3 ? r() < .5 : jump; const e = drive(b, { x: Math.sin(a), z: Math.cos(a), speed: MOVE.run, low, jump, tap: jump && !was, k: rep === 2 ? 1.35 : 1, jumpK: rep === 2 ? 1.18 : 1 }, r() < .1 ? .05 : DT, rep === 1 ? 4.6 : MOVE.gravity); rides += e.ride ? 1 : 0; kicks += e.kick ? 1 : 0; slides += e.slide ? 1 : 0; if (fall !== undefined && b.p[1] < -1.5) break; /* se ha caído: muere */
+  useMap(id); const { fall, lim } = MAPS[id].INFO, own = BOXES.slice(), L = lim || { barrio: [-18, 20, -27, 18] }[id] || [Math.min(...own.map(b => b[0])), Math.max(...own.map(b => b[3])), Math.min(...own.map(b => b[2])), Math.max(...own.map(b => b[5]))], r = rng(7); let rides = 0, kicks = 0, slides = 0, hooks = 0;
+  SPAWNS.forEach(([x, y, z], n) => { for (let rep = 0; rep < 3; rep++) { const b = body(x, y, z); let a = r() * 7, low = false, jump = false, hook = null;
+    for (let k = 0; k < 1500; k++) { if (r() < .02) a += (r() - .5) * 3; if (r() < .03) low = !low && r() < .5; const was = jump; jump = r() < .3 ? r() < .5 : jump; if (rep === 2 && !hook && r() < .01) { const u = r() * 7, w = r() * 1.6 - .3; hook = hookSpot([b.p[0], b.p[1] + MOVE.eye, b.p[2]], [Math.sin(u) * Math.cos(w), Math.sin(w), Math.cos(u) * Math.cos(w)], 34)?.to; hooks += hook ? 1 : 0; } const e = drive(b, { x: Math.sin(a), z: Math.cos(a), speed: MOVE.run, low, jump, tap: jump && !was, air: rep === 1 ? 1 : 0, hook, k: rep === 2 ? 1.35 : 1, jumpK: rep === 2 ? 1.18 : 1 }, r() < .1 ? .05 : DT, rep === 1 ? 4.6 : MOVE.gravity); if (e.unhook) hook = null; rides += e.ride ? 1 : 0; kicks += e.kick ? 1 : 0; slides += e.slide ? 1 : 0; if (fall !== undefined && b.p[1] < -1.5) break; /* se ha caído: muere */
       assert.ok(b.p.every(Number.isFinite) && b.p[0] > L[0] - .1 && b.p[0] < L[1] + .1 && b.p[2] > L[2] - .1 && b.p[2] < L[3] + .1 && b.p[1] > -3.1 && b.p[1] < 40, `fuera desde ${n}: ${b.p}`); if (k % 10 === 0) assert.ok(!blocked(b.p[0], b.p[1] + .05, b.p[2], MOVE.hw - .06, (b.h || MOVE.h) - .1), `dentro de algo desde ${n}: ${b.p}`); } } });
-  assert.ok(rides > 20 && kicks > 20 && slides > 20, `${rides} paredes, ${kicks} saltos de pared, ${slides} deslizamientos`);
+  assert.ok(rides > 20 && kicks > 20 && slides > 20 && hooks > 20, `${rides} paredes, ${kicks} saltos de pared, ${slides} deslizamientos`);
 });
 
 test('el servidor acepta el movimiento nuevo sin corregirlo y sigue parando a quien hace trampas', () => {

@@ -88,4 +88,12 @@ export function mineSpot(o, d, range) {
   let h = rayWorld(o, d, range), from = o, dir = d; if (!h) { from = o.map((v, i) => v + d[i] * range * .8); dir = [0, -1, 0]; h = rayWorld(from, dir, 3); } if (!h) return null;
   const n = [0, 0, 0]; n[h.a] = h.s; return { p: from.map((v, i) => v + dir[i] * h.t + n[i] * .015), a: h.a, s: h.s };
 }
+// Dónde se agarra el gancho: at es el punto; to, hasta dónde lleva el pecho y con qué impulso acaba.
+export function hookSpot(o, d, range) {
+  const h = rayWorld(o, d, range); if (!h || h.t < 1.5) return null; const at = o.map((v, i) => v + d[i] * h.t), to = [...at, 0]; if (h.a === 1) to[1] += h.s > 0 ? 1.05 : -.8; else { to[h.a] += h.s * .36; to[3] = 1; } return { at, to };
+}
+// Velocidad que lleva a alguien de a hasta los pies de b en un solo vuelo.
+export function reelIn(a, b, g = MOVE.gravity) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, T = Math.min(.8, .35 + l * .02), v = Math.min(26, Math.max(0, l - 1.3) / T); return [dx / l * v, Math.max(2.5, Math.min(9, g * T / 2 + (b[1] - a[1]) / T)), dz / l * v];
+}
 export const mineBox = m => { const r = [.13, .13, .13]; r[m.a] = .05; return [...m.p.map((v, i) => v - r[i]), ...m.p.map((v, i) => v + r[i])]; };

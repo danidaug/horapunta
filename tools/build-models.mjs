@@ -97,9 +97,17 @@ function pack({ P, N, UV, I, weights }) { // pos f32x3, uv f32x2, normal i8x4, h
 const tri = a => { const r = []; for (let i = 0; i < a.length; i += 3) r.push([a[i], a[i + 1], a[i + 2]]); return r; }, duo = a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; };
 
 // ---------- personajes ----------
-const LABELS = { Character_Killer: 'Saco', Character_Killer_01: 'Sin Rostro', Character_Killer_02: 'Calavera', Character_Killer_03: 'Quemado', Character_Killer_04: 'Desollado', Character_Killer_05: 'Cerdo', Character_Killer_06: 'Cara Dorada', Character_Killer_07: 'Payaso',
-  Character_Monster: 'Sonrisas', Character_Monster_01: 'Barro', Character_Monster_02: 'Enano', Character_Monster_03: 'La Llorona', Character_Monster_04: 'Hambre', Character_Monster_05: 'Sonámbulo', Character_28_HM: 'Máscara de Gas', Character_27_HM: 'Traje Amarillo', Character_28_Female_HM: 'Traje Amarillo F', Character_27_Female_HM: 'Traje Blanco' };
-const chars = openGlb('characters_psx.glb'), list = [], tally = {};
+// Nombre de cada personaje, por su número: el orden en que vienen en el modelo
+const NAMES = [
+  'Domingo', 'Grillo', 'Bohemio', 'Motero', 'Becario', 'Tomate', 'Cuñado', 'Menta', 'Galleta', 'Marengo', 'Siesta',
+  'Resaca', 'Ciclón', 'Padrino', 'Brillantina', 'Cuervo', 'Sirena', 'Porras', 'Lince', 'Esposas', 'Multas', 'Coyote',
+  'Cobra', 'Cactus', 'Sombra', 'Ariete', 'Manguera', 'Chispas', 'Bisturí', 'Cobalto', 'Matasanos', 'Trueno', 'Cuarentena',
+  'Limón', 'Canario', 'Toxina', 'Don Julio', 'Abuela Pili', 'Mostaza', 'Doña Perla', 'Coronel', 'Tía Nieves', 'Párroco', 'Doña Paca',
+  'Trinchera', 'Carmín', 'Grunge', 'Bruma', 'Ceniza', 'Tormenta', 'Telaraña', 'Medianoche', 'Pantera', 'Gótica', 'Humo',
+  'Canela', 'Chicle', 'Rockera', 'Azabache', 'Saco', 'Sin Rostro', 'Calavera', 'Quemado', 'Desollado', 'Cerdo', 'Cara Dorada',
+  'Payaso', 'Sonrisas', 'Barro', 'Enano', 'La Llorona', 'Hambre', 'Sonámbulo', 'Ascua', 'Llamarada', 'Vendas', 'Jeringa',
+];
+const chars = openGlb('characters_psx.glb'), list = [];
 for (const node of chars.j.nodes) {
   if (node.mesh === undefined) continue; const mesh = chars.j.meshes[node.mesh], pr = mesh.primitives[0], name = chars.j.materials[pr.material].name, img = chars.image(pr.material);
   if (!img) { console.log('sin textura, se omite:', name); continue; }
@@ -107,10 +115,9 @@ for (const node of chars.j.nodes) {
   const P = raw.map(([x, y, z]) => [x * k, (y - lo) * k, z * k]), N = tri(chars.acc(pr.attributes.NORMAL)).map(conv), I = chars.acc(pr.indices), r = rig(P, I, /Killer(_01|_05|_06)?$/.test(name));
   const f = /Female/.test(name) || name === 'Character_Monster_03';
   const cat = /Killer/.test(name) ? 'asesinos' : /Monster/.test(name) ? 'monstruos' : /Police/.test(name) ? 'policia' : /Fire|Doctor|HM/.test(name) ? 'servicios' : 'viajeros';
-  const base = /Police/.test(name) ? (f ? 'Agente F' : 'Agente') : /Fire/.test(name) ? (f ? 'Bombera' : 'Bombero') : /Doctor/.test(name) ? (f ? 'Doctora' : 'Doctor') : f ? 'Viajera' : 'Viajero';
-  const num = LABELS[name] ? 0 : (tally[base] = (tally[base] || 0) + 1), id = list.length, file = String(id).padStart(2, '0');
+  const id = list.length, file = String(id).padStart(2, '0');
   fs.writeFileSync(path.join(OUT, `c${file}.bin`), pack({ P, N, UV: duo(chars.acc(pr.attributes.TEXCOORD_0)), I, weights: r.weights })); await texture(img, 256, 128, `c${file}.png`);
-  list.push({ id, name: LABELS[name] || `${base} ${String(num).padStart(2, '0')}`, cat, voice: cat === 'monstruos' ? 'x' : f ? 'f' : 'm', height: +r.H.toFixed(3), joints: r.J, tips: r.tips });
+  list.push({ id, name: NAMES[id] || name, cat, voice: cat === 'monstruos' ? 'x' : f ? 'f' : 'm', height: +r.H.toFixed(3), joints: r.J, tips: r.tips });
 }
 
 // ---------- armas ----------

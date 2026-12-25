@@ -1,16 +1,18 @@
 // Bidones que explotan, dinamita encendida, objeto especial y corona.
 import * as THREE from 'three'; import { BARREL, MOVE } from '/shared/config.js'; import { BARRELS, POWER_SPOTS, barrelBox } from '/shared/map.js'; import { stepToss, STEP } from '/shared/physics.js'; import { dynamic } from './psx.js'; import * as TX from './textures.js';
-const cyl = (r, h, n, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n), at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+const cyl = (r, h, n, r2 = r, open = false) => new THREE.CylinderGeometry(r2, r, h, n, 1, open), at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 let T = null; const maps = () => T ??= { fuel: TX.fuel(), stick: TX.stick(), dark: TX.plain('#2a2620'), glow: TX.glow(), beam: TX.beam(), gold: TX.gem('#d9a520', '#f6d765'), furia: TX.gem('#8f160d', '#ff4a26'), turbo: TX.gem('#0f6d8a', '#35d8ff'), fantasma: TX.gem('#5b5a80', '#d9d6ff') };
 export const TINT = { furia: [1.2, .3, .12], turbo: [.2, .85, 1.1], fantasma: [.75, .72, 1.1] };
 
 export function crown() {
   const g = new THREE.CylinderGeometry(.125, .11, .1, 10, 1, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0 && i % 2) p.setY(i, -.012); const mat = dynamic(maps().gold, { side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat); g.translate(0, .04, 0); m.frustumCulled = false; m.userData.mat = mat; return m;
 }
+const red = g => { const t = g.attributes.uv; for (let i = 0; i < t.count; i++) t.setY(i, .1 + t.getY(i) * .12); return g; }; // los aros, solo del rojo liso de la chapa: con la textura entera aplastada en 3 cm salían motas
+// Ninguna tapa del bidón se repite: dos caras a la misma altura parpadean
 export class Barrels {
   constructor(scene) {
-    const t = maps(), body = cyl(BARREL.r - .02, BARREL.h, 10), ring = cyl(BARREL.r, .035, 10), top = new THREE.CircleGeometry(BARREL.r - .03, 10).rotateX(-Math.PI / 2);
-    this.scene = scene; this.l = []; this.make = () => BARRELS.map((p, i) => { const o = new THREE.Group(), a = dynamic(t.fuel), b = dynamic(t.dark); o.add(at(new THREE.Mesh(body, a), 0, BARREL.h / 2, 0), at(new THREE.Mesh(top, b), 0, BARREL.h + .004, 0)); for (const y of [.02, .31, .62, BARREL.h - .015]) o.add(at(new THREE.Mesh(ring, a), 0, y, 0)); o.position.set(...p); o.rotation.y = i * 1.7; scene.add(o); return { o, p, mats: [a, b], on: true, box: barrelBox(p) }; }); this.load();
+    const t = maps(), body = cyl(BARREL.r - .02, BARREL.h, 10, BARREL.r - .02, true), ring = red(cyl(BARREL.r, .035, 10)), rim = red(cyl(BARREL.r, .035, 10, BARREL.r, true)), top = new THREE.CircleGeometry(BARREL.r, 10, Math.PI / 2).rotateX(-Math.PI / 2);
+    this.scene = scene; this.l = []; this.make = () => BARRELS.map((p, i) => { const o = new THREE.Group(), a = dynamic(t.fuel), b = dynamic(t.dark); o.add(at(new THREE.Mesh(body, a), 0, BARREL.h / 2, 0), at(new THREE.Mesh(top, b), 0, BARREL.h + .0025, 0)); for (const y of [.02, .31, .62, BARREL.h - .015]) o.add(at(new THREE.Mesh(y > .8 ? rim : ring, a), 0, y, 0)); o.position.set(...p); o.rotation.y = i * 1.7; scene.add(o); return { o, p, mats: [a, b], on: true, box: barrelBox(p) }; }); this.load();
   }
   load() { for (const b of this.l) { this.scene.remove(b.o); for (const m of b.mats) m.dispose(); } this.l = this.make(); }
   set(i, on) { const b = this.l[i]; if (b) { b.on = on; b.o.visible = on; } }

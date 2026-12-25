@@ -2,7 +2,7 @@
 // Está un poco ensanchada para que se pueda jugar. x: oeste → este · z: norte → sur (la entrada queda al sur) · y: alto.
 export const INFO = {
   ban: ['rocket', 'minigun', 'franco'], // armas que no salen: aquí no hay sitio para ellas
-  id: 'oficina', name: 'La oficina', text: 'Despachos, pasillo y apagones', event: 'dark', start: 'pa_oficina', end: 'pa_end_of', minute: 'pa_minute_of', special: 'pa_power_of', rush: { name: 'Cortes de luz', text: 'La luz no deja de irse', pa: 'pa_cortes' }, links: 2.7,
+  id: 'oficina', name: 'La oficina', text: 'Despachos, pasillo y sala de reuniones', event: 'dark', start: 'pa_oficina', end: 'pa_end_of', minute: 'pa_minute_of', special: 'pa_power_of', rush: { name: 'Cortes de luz', text: 'La luz no deja de irse', pa: 'pa_cortes' }, links: 2.7,
   stage: { p: [3.05, 0, 7.7], yaw: .22, cam: [4.5, 1.42, 3.7], face: Math.PI, menu: .06, vote: .2, end: -.5 }, shot: [[7.7, 1.85, 4.5], Math.PI - 1.1, -.1],
 };
 export const H = 2.8, T = .1, DOOR = [1.16, 2.2]; // alto del techo, medio grosor de pared y hueco de las puertas

@@ -1,5 +1,5 @@
 {
-  "name": "ultimo-metro",
+  "name": "gibbed",
   "version": "1.0.0",
   "description": "FPS multijugador estilo PSX en una estación de metro, una oficina, un barrio de bloques, un castillo y un pueblo del desierto. Todos contra todos; mapa, modo, duración y bots se votan.",
   "type": "module",
@@ -7,10 +7,14 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test",
-    "build:models": "node tools/build-models.mjs"
+    "build:ui": "python tools/build-ui.py",
+    "build:web": "node tools/build-web.mjs",
+    "build:portraits": "node tools/portraits.mjs",
+    "build:models": "node tools/build-models.mjs",
+    "build:weapons": "python tools/build-weapons.py"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.17"
   },
   "dependencies": {
     "@fontsource/silkscreen": "^5.3.1",

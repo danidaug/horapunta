@@ -1,7 +1,7 @@
 // El barrio: un bloque largo y otro que lo cruza, de tres plantas y con la misma azotea, un patio con árboles y garajes, y una calle detrás.
 // x: oeste → este · z: norte → sur · y: alto. El patio queda al oeste del bloque largo y la calle, al este.
 export const INFO = {
-  id: 'barrio', name: 'El barrio', text: 'Patio, pisos y azoteas en la niebla', event: 'fog', start: 'pa_barrio', end: 'pa_end_ba', minute: 'pa_minute_ba', special: 'pa_power_ba', rush: { name: 'Niebla cerrada', text: 'La niebla vuelve una y otra vez', pa: 'pa_cerrada' }, links: 3.05,
+  id: 'barrio', name: 'El barrio', text: 'Patio, pisos y azoteas entre bloques', event: 'fog', start: 'pa_barrio', end: 'pa_end_ba', minute: 'pa_minute_ba', special: 'pa_power_ba', rush: { name: 'Niebla cerrada', text: 'La niebla vuelve una y otra vez', pa: 'pa_cerrada' }, links: 3.05,
   stage: { p: [-.05, 8.4, 13.2], yaw: Math.PI + .28, cam: [-.8, 10.15, 17.6], face: 0, tilt: -.05, menu: .06, vote: .24, end: -.3 }, shot: [[-10.2, 13, 16.8], -.46, -.2],
 };
 export const F = 2.8, TOP = 8.4; // alto de cada planta y suelo de la azotea

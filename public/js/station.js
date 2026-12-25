@@ -33,7 +33,7 @@ export function buildStation(scene) {
   for (const [x, y, rad] of [[-12.4, 2.45, .1], [-12.42, 2.2, .06], [-9.6, 2.5, .07]]) B.pipe('metal', [x, y, G.corrZ0], [x, y, G.corrZ1], rad);
   // techos, vigas y columnas
   B.ceil('ceil', G.wall, -4.5, G.z0, G.z1, G.aisleY, { size: [3, 3] }); B.ceil('beam', -4.5, -3.5, G.z0, G.z1, G.aisleY - .001, { size: [4, 1.5] }); B.ceil('beam', 2.7, 3.7, G.z0, G.z1, G.aisleY - .001, { size: [4, 1.5] });
-  B.wx('beam', -3.5, G.z0, G.endZ, G.aisleY, G.naveY, 1, { size: [5, 1.5], vo: 0 }); B.wx('beam', 2.7, G.z0, G.endZ, G.aisleY, G.naveY, -1, { size: [5, 1.5], vo: 0 }); B.wx('beam', 3.7, G.z0, G.z1, G.aisleY, 4.9, 1, { size: [5, 1.6], vo: 0 }); B.ceil('ceil', -3.5, 2.7, G.z0, G.endZ, G.naveY, { size: [3, 3] });
+  B.wx('beam', -3.5, G.z0, G.landZ, G.aisleY, G.naveY, 1, { size: [5, 1.5], vo: 0 }); B.wx('beam', 2.7, G.z0, G.landZ, G.aisleY, G.naveY, -1, { size: [5, 1.5], vo: 0 }); B.wx('beam', 3.7, G.z0, G.z1, G.aisleY, 4.9, 1, { size: [5, 1.6], vo: 0 }); B.ceil('ceil', -3.5, 2.7, G.z0, G.endZ, G.naveY, { size: [3, 3] });
   for (let z = -32; z <= 28; z += 4) { B.wz('beam', z - .22, -3.5, 2.7, 4.35, 4.8, -1, { size: [4, .45], vo: 0 }); B.wz('beam', z + .22, -3.5, 2.7, 4.35, 4.8, 1, { size: [4, .45], vo: 0 }); B.ceil('beam', -3.5, 2.7, z - .22, z + .22, 4.35, { size: [4, 1] }); }
   for (const x of [G.colL, G.colR]) for (const z of G.cols) { const c = (k, h, y0, y1, o, s = '') => B.box(k, x - h, y0, z - h, x + h, y1, z + h, o, s); c('column', .4, 0, 2.8, { step: .7, size: [.8, 2.8], uo: 0 }, 'ud'); c('stone', .46, 0, .22, { size: [1, 1] }, 'd'); c('beam', .47, 2.72, 2.88, { size: [1, .3], vo: 0 }, 'u'); c('beam', .58, 2.88, G.aisleY, { size: [1.2, .6], vo: 0 }, 'u'); }
   // fondo norte con el arco tapiado, y lado sur

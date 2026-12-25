@@ -23,7 +23,7 @@ export function buildCastillo(scene) {
   const T = surfaces(), DC = cutouts(), B = new Builder(), cut = {}, D = k => { cut[k] ??= DC[k]; return k; };
   const solid = BOXES.map((b, i) => [b, KIND[i]]).filter(([b, k]) => k && !b[6]), opaque = solid.map(q => q[0]);
   skin(B, { hard: solid.filter(q => q[1] !== '.'), rooms: ROOMS.map(q => [q[1], q[3], q[5], q[2], q[4], q[6]]), skinOf, size: SIZE, opts: (m, k) => k === 's' || k === 'w' || k === 'd' ? { step: 1.5 } : { step: m === 'grey' || m === 'flag' ? 1.35 : 1 } });
-  for (const [[a, b, c, d, e, f], k] of solid) if (k !== '.' && Math.min(d - a, e - b, f - c) > .2) B.box('white', a + .06, b + .06, c + .06, d - .06, e - .06, f - .06, { step: 99, emit: [.075, .062, .06] }); // corazón oscuro de los muros: tapa las rendijas entre caras
+  for (const [[a, b, c, d, e, f], k] of solid) if (k !== '.' && Math.min(d - a, e - b, f - c) > .2) B.box('white', a + .06, b + .06, c + .06, d - .06, e - .06, f - .06, { step: 99, core: true, emit: [.075, .062, .06] }); // corazón oscuro de los muros: tapa las rendijas entre caras
 
   // ---------- caras sueltas: cuatro esquinas o mallas de puntos ----------
   const store = k => { let g = B.g.get(k); if (!g) B.g.set(k, g = { p: [], t: [], n: [], e: [], i: [] }); return g; };
