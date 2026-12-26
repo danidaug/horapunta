@@ -5,7 +5,7 @@ const MOUNTS = [['/shared/', 'shared'], ['/vendor/three/', 'node_modules/three/b
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Retratos</title><style>body{background:#222;color:#eee;font:16px sans-serif}canvas{image-rendering:pixelated}</style><p id="s">Haciendo fotos…</p><canvas id="o"></canvas>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three-addons/"}}</script><script type="module">
 import * as THREE from 'three'; import { Avatar } from '/js/models.js'; import { glbs } from '/js/glbs.js'; import { U, dynamic } from '/js/psx.js'; import { SKINS, DANCES, KNIVES } from '/shared/loot.js';
-const N = 64, COLS = 7, arms = await glbs(), all = [...SKINS, ...DANCES], sheet = document.querySelector('#o'); sheet.width = sheet.height = N * COLS; const g = sheet.getContext('2d');
+const N = 64, COLS = 8, arms = await glbs(), all = [...SKINS, ...DANCES], sheet = document.querySelector('#o'); sheet.width = sheet.height = N * COLS; const g = sheet.getContext('2d');
 const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true }); r.setSize(N, N, false); r.outputColorSpace = THREE.LinearSRGBColorSpace; U.uRes.value.set(512, 512); U.uAffine.value = 0; U.uFogR.value.set(50, 90);
 const LONG = ['Costillas', 'Siesta']; // sin camisa: de busto serían iguales
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 30), WHEN = [.1, .36, .5, .2, .36, .6, .1, 1.4, .32, .2, .45, 2.098, 1.19, .1], AT = [1.08, 1.1, .98, 1, 1.12, .9, 1.05, .98, .72, .95, .95, .68, 1.75, 1.3], FAR = { 8: 3.7, 11: 4, 12: 4.2, 13: 3.7 };

@@ -5,7 +5,7 @@ export const BOX = 250, GIFT = 250; // lo que cuesta una caja y con lo que empie
 // Lo que se gana en cada ronda. bot: baja a un bot; kills: tope por bajas en una ronda; podium: segundo y tercer puesto.
 export const POINTS = { minute: 10, kill: 10, bot: 5, kills: 300, win: 60, podium: 25 };
 export const FREE = [0]; // skins que tiene todo el mundo
-const BY = ['comun', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'comun', 'epico', 'legendario', 'legendario', 'epico', 'comun', 'raro']; // rareza de cada skin, por su número
+const BY = ['comun', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'comun', 'epico', 'legendario', 'legendario', 'epico', 'comun', 'raro', 'epico', 'epico', 'raro', 'comun', 'legendario', 'legendario', 'legendario']; // rareza de cada skin, por su número
 // El número de cada baile es su sitio en la lista (viaja por la red): los nuevos, al final. Los movimientos están en public/js/dances.js.
 export const DANCES = [['Vaivén', 'comun'], ['Palmas', 'comun'], ['Robot', 'comun'], ['Nadador', 'comun'], ['Saltos', 'comun'], ['Twist', 'raro'], ['Molino', 'raro'], ['Verbena', 'raro'], ['Cosaco', 'epico'], ['Zombi', 'epico'], ['Guitarra', 'epico'], ['Peonza', 'legendario'], ['Mortal', 'legendario'], ['Levitar', 'legendario']].map(([name, rar], n) => ({ id: 'd' + n, kind: 'dance', n, name, rar, free: n === 0 }));
 // Cuchillos: todos hacen lo mismo, pero cada uno tiene su modelo (model, en public/assets/models), su sonido y sus animaciones (public/js/knives.js). El 0 lo tiene todo el mundo.

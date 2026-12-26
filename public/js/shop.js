@@ -8,7 +8,7 @@ const has = id => owns(BAG.own, id), mine = l => l.filter(g => has(g.id));
 async function ask(a, more) { // habla con el servidor y se queda con lo que diga
   try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, s: S.seal, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); Object.assign(BAG, { pts: m.me.pts, own: m.me.own, on: true }); S.char = m.me.skin; S.dance = m.me.dance; S.knife = m.me.knife || 0; if (m.seal) S.seal = m.seal; save(); return m; } catch { return null; }
 }
-export function face(g) { const i = el('i', 'face'), n = g.n + (g.kind === 'skin' ? 0 : SKINS.length + (g.kind === 'knife' ? DANCES.length : 0)); i.style.backgroundPosition = `${(n % 7) / 6 * 100}% ${Math.floor(n / 7) / 6 * 100}%`; return i; }
+export function face(g) { const i = el('i', 'face'), n = g.n + (g.kind === 'skin' ? 0 : SKINS.length + (g.kind === 'knife' ? DANCES.length : 0)); i.style.backgroundPosition = `${(n % 8) / 7 * 100}% ${Math.floor(n / 8) / 7 * 100}%`; return i; }
 export const SHOP = {
   open: false, tab: 'skin',
   // look(skin, baile, cuchillo): enseña algo en el personaje del fondo; sound(nombre, opciones); done(): al cerrar

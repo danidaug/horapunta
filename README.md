@@ -65,7 +65,7 @@ Sale al entrar en una partida vacía y después de cada ronda. Hay 25 segundos p
 
 ## Cajas, skins, bailes y cuchillos
 
-Las 23 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+Las 30 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
 
 | Puntos por ronda | |
 | --- | --- |

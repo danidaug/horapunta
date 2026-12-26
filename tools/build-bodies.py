@@ -7,7 +7,7 @@ from multiprocessing import Pool
 import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SRC = os.path.join(ROOT, 'source-models', 'cuerpos'); OUT = os.path.join(ROOT, 'public', 'assets', 'models')
 # id: su número, en orden; file: la lámina. Para las ropas: near, de qué columnas de la vista de lado sale el costado; sleeve, hem y cuff: a qué altura acaban la manga,
-# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; arm, torso, leg: anillos a mano donde la lámina no deja medir.
+# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; wrapside: solo por ese lado; asym: cada brazo, de su contorno; tucked: hasta dónde van por dentro las piernas; under: de lado, qué trozo se tapa con el de más abajo; box: recortes de más; metal: manos que no son de piel; robe: anillos del faldón largo; panel: filas de la pieza que cuelga por delante; arm, torso, leg: anillos a mano donde la lámina no deja medir.
 BODIES = [
     dict(id=0, file='narciso.jpg', name='Narciso'),
     dict(id=1, file='oficina.jpg', name='Lunes', wear=True, near=(500, 18), cuff=922, collar='shirt', bare=True),
@@ -39,6 +39,24 @@ BODIES = [
          copy=[(498, 40, 32, 72, 532)], patch=[(416, 112, 180, 90), (416, 200, 80, 16), (214, 112, 62, 104), (755, 148, 48, 58)]),
     dict(id=21, file='vaquero.jpg', name='Costillas', wear=True, near=(478, 30), cuff=952, bare=True, ankles=[]),
     dict(id=22, file='corazones.jpg', name='Siesta', wear=True, near=(478, 30), wrap=105, wrapin=(490, 629), shorts=True, bare=True, boots=0, ankles=[]),
+    dict(id=23, file='gladiador.jpg', name='Arena', wear=True, near=(478, 30), hem=614, odd=True, asym=True, bare=True, boots=0, tucked=690, rings=[455, 515, 566], ankles=[776, 900, 920], more=[592], pauldron=True, panel=[(505, 50, 456), (560, 50, 457), (615, 48, 457), (650, 34, 458), (677, 8, 458)]),
+    dict(id=24, file='emperador.jpg', name='Laurel', wear=True, near=(500, 16), hem=648, asym=True, bare=True, boots=0, tucked=665, rings=[363, 400, 508, 575], ankles=[806, 818, 918], more=[592, 620], wrap=44, wrapside=1, laurel=True),
+    dict(id=25, file='ninja.jpg', name='Sigilo', wear=True, near=(480, 34), collar='shirt', bare=True, boots=0, hood=True, rings=[440, 464, 476], ankles=[772, 798, 814],
+         torso={266: 78, 300: 79, 345: 79, 385: 76, 425: 72, 465: 73, 494: 78, 525: 85, 555: 91, 581: 93}),
+    dict(id=26, file='mendigo.jpg', name='Cartón', wear=True, near=(494, 20), hem=618, nape=True, collar='stand', odd=True, bare=True, boots=2, ankles=[884, 900, 918], more=[592],
+         torso={266: 78, 300: 80, 345: 82, 385: 84, 425: 86, 465: 90, 494: 93, 525: 96, 555: 99, 618: 103}),
+    dict(id=27, file='mago.jpg', name='Conjuro', wear=True, near=(484, 26), bare=True, boots=0, tucked=930, rings=[545, 578], ankles=[], wizard=True, under=(640, 690),
+         box={'xF': (50, 8, 284, 190, .55, 354, 186), 'xS': (356, 8, 296, 192, .52, 354, 292), 'xB': (698, 8, 272, 190, .55, 354, 396)},
+         torso={266: 77, 300: 78, 400: 78, 440: 77, 494: 75, 581: 74}, front={246: 495, 266: 491, 300: 474, 345: 465, 398: 462, 440: 458, 494: 463, 581: 474}, back={262: 594, 440: 590, 494: 583, 581: 580},
+         robe=[(494, 494, 79, 460, 587), (530, 530, 86, 461, 589), (565, 565, 91, 461, 591), (600, 600, 95, 460, 594), (640, 640, 98, 459, 597), (700, 700, 102, 459, 603), (762, 762, 107, 459, 612), (820, 820, 113, 458, 623), (862, 862, 118, 457, 631), (893, 893, 120, 456, 637, 13)]),
+    dict(id=28, file='cibernetico.jpg', name='Voltio', wear=True, near=(478, 26), hem=497, collar='high', nape=True, odd=True, asym=True, bare=True, metal='L', boots=4, cyber=True, rings=[440, 468], ankles=[852, 868],
+         torso={266: 80, 300: 84, 345: 85, 385: 85, 425: 85, 465: 86, 497: 85, 505: 80, 540: 86, 581: 88}, front={246: 490, 266: 484, 300: 468, 360: 459, 440: 457, 494: 463, 540: 464, 581: 468}, back={262: 594, 300: 597, 345: 594, 385: 590, 425: 586, 465: 588, 494: 584, 525: 588, 581: 584},
+         leg={578: (1, 88, 468, 584), 633: (4, 93, 470, 578), 665: (9, 94, 472, 568)}),
+    dict(id=29, file='templario.jpg', name='Cruzada', wear=True, near=(496, 18), collar='gorget', nape=True, metal='LR', boots=2, tucked=640, rings=[345, 418, 470, 576], ankles=[], knight=True, robenear=(502, 574), under=(640, 672),
+         torso={266: 78, 300: 79, 345: 78, 385: 76, 425: 75, 494: 75, 581: 74}, front={246: 490, 266: 480, 300: 467, 360: 459, 440: 458, 494: 461, 581: 474}, back={262: 594, 300: 597, 345: 594, 385: 588, 425: 583, 465: 581, 494: 582, 581: 580},
+         leg={600: (2, 82, 476, 578), 700: (12, 84, 486, 572), 740: (16, 87, 488, 570), 792: (15, 80, 498, 580), 828: (18, 76, 504, 580), 868: (21, 72, 510, 576), 905: (26, 67, 512, 571)},
+         robe=[(494, 494, 80, 464, 586), (530, 530, 86, 465, 589), (565, 565, 90, 467, 592), (600, 600, 94, 469, 594), (640, 645, 97, 472, 597), (675, 695, 100, 474, 600), (695, 742, 102, 476, 603)],
+         panel=[(500, 48, 457), (560, 48, 456), (640, 48, 456), (720, 49, 457), (775, 49, 458), (806, 48, 459)]),
 ]
 TOP, SOLE, HEIGHT = 38, 1000, 1.82; K = HEIGHT / (SOLE - TOP); CF, CS, CB = 192.5, 532, 835.5  # escala y eje del cuerpo en cada vista
 BONES = ['hips', 'spine', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingL', 'fingR']; B = {n: i for i, n in enumerate(BONES)}
@@ -63,10 +81,10 @@ class Sheet:
         """La silueta de los tres cuerpos: todo lo que no se alcanza desde fuera."""
         bg = np.median(np.concatenate([g[:, :12].reshape(-1, 3), g[:, -12:].reshape(-1, 3)]), 0); bar = cv2.dilate((np.abs(g - bg).max(2) > 26).astype(np.uint8), np.ones((3, 3), np.uint8)); m = np.zeros((g.shape[0] + 2, g.shape[1] + 2), np.uint8); m[1:-1, 1:-1] = bar; q = bar.copy(); cv2.floodFill(q, m, (3, 3), 2)
         n, lab, st, _ = cv2.connectedComponentsWithStats((cv2.dilate((q == 2).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0).astype(np.uint8)); return np.isin(lab, [i for i in range(1, n) if st[i, 4] > 5000]).astype(np.uint8)
-    def front(s, v): d = np.flatnonzero(np.diff(np.r_[0, s.sil[int(v), :193], 0])); return list(zip(d[::2], d[1::2]))
+    def front(s, v, left=False): d = np.flatnonzero(np.diff(np.r_[0, s.sil[int(v), 192:385][::-1] if left else s.sil[int(v), :193], 0])); return list(zip(d[::2], d[1::2]))
     def side(s, v): z = np.flatnonzero(s.sil[int(v), 410:640]) + 410; return int(z[0]), int(z[-1])
     def __init__(s, o):
-        g = cv2.imread(os.path.join(SRC, o['file'])); box = np.ones((3, 3), np.uint8); s.sil = sil = s.outline(g); dark = g.max(2)
+        g = cv2.imread(os.path.join(SRC, o['file'])); box = np.ones((3, 3), np.uint8); s.sil = sil = s.outline(g); dark = g.max(2); more = o.get('box', {}); s.BOX, s.AT = {**s.BOX, **{k: b[:5] for k, b in more.items()}}, {**s.AT, **{k: b[5:] for k, b in more.items()}}
         if o.get('patch'):
             clean = cv2.imread(os.path.join(SRC, BODIES[0]['file']))
             for u, v, w, h in o['patch']: g[v:v + h, u:u + w] = clean[v:v + h, u:u + w]
@@ -77,7 +95,7 @@ class Sheet:
         if o.get('wear'):  # con ropa oscura no se puede saber por el color: se mete un poco más hacia dentro
             skin = np.zeros_like(sil, bool); skin[112:236] = True; skin[570:682, :90] = skin[570:682, 300:360] = skin[570:682, 670:725] = skin[570:682, 945:1000] = skin[570:682, 486:566] = bool(o.get('bare')); bad &= skin; ok = np.where(skin, ok, thin(5)).astype(np.uint8)
             if o.get('hat'): bad[:152] = False; bad[118:152, 145:240] = (dark < 45)[118:152, 145:240]
-            if o.get('collar') in ('high', 'stand'): bad[182:236, 100:150] = bad[182:236, 236:290] = bad[182:236, 500:600] = bad[182:236, 750:930] = False
+            if o.get('collar') in ('high', 'stand', 'gorget'): bad[182:236, 100:150] = bad[182:236, 236:290] = bad[182:236, 500:600] = bad[182:236, 750:930] = False
         ok[bad] = 0
         for u, v, w, h in ((142, 118, 100, 42), (162, 180, 68, 26), (450, 122, 45, 34), (451, 186, 34, 20)): ok[v:v + h, u:u + w] |= thin(2)[v:v + h, u:u + w]  # los ojos y la boca sí llevan negro
         def fill(g, ok):  # cada hueco, del color bueno más cercano; y más oscura y con más color: a pleno sol, la piel tan clara se quema
@@ -85,9 +103,11 @@ class Sheet:
             grey = g.mean(2, keepdims=True); return np.clip((grey + (g - grey) * 1.45) * .76, 0, 255).astype(np.uint8)
         palm, ok2 = g.copy(), ok.copy(); z = palm[570:682, 480:572].astype(int)
         if o.get('bare'): ok2[570:682, 480:572] &= ((z.max(2) > 125) & (z[..., 2] > z[..., 0] - 8)).astype(np.uint8)  # la mano, sin el pantalón que tiene detrás
+        if o.get('metal'): ok2[570:682, 480:572] = ok[570:682, 480:572] & ((z.max(2) > 88) & (z.max(2) - z.min(2) < 42)).astype(np.uint8)
         palm = fill(palm, ok2)
         g[628:682, 480:572] = g[682:736, 480:572][::-1]; ok[628:682, 480:572] = ok[682:736, 480:572][::-1]  # de lado, los dedos tapan el muslo
         if o.get('stripe'): g[570:682, 480:590] = g[682:794, 480:590][::-1]; ok[570:682, 480:590] = ok[682:794, 480:590][::-1]  # y la franja del costado
+        if o.get('under'): a, b = o['under']; g[a:b, 480:606] = g[b:2 * b - a, 480:606][::-1]; ok[a:b, 480:606] = ok[b:2 * b - a, 480:606][::-1]
         g = fill(g, ok)
         s.tex = np.full((s.SIZE, s.SIZE, 3), 150, np.uint8)
         for k, (u, v, w, h, z) in s.BOX.items(): r = cv2.resize((palm if k == 'mS' else g)[v:v + h, u:u + w], (round(w * z), round(h * z)), interpolation=cv2.INTER_AREA); x, y = s.AT[k]; h2 = min(r.shape[0], s.SIZE - y); s.tex[y:y + h2, x:x + r.shape[1]] = r[:h2]
@@ -146,13 +166,15 @@ def fit(o, sheet, base):
         if 'torso' in o and v >= 262: h = table(o['torso'], v)[0]
         elif v >= 392: l = sheet.front(v); h = CF - l[-1][0] if len(l) > 1 or v > 580 else h
         return (v, h, f, k, q[4])
-    def arm(v):
-        q = at(ARM, v); a, b, f, k = q[1:5]; l, m = sheet.front(v), base.front(v); a0, b0 = a, b
+    def arm(v, left=False):
+        q = at(ARM, v); a, b, f, k = q[1:5]; l, m = sheet.front(v, left), base.front(v, left); a0, b0 = a, b
         if 'arm' in o and (o.get('collar') == 'high' or v < o['sleeve']): a, b = table(o['arm'], max(v, 300) if v < 300 and o['collar'] != 'high' else v) if v > 290 or o['collar'] == 'high' else (a, b)
         elif v > 262: b += m[0][0] - l[0][0]; a += m[0][1] - l[0][1] if v >= 392 and len(l) > 1 and len(m) > 1 else 0
         g = ((b - b0) + (a0 - a)) / 2; return (v, a, b, f - g, k + g, q[5])
     def leg(v):
         q = at(LEG, v); a, b, f, k = q[1:5]
+        if v < o.get('tucked', 0): return (v, a, b, f, k, q[5]) if v > max(o.get('hem', 0), *(x[1] for x in o.get('robe', [(0, 0)]))) + 14 else (v, max(1, a), min(b, 80), max(f, 480), min(k, 576), q[5])
+        if v <= max(o.get('leg', [0])): return (v, *table(o['leg'], v), q[5])
         if v < o.get('apron', 0): return (v, max(1, a - 1), b, f + 4, k + 3, q[5])
         if v > 570:
             l = [x for x in sheet.front(v) if x[1] > 145][-1]; (c, d), (e, g) = sheet.side(v), base.side(v); a, b = max(1, CF - l[1]), min(CF - l[0], 108); f += c - e; k = min(k + d - g, 594) if v < 633 or v > 640 else min(d, 594)
@@ -175,13 +197,14 @@ def fit(o, sheet, base):
     if cuff: legs += [at(LEG, cuff + 1), at(LEG, 962)]
     else: legs[-1] = at(LEG, 962)
     arms = [arm(v) if v < 590 else at(ARM, v) for v in A]
+    if o.get('asym'): o['_left'] = [arm(v, True) if v < 590 else at(ARM, v) for v in A]
     if o.get('arm') and o.get('collar') == 'high': arms[-2:] = [at(ARM, 588), at(ARM, 628)]
     return rows, arms, legs
 
 def sway(x, f):
     """Pesos de un faldón: cada lado sigue a su muslo."""
     t = min(1, max(0, .5 + x * .8)); return {'hips': 1 - f, 'thighR': f * t, 'thighL': f * (1 - t)}
-def limb(body, rows, side, seg, power, sidemap=None, turn=.5, tidy=lambda x, v, view: (x, v), flat=lambda v: False, wrap=False, drape=0, behind=0, wrapin=(0, 2000)):
+def limb(body, rows, side, seg, power, sidemap=None, turn=.5, tidy=lambda x, v, view: (x, v), flat=lambda v: False, wrap=False, drape=0, behind=0, wrapin=(0, 2000), wrapside=0):
     """Brazo, pierna o torso (side=''). Cada fila: v, bordes de frente, bordes de lado y pesos."""
     t, sg, e, c = body.t, {'R': 1, 'L': -1, '': 1}[side], Sheet.E, circle(seg, power, turn); rings = []
     for v, a, b, f, k, w in rows:
@@ -189,7 +212,7 @@ def limb(body, rows, side, seg, power, sidemap=None, turn=.5, tidy=lambda x, v, 
         for x, y in c: pts.append(pos(sg * (m + h * x), v, z + q * y)); data.append((sg * (m + max(1, h - e) * x), v, z + max(1, q - e) * y, (y + 1) / 2, sg * m, wrap if side == '' else 95 if wrapin[1] < 2000 else h * 1.3))
         rings.append((np.array(pts), data, [sway(x, min(.6, (v - 575) / 60)) for x, _ in c] if drape and v > 580 else named(w, side)))
     def uvmap(d, view, h):
-        if d is None: return ('W' if wrap and wrapin[0] <= h < wrapin[1] else 'S') if abs(view[0]) > (.72 if wrapin[1] == 2000 else .5) and not flat(h) else 'F' if view[2] < 0 and h >= behind else 'B'  # flat: a esa altura, nada de lado; behind: hasta ahí, por delante lo tapa el delantal
+        if d is None: return ('W' if wrap and wrapin[0] <= h < wrapin[1] and view[0] * wrapside >= 0 else 'S') if abs(view[0]) > (.72 if wrapin[1] == 2000 else .5) and not flat(h) else 'F' if view[2] < 0 and h >= behind else 'B'  # flat: a esa altura, nada de lado; behind: hasta ahí, por delante lo tapa el delantal
         x, v, z, y, m0, turned = d; x, v = tidy(x, v, view)
         if view == 'W': return t.uv('F', CF - x + math.copysign(max(0, y - .15) * turned, x - m0), v)  # la tela del delantero da la vuelta por el costado
         if view == 'S': return t.uv('S', sidemap(v, z, y) if sidemap else z, v)
@@ -200,17 +223,19 @@ def ball(body, d, v, s, r, bone, view='F', seg=8, src=None):
     """Bola pintada con lo que tiene delante: la nariz y los botones del payaso."""
     R = [(np.array([pos(d + r * math.sin(a) * math.sin(2 * math.pi * j / seg), v - r * math.cos(a), s - r * math.sin(a) * math.cos(2 * math.pi * j / seg)) for j in range(seg)]), [(d + .8 * r * math.sin(a) * math.sin(2 * math.pi * j / seg), v - .8 * r * math.cos(a)) for j in range(seg)], bone) for a in (.35, .95, 1.57, 2.19, 2.79)]
     body.tube(R, '', seg, lambda p, w, h: 'F' if p is None else body.t.uv(view, (src[0] if src else CF - d) - (p[0] - d), (src[1] if src else v) + p[1] - v))
-def head(body, hat=False, clown=False, tail=False, brow=0):  # tail: por detrás cuelga la cola del gorro y ahí la nuca lleva la piel de al lado; brow: lo de más arriba, tapado por las gafas, sale de la frente
+def head(body, hat=False, clown=False, tail=False, brow=0, hood=False, bald=False):  # tail: por detrás cuelga la cola del gorro y ahí la nuca lleva la piel de al lado; brow: lo de más arriba, tapado por las gafas, sale de la frente
     t, e, seg = body.t, 3, 12; c = circle(seg, 2.5, 0); rings = []
     for v, h, f, k in HEAD:
         if hat and v < 100: h, f, k, v = h - 5, f + 6, k - 6, v + 5
+        if hood: h, k = h + (5 if v < 185 else 9), k + (12 if 60 < v < 90 else 5)
         z, q = (f + k) / 2, (k - f) / 2; pts = [pos(h * x, v + (3 if v < 60 else 0) * (abs(y) ** 2), z + q * y) for x, y in c]; rings.append((np.array(pts), [(max(1, h - e) * x, v + (4 if v < 45 else 0), z + max(1, q - e) * y) for x, y in c], {'head': 1}))
     def uvmap(d, view, at):
         if d is None: return 'hS' if abs(view[0]) > .78 else 'hF' if view[1] > .8 else 'hF' if view[2] < 0 else 'hB'
         x, v, z = d
         if tail and view == 'hB' and v > 150: x = max(34, abs(x))
         if view == 'hF' and v < brow: v = brow
-        return t.uv('hS', max(z, 485 if v > 112 else 0), min(max(v, 56), 212)) if view == 'hS' else t.uv('hF', CF - x, max(v, 56)) if view == 'hF' else t.uv('hB', CB + x, min(max(v, 56), 182))
+        if view == 'hF' and v < 62 and bald: return t.uv('hB', CB + x * .5, 76)  # la coronilla, sin las hojas
+        return t.uv('hS', max(z, (503 if hood else 485) if v > 112 else 0), min(max(v, 56), 212)) if view == 'hS' else t.uv('hF', CF - x, max(v, 56)) if view == 'hF' else t.uv('hB', CB + x, min(max(v, 56), 182))
     body.tube(rings, '', seg, uvmap)
     H = {'head': 1}; F = lambda x, v: t.uv('hF', CF - x, v); D = lambda s, v: t.uv('hS', s, v)
     for g in () if clown else (1, -1):
@@ -220,19 +245,19 @@ def head(body, hat=False, clown=False, tail=False, brow=0):  # tail: por detrás
         for tri, m in (((r0, r1, a0), front), ((r1, a1, a0), side), ((r1, r2, a1), side), ((r2, a2, a1), side), ((r2, tip, a2), side), ((tip, a3, a2), side), ((tip, low, a3), front), ((low, far, a3), front)):
             q = [pos(g * p[0], p[1], p[2]) for p in tri]; n = np.cross(q[1] - q[0], q[2] - q[0]); o = np.array([g * .6, -.8 if tri[0] is low or tri[1] is low else 0, -1.]); n = n if n @ o > 0 else -n; body.face(q, [n / np.linalg.norm(n)] * 3, [m(p) for p in tri], [H] * 3, o)
     if clown: ball(body, 0, 166, 434, 18, H, 'hF')
-    for g in (1, -1):
+    for g in () if hood else (1, -1):
         # orejas: una placa abierta hacia fuera
         rim = [(57, 133, 526), (66, 131, 541), (70, 136, 547), (69, 158, 546), (62, 176, 536), (52, 175, 524)]; mid = (60, 153, 531)
         for i in range(6):
             tri = (mid, rim[i], rim[(i + 1) % 6]); q = [pos(g * p[0], p[1], p[2]) for p in tri]
             for o, m in ((np.array([g, 0, -.8]), lambda p: D(min(max(p[2], 526), 544), min(max(p[1], 134), 173))), (np.array([-g, 0, .8]), lambda p: t.uv('hB', CB + g * min(p[0], 65), min(max(p[1], 136), 172)))): body.face(q, [o / np.linalg.norm(o)] * 3, [m(p) for p in tri], [H] * 3, o)
 
-def hand(body, side):
+def hand(body, side, own=False):  # own: es distinta de la que se ve de lado
     """Cuatro dedos y el pulgar; la palma mira al cuerpo."""
     t, sg = body.t, 1 if side == 'R' else -1; hd, fg = {'hand' + side: 1}, {'fing' + side: 1}
     def stick(rows, wts):  # rows: d, v, s, medio grueso (d) y medio ancho (s)
         c = circle(4, 4, .5); rings = [(np.array([pos(sg * (d + a * x), v, s + b * y) for x, y in c]), [(d + (a - 2) * x, v, s + (b - 2) * y) for x, y in c], w) for (d, v, s, a, b), w in zip(rows, wts)]
-        body.tube(rings, side, 4, lambda d, view, at: ('S' if abs(view[0]) > .6 else 'F' if view[2] < 0 else 'B') if d is None else t.uv('mS', d[2], min(d[1], 662)) if view == 'S' else t.uv('F', CF - sg * d[0], d[1]) if view == 'F' else t.uv('B', CB + sg * d[0], d[1]))
+        body.tube(rings, side, 4, lambda d, view, at: ('S' if abs(view[0]) > .6 else 'F' if view[2] < 0 else 'B') if d is None else t.uv('F', CF - sg * 140, min(d[1], 640)) if view == 'S' and own else t.uv('mS', d[2], min(d[1], 662)) if view == 'S' else t.uv('F', CF - sg * d[0], d[1]) if view == 'F' else t.uv('B', CB + sg * d[0], d[1]))
     for s, end in ((511, 667), (526, 674), (542, 670), (556, 659)): m = 628 + (end - 628) * .5; stick([(147, 622, s, 9, 7), (143, m, s, 8, 6.5), (130, end, s, 6, 5.5)], [{'hand' + side: .6, 'fing' + side: .4}, fg, fg])
     stick([(135, 588, 517, 9, 9), (127, 608, 503, 8, 8), (120, 630, 495, 6, 6)], [hd] * 3)
 
@@ -250,14 +275,16 @@ def foot(body, side, big=0, shoe=None):
         return t.uv('F', CF - x, min(992, 945 + (577 - s) / 134 * 48))  # el empeine, visto de frente
     body.tube(rings, side, 6, uvmap)
 
-def shell(body, rings, bone, head=False, gap=0, seg=12, plain=None):
+def shell(body, rings, bone, head=False, gap=0, seg=12, plain=None, box=None, brim=None):
     """Cuello o gorro: anillos inclinados (altura delante y detrás, medio ancho, delante y detrás de lado). gap: lados que quedan abiertos por delante."""
-    t, c, R, p = body.t, circle(seg, 2.4, 0), [], 'h' if head else ''
+    t, c, R, p = body.t, circle(seg, 2.4, 0), [], box or ('h' if head else '')
     for v0, v1, h, f, k in rings:
         z, q = (f + k) / 2, (k - f) / 2; pts = [pos(h * x, v0 + (v1 - v0) * (y + 1) / 2, z + q * y) for x, y in c]; R.append((np.array(pts), [((h - 5) * x, v0 + (v1 - v0) * (y + 1) / 2, z + (q - 5) * y) for x, y in c], bone))
     def uvmap(d, view, h):
-        if d is None: return 'S' if abs(view[0]) > .62 else 'F' if view[2] < 0 or view[1] > .85 else 'B'
-        x, v, z = d; return t.uv(p + 'S', *(plain or (z, v))) if view == 'S' else t.uv(p + 'F', CF - x, v) if view == 'F' else t.uv(p + 'B', CB + x, v)
+        if d is None: return 'X' if brim and h == rings[-2][0] else 'W' if brim and h in brim[1] else 'S' if abs(view[0]) > .62 else 'F' if view[2] < 0 or view[1] > .85 else 'B'
+        x, v, z = d
+        if view in 'XW': return t.uv(p + 'S', *brim[0]) if view == 'X' else t.uv(p + 'B', CB + x * .85, 152 + (z - 505) * .09)  # el ala, por debajo y por encima
+        return t.uv(p + 'S', *(plain or (z, v))) if view == 'S' else t.uv(p + 'F', CF - x, v) if view == 'F' else t.uv(p + 'B', CB + x, v)
     n = len(body.I); body.tube(R, '', seg, uvmap, cap=(head, False))
     if gap: body.I[n:] = [q for i, q in enumerate(body.I[n:]) if gap <= i // 2 % seg < seg - gap]
 def rod(body, path, size, uvs, w, view='F', n=0):
@@ -265,10 +292,10 @@ def rod(body, path, size, uvs, w, view='F', n=0):
     P = [pos(*p) for p in path]; R = []
     for i, p in enumerate(P):
         a = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; a /= np.linalg.norm(a); b = np.array([1., 0, 0]); e = np.cross(a, b); e /= np.linalg.norm(e); b = np.cross(e, a); r = size[i] * K
-        if n: R.append((np.array([p + (b * math.cos(2 * math.pi * j / n) + e * math.sin(2 * math.pi * j / n)) * r for j in range(n)]), [uvs[i]] * n, w)); continue
+        if n: R.append((np.array([p + (b * math.cos(2 * math.pi * j / n) + e * math.sin(2 * math.pi * j / n)) * r for j in range(n)]), [uvs[i]] * n, w[i] if isinstance(w, list) else w)); continue
         R.append((np.array([p + b * r + e * r, p + b * r - e * r, p - b * r - e * r, p - b * r + e * r]), [uvs[i]] * 4, w))
     body.tube(R, '', n or 4, lambda d, w, h: 'F' if d is None else body.t.uv(view, *d))
-COLLARS = {'tall': [(233, 205, 42, 497, 571), (241, 214, 46, 493, 576), (256, 238, 57, 489, 586)], 'fur': [(240, 208, 46, 490, 580), (254, 220, 61, 480, 593), (274, 244, 66, 476, 594)], 'wide': [(236, 204, 44, 494, 575), (254, 216, 56, 487, 580), (282, 230, 72, 482, 585)], 'stand': [(235, 194, 46, 480, 574), (256, 214, 60, 470, 583), (285, 250, 69, 466, 591)], 'shirt': [(238, 211, 43, 495, 577), (252, 226, 52, 488, 584), (268, 243, 60, 485, 588)], 'high': [(226, 181, 62, 478, 590), (246, 205, 74, 458, 594), (282, 250, 74, 462, 594)]}
+COLLARS = {'gorget': [(230, 187, 46, 489, 579), (252, 214, 55, 481, 588), (278, 244, 64, 474, 592)], 'tall': [(233, 205, 42, 497, 571), (241, 214, 46, 493, 576), (256, 238, 57, 489, 586)], 'fur': [(240, 208, 46, 490, 580), (254, 220, 61, 480, 593), (274, 244, 66, 476, 594)], 'wide': [(236, 204, 44, 494, 575), (254, 216, 56, 487, 580), (282, 230, 72, 482, 585)], 'stand': [(235, 194, 46, 480, 574), (256, 214, 60, 470, 583), (285, 250, 69, 466, 591)], 'shirt': [(238, 211, 43, 495, 577), (252, 226, 52, 488, 584), (268, 243, 60, 485, 588)], 'high': [(226, 181, 62, 478, 590), (246, 205, 74, 458, 594), (282, 250, 74, 462, 594)]}
 HAT = [(40, 40, 14, 502, 538), (49, 51, 38, 474, 564), (64, 70, 53, 451, 581), (77, 108, 59, 440, 587), (75, 111, 65, 434, 591), (110, 150, 66, 434, 591), (111, 151, 56, 444, 582)]
 
 CAPS = {'gorro': [(30, 32, 16, 506, 566), (42, 42, 37, 480, 590), (62, 70, 52, 454, 593), (84, 112, 61, 438, 593), (104, 158, 64, 437, 591), (106, 160, 54, 450, 580)],
@@ -278,11 +305,12 @@ def cap(body, kind):
     H = {'head': 1}; shell(body, CAPS[kind], H, head=True)
     if kind == 'gorro': rod(body, [(0, 74, 566), (0, 64, 596), (0, 86, 620), (0, 118, 629), (0, 150, 626), (0, 184, 618)], [30, 23, 17, 12, 8, 2], [(560, 70), (566, 74), (560, 80), (556, 90), (552, 96), (550, 100)], H, 'hS', 6)
     else: rod(body, [(0, 76, 566), (-4, 68, 594), (-14, 96, 611), (-24, 132, 614), (-32, 168, 611), (-36, 204, 608)], [31, 23, 18, 14, 11, 8], [(560, 66), (566, 70), (560, 76), (556, 82), (552, 86), (550, 88)], H, 'hS', 6); ball(body, -37, 219, 608, 19, H, 'hF', src=(192.5, 92))
-def beard(body, n=14):
+BEARD = ((178, 50, 445, 518), (200, 55, 443, 518), (222, 55, 439, 516), (246, 50, 436, 508), (272, 40, 438, 494), (298, 22, 443, 477), (318, 5, 449, 458))
+def beard(body, n=14, rows=BEARD):
     """La barba, pintada por delante y por los lados con la lámina."""
     t, c, R = body.t, circle(n, 2.2, 0), []
-    for v, h, f, k in ((178, 50, 445, 518), (200, 55, 443, 518), (222, 55, 439, 516), (246, 50, 436, 508), (272, 40, 438, 494), (298, 22, 443, 477), (318, 5, 449, 458)):
-        z, q = (f + k) / 2, (k - f) / 2; R.append((np.array([pos(h * x, v, z + q * y) for x, y in c]), [(max(1, h - 4) * x, v, z + max(1, q - 4) * y) for x, y in c], {'head': 1} if v < 260 else {'head': .7, 'chest': .3}))
+    for v, h, f, k in rows:
+        z, q = (f + k) / 2, (k - f) / 2; R.append((np.array([pos(h * x, v, z + q * y) for x, y in c]), [(max(1, h - 4) * x, v, z + max(1, q - 4) * y) for x, y in c], {'head': 1} if v < 260 else {'head': .7, 'chest': .3} if v < 325 else {'head': .5, 'chest': .5}))
     def uvmap(d, view, h):
         if d is None: return ('S' if abs(view[0]) > .7 or view[2] > .2 else 'F') if h >= 200 else 'hS' if abs(view[0]) > .7 or view[2] > .2 else 'hF'
         x, v, z = d; return t.uv(view, min(z, 505), v) if view[-1] == 'S' else t.uv(view, CF - x, v)
@@ -306,6 +334,69 @@ def dive(body):
     body.tube(R, '', 10, lambda d, view, h: ('F' if view[2] < -.6 else 'X') if d is None else t.uv('hF', CF - d[0], d[1]) if view == 'F' else t.uv('hF', 192, 101), cap=(True, False))
     rod(body, [(-68, 18, 533), (-69, 70, 532), (-72, 120, 530), (-74, 160, 527), (-70, 188, 519), (-58, 206, 503), (-40, 211, 482), (-24, 205, 464), (-16, 200, 452)], [7, 7, 7, 7, 7.5, 7.5, 7, 6, 5], [(532, 60)] * 9, H, 'hS', 6)
 
+def cling(x, v):
+    """Pesos de una tela larga: abajo del todo sigue también a las espinillas."""
+    if v <= 762: return sway(x, min(.95, max(0, (v - 515) / 110)))
+    t, q = min(1, max(0, .5 + x * .8)), min(.55, (v - 762) / 160); return {'thighR': t * (1 - q), 'thighL': (1 - t) * (1 - q), 'shinR': t * q, 'shinL': (1 - t) * q}
+def robe(body, rows, near=(482, 2000), n=18):  # near: de qué columna sale el costado, y hasta qué altura, donde lo tapan el brazo y la mano
+    """Faldón cerrado. rows: altura delante y detrás, medio ancho, delante y detrás de lado, y cuánto tienen los picos."""
+    t, c, R = body.t, circle(n, 2.3, 0), []
+    for v0, v1, h, f, k, *jag in rows:
+        P = [(h * x, v0 + (v1 - v0) * (y + 1) / 2 + (jag[0] * (-1) ** j if jag else 0), (f + k) / 2 + (k - f) / 2 * y, x) for j, (x, y) in enumerate(c)]; R.append((np.array([pos(*p[:3]) for p in P]), P, [cling(p[3], p[1]) for p in P]))
+    def uvmap(d, view, h):
+        if d is None: return ('S' if h >= 638 else 'N') if abs(view[0]) > .72 else 'F' if view[2] < 0 else 'B'
+        x, v, z, _ = d; return t.uv('S', min(max(z, 466), 600), v) if view == 'S' else t.uv('S', near[0] + (z - 460) * .05, min(v, near[1])) if view == 'N' else t.uv('F', CF - x * .95, v) if view == 'F' else t.uv('B', CB + x * .95, v)
+    body.tube(R, '', n, uvmap, cap=(False, False))
+def sheet3(body, rows, uv, front=True):
+    """Tela suelta. rows: filas de puntos (d, v, s, pesos)."""
+    P = [[pos(*p[:3]) for p in r] for r in rows]
+    for i in range(len(rows) - 1):
+        for j in range(len(rows[i]) - 1):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; p = [P[a][b] for a, b in q]; o = np.cross(p[1] - p[0], p[3] - p[0]); o = o if (o[2] < 0) == front else -o; o /= np.linalg.norm(o)
+            for k in ((0, 1, 2), (0, 2, 3)): body.face([p[x] for x in k], [o] * 3, [uv(*rows[q[x][0]][q[x][1]][:3]) for x in k], [rows[q[x][0]][q[x][1]][3] for x in k], o)
+def panel(body, rows):
+    """Lo que cuelga del cinturón por delante. rows: altura, medio ancho y columna de lado."""
+    sheet3(body, [[(h * x, v, s + 5 * abs(x), cling(x, v)) for x in (-1, -.5, 0, .5, 1)] for v, h, s in rows], lambda d, v, s: body.t.uv('F', CF - d * .93, v))
+def pauldron(body):
+    """La hombrera, en el hombro derecho."""
+    limb(body, [(v, a, b, f, k, {'uarm': .75, 'chest': .25}) for v, a, b, f, k in ((236, 58, 74, 528, 574), (246, 50, 100, 512, 590), (274, 46, 124, 502, 598), (305, 52, 136, 499, 601), (333, 66, 139, 504, 598))], 'R', 9, 2.3, wrap=True)
+def laurel(body, n=24):
+    """La corona de laurel: una banda de hojas inclinada."""
+    t, c, R = body.t, circle(n, 2.4, 0), []
+    for v0, v1, h, f, k, jag in ((60, 120, 63, 438, 590, 6), (76, 137, 70, 431, 598, 0), (94, 154, 64, 437, 591, -5)): R.append((np.array([pos(h * x, v0 + (v1 - v0) * (y + 1) / 2 + jag * (j % 2), (f + k) / 2 + (k - f) / 2 * y) for j, (x, y) in enumerate(c)]), [((h - 6) * x, v0 + (v1 - v0) * (y + 1) / 2, (f + k) / 2 + ((k - f) / 2 - 6) * y) for x, y in c], {'head': 1}))
+    def uvmap(d, view, h):
+        if d is None: return 'hS' if abs(view[0]) > .62 else 'hF' if view[2] < 0 else 'hB'
+        x, v, z = d; return t.uv('hS', z, v) if view == 'hS' else t.uv(view, CF - x if view == 'hF' else CB + x, v)
+    body.tube(R, '', n, uvmap, cap=(False, False))
+def wizard(body):
+    """El sombrero de ala, la melena y la barba larga."""
+    t, H = body.t, {'head': 1}; shell(body, [(20, 22, 15, 548, 600), (42, 46, 34, 498, 603), (72, 86, 50, 466, 600), (98, 130, 63, 446, 597), (108, 150, 70, 434, 602), (106, 170, 104, 398, 625), (103, 192, 140, 362, 648), (116, 158, 60, 446, 590)], H, head=True, seg=18, box='x', brim=((620, 176), (108, 106)))
+    rod(body, [(-4, 30, 572), (-18, 24, 598), (-38, 34, 622), (-58, 60, 640), (-72, 92, 647), (-77, 114, 647)], [21, 17, 13, 9, 5, 1], [(585, 40), (596, 34), (606, 40), (612, 46), (620, 54), (626, 60)], H, 'xS', 7)
+    beard(body, rows=((174, 51, 445, 520), (200, 60, 444, 522), (228, 62, 438, 520), (255, 58, 430, 512), (290, 46, 426, 492), (330, 34, 424, 480), (370, 19, 436, 468), (414, 3, 445, 452)))
+    c = circle(12, 2.3, 0); R = [(np.array([pos(h * x, v + (j % 2) * jag, (f + k) / 2 + (k - f) / 2 * y) for j, (x, y) in enumerate(c)]), [(max(1, h - 6) * x, v, (f + k) / 2 + (k - f) / 2 * y) for x, y in c], w) for v, h, f, k, jag, w in ((140, 60, 512, 590, 0, H), (180, 65, 512, 598, 0, H), (212, 66, 516, 602, 0, H), (244, 60, 524, 602, 14, {'head': .6, 'chest': .4}))]
+    body.tube(R, '', 12, lambda d, view, h: ('hS' if abs(view[0]) > .6 else 'hB') if d is None else t.uv('hS', min(max(d[2], 540), 588), min(max(d[1], 196), 226)) if view == 'hS' else t.uv('hB', CB + d[0] * .85, min(max(d[1], 198), 226)), cap=(False, True))
+def block(body, d0, d1, v0, v1, s0, s1, view, w, shrink=3):
+    """Una caja, pintada con lo que tiene detrás en esa vista."""
+    t = body.t; Q = [(d0, s0), (d1, s0), (d1, s1), (d0, s1)]; u = lambda d: CB + d if view[-1] == 'B' else CF - d
+    body.tube([(np.array([pos(d, v, s) for d, s in Q]), [(d, v) for d, s in Q], w) for v in (v0, v1)], '', 4, lambda d, w_, h: 'F' if d is None else t.uv(view, u((d0 + d1) / 2 + (d[0] - (d0 + d1) / 2) * .86), min(max(d[1], v0 + shrink), v1 - shrink)))
+def cyber(body):
+    """El visor, la caja de la espalda, los cables y las bolsas del cinturón."""
+    H, C, hip = {'head': 1}, {'chest': 1}, {'hips': 1}; block(body, -50, -15, 125, 153, 442, 480, 'hF', H); block(body, -40, 40, 264, 332, 588, 618, 'B', C)
+    for i, v in enumerate((352, 372, 392, 412, 430)): block(body, -17 + i, 17 - i, v - 6, v + 6, 580, 604 - i * 2, 'B', C if v < 380 else {'spine': 1})
+    mix = [H, H, {'head': .5, 'chest': .5}, C, C]
+    for d, e, z, uv in ((0, 0, 614, (835, 150)), (22, 14, 606, (808, 168)), (-22, -14, 606, (860, 168))): rod(body, [(d, 140 if d == 0 else 158, 578), (d * 1.1 - 3, 172, z - 6), (d * 1.1 - 4, 212, z), (e, 246, z), (e, 268, 604)], [5, 4.5, 4.5, 4.5, 4.5], [uv] * 5, mix, 'hB', 5)
+    for g in (1, -1): block(body, g * 80 if g > 0 else -108, 108 if g > 0 else -80, 508, 574, 562, 606, 'B', hip, 6)
+def knight(body):
+    """La capa con su capucha caída y la espada."""
+    t, C, hip = body.t, {'chest': 1}, {'hips': 1}; rows = []
+    for v, h, e, k in ((262, 86, 592, 612), (310, 94, 596, 612), (370, 100, 594, 613), (440, 104, 594, 616), (520, 108, 596, 622), (600, 114, 598, 627), (690, 121, 600, 632), (770, 128, 602, 637), (830, 132, 603, 640), (868, 133, 604, 641)):
+        w = C if v < 330 else {'chest': .6, 'spine': .4} if v < 400 else {'spine': .6, 'hips': .4} if v < 480 else None
+        rows.append([(h * x, v + (9 * (-1) ** j if v == 868 else 0), k - (k - e) * abs(x) ** 2.5, w or sway(x, min(.45, (v - 500) / 300))) for j, x in enumerate((-1, -.75, -.5, -.25, 0, .25, .5, .75, 1))])
+    sheet3(body, rows, lambda d, v, s: t.uv('B', CB + d * .93, min(v, 852)), False); sheet3(body, [[(d, v, s - 5, w) for d, v, s, w in r] for r in rows], lambda d, v, s: t.uv('F', 84, 800), True)
+    shell(body, [(236, 214, 56, 482, 596), (240, 218, 78, 474, 616), (262, 244, 100, 470, 630), (288, 292, 108, 470, 630), (302, 322, 92, 478, 612)], C, gap=2, seg=16)
+    rod(body, [(-62, 436, 462), (-66, 446, 462), (-72, 486, 466), (-86, 540, 474), (-96, 590, 484), (-120, 700, 500), (-142, 818, 516), (-149, 850, 520)], [7, 5, 5, 8, 8, 7, 6, 1], [(256, 442), (260, 456), (268, 490), (287, 566), (294, 600), (313, 700), (335, 818), (340, 838)], hip, 'F', 6)
+    rod(body, [(-52, 550, 466), (-80, 534, 470), (-108, 519, 474)], [4, 5, 4], [(250, 547), (272, 534), (294, 522)], hip, 'F', 4)
+
 def ruff(body, n=36):
     """La gola del payaso: un disco inclinado de pliegues."""
     t, c, R = body.t, circle(n, 2, 0), []
@@ -320,12 +411,16 @@ def dressed(o):
     sheet = Sheet(o); b = Body(sheet); rows, arms, legs = fit(o, sheet, Sheet(BODIES[0])); u, w = o['near']; col = o.get('collar'); chest = {'chest': 1}
     near = lambda v, z, y: u + (1 - abs(2 * y - 1)) * w if v > 240 else z
     hug = lambda x, m: max(-m, min(m, x)); top = o.get('top', 0); nape = o.get('nape'); skin = lambda x, v, view: (nape, 186) if v < 235 and view == 'B' and nape and nape is not True else (x * .25, 222) if v < 235 and view == 'F' and col == 'tall' else (x * .55, (186 if nape else 206) if view == 'B' else 240) if v < 235 else (x, top) if v < top else (hug(x, 62), max(v, 300)) if o.get('stripe') and (v < 292 or v > 480) else (hug(x, 76) if v > 535 and v > o.get('hem', 0) + 1 else x, v)
-    limb(b, [(v, -h, h, f, k, q) for v, h, f, k, q in rows], '', 10, 2.7, near, turn=0, tidy=skin, flat=lambda v: v < 280 or v > (o.get('hem', 600) if o.get('wrap') else 480), wrap=o.get('wrap'), wrapin=o.get('wrapin', (0, 2000)), drape=o.get('hem', 0) > 590); head(b, o.get('hat') or o.get('cap'), o.get('clown'), o.get('cap'), 113 if o.get('dive') else 0)
+    limb(b, [(v, -h, h, f, k, q) for v, h, f, k, q in rows], '', 10, 2.7, near, turn=0, tidy=skin, flat=lambda v: v < 280 or v > (o.get('hem', 600) if o.get('wrap') and not o.get('wrapside') else 480), wrap=o.get('wrap'), wrapin=o.get('wrapin', (0, 2000)), wrapside=o.get('wrapside', 0), drape=o.get('hem', 0) > 590); head(b, o.get('hat') or o.get('cap'), o.get('clown'), o.get('cap'), 113 if o.get('dive') else 0, o.get('hood'), o.get('laurel'))
     for side in 'LR':
-        limb(b, arms, side, 7, 2.3, wrap=bool(o.get('odd')) and side == 'R', tidy=lambda x, v, view: (math.copysign(max(abs(x), 84), x), max(v, 288, top)) if v < max(300, top) else (x, v), flat=lambda v, side=side: bool(o.get('watch')) and side == 'R' and v > 528); hand(b, side)
+        limb(b, o['_left'] if side == 'L' and o.get('asym') else arms, side, 7, 2.3, wrap=bool(o.get('odd')) and side == 'R', tidy=lambda x, v, view: (math.copysign(max(abs(x), 84), x), max(v, 288, top)) if v < max(300, top) else (x, v), flat=lambda v, side=side: bool(o.get('watch')) and side == 'R' and v > 528); hand(b, side, o.get('metal') == 'L' and side == 'R')
         limb(b, legs, side, 8, 2.4, lambda v, z, y: max(z + 9 * (1 - y), 536 if v < o.get('apron', 0) else 0), behind=o.get('apron', 0), wrap=bool(o.get('odd')) and side == 'R' or bool(o.get('wrapin')), wrapin=(0, o['wrapin'][1]) if o.get('wrapin') else (0, 2000), tidy=lambda x, v, view: (hug(x, 78), v) if v < 640 else (x, min(v, o.get('sock', 2000))), flat=lambda v: v < (570 if o.get('stripe') or o.get('wrapin') else 633.5)); foot(b, side, o.get('boots', 0 if o.get('shoe') else 2), o.get('shoe'))
     if col: shell(b, COLLARS[col], chest, gap={'shirt': 1, 'wide': 1, 'fur': 1, 'tall': 0}.get(col, 2), plain=(546, 232) if col == 'wide' else None)
     if o.get('cap'): cap(b, o['cap'])
+    if o.get('robe'): robe(b, o['robe'], o.get('robenear', (482, 2000)))
+    if o.get('panel'): panel(b, o['panel'])
+    for k, piece in (('pauldron', pauldron), ('laurel', laurel), ('wizard', wizard), ('cyber', cyber), ('knight', knight)):
+        if o.get(k): piece(b)
     for k, piece in (('beard', beard), ('apron', apron), ('dive', dive)):
         if o.get(k): piece(b)
     if o.get('clown'):
