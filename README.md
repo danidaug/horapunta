@@ -29,7 +29,7 @@ Hace falta un servidor con Node 18.17 o superior y WebSocket. No necesita base d
 
 `render.yaml` lo deja preparado para [Render](https://render.com): al crear un *Blueprint* con este repositorio, monta el servidor en el plan gratuito. Se duerme tras 15 minutos sin nadie y tarda cerca de un minuto en volver: la página lo despierta y avisa. Al dormirse pierde los archivos, así que cada navegador guarda una copia firmada de su colección (`SEAL_KEY`) y la clasificación empieza de cero. Con un plan de pago y un disco no pasa nada de esto. Publicar cambios se hace a mano, porque cada publicación corta la partida.
 
-La página puede ir aparte, en Vercel, que la sirve más rápido: `vercel.json` y `npm run build:web` dejan en `dist/` lo necesario, y las partidas siguen en Render. Vercel no sirve para las partidas. La dirección del servidor va en la variable `GAME_SERVER` (por defecto, `https://gibbed.onrender.com`). Al publicar una versión nueva hay que publicar en los dos sitios. La página que sirve Render también funciona sola.
+La página puede ir aparte, en Vercel, que la sirve más rápido: `vercel.json` y `npm run build:web` dejan en `dist/` lo necesario, y las partidas siguen en Render. Vercel no sirve para las partidas. La dirección del servidor va en la variable `GAME_SERVER` (por defecto, `https://gibbed.onrender.com`). Al publicar una versión nueva hay que publicar en los dos sitios. Las visitas se ven en el panel de Vercel, en *Analytics*: el contador solo se añade al construir allí, no en la red local ni en Render. La página que sirve Render también funciona sola.
 
 Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás de un proxy. Solo debe usarse así: sin proxy, cualquiera podría falsear su dirección.
 
