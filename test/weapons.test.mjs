@@ -131,7 +131,7 @@ test('los .glb de las armas traen sus piezas, su textura y dónde está la boca'
 });
 test('cada arma tiene su animación de disparo y de recarga, y todas acaban como empiezan', async () => {
   const { ANIMS, act, reachFor } = await import('../public/js/anims.js'), flat = a => a.every(v => Math.abs(v) < 1e-9);
-  for (const w of WEAPONS.filter(w => w.found && !w.blade)) { const A = ANIMS[w.id]; assert.ok(A?.fire || A?.cycle, w.id + ' disparo'); if (w.id !== 'gancho') assert.ok(A.load, w.id + ' recarga');
+  for (const w of WEAPONS.filter(w => w.found && !w.blade)) { const A = ANIMS[w.id]; assert.ok(A?.fire || A?.cycle, w.id + ' disparo'); if (w.id !== 'gancho' && !w.portal) assert.ok(A.load, w.id + ' recarga');
     for (const [n, c] of Object.entries(A)) for (const l of [c.gun, c.hand, c.right, ...Object.values(c.parts || {})]) if (l) for (let i = 1; i < l.length; i++) assert.ok(l[i][0] >= l[i - 1][0], `${w.id} ${n}: fotogramas desordenados`);
     for (const st of [{ shot: 99, load: -1 }, { shot: 99, load: 1 }]) { const S = act(w.id, { ...st, cd: w.cd, loaded: true, odd: false }); assert.ok(flat(S.gun), w.id); assert.equal(S.gone.size, 0, w.id); }
     for (let t = 0; t < 1; t += .01) for (const st of [{ shot: t * w.cd, load: -1 }, { shot: 99, load: t }]) for (const loaded of [true, false]) { const S = act(w.id, { ...st, cd: w.cd, loaded, odd: true }), h = reachFor(S.hand, [0, 0, 0], () => [0, 0, 0]); assert.ok([...S.gun, ...Object.values(S.parts).flat(), ...h.p, S.nock].every(Number.isFinite), `${w.id} ${t}`); } }

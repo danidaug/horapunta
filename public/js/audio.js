@@ -22,6 +22,11 @@ export class Audio3D {
     let l = this.loops[id]; if (!l) { if (!this.b[name] || vol <= 0) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.b[name][0]; s.loop = true; g.gain.value = 0; s.connect(g); const n = p ? this.panner(p, ref, roll) : null, o = n ? g.connect(n) : g; o.connect(this.master); if (wet) { const w = this.ctx.createGain(); w.gain.value = wet; o.connect(w).connect(this.verb); } s.start(0, Math.random() * s.buffer.duration); l = this.loops[id] = { s, g, n }; }
     l.g.gain.setTargetAtTime(vol, this.ctx.currentTime, .06); l.s.playbackRate.value = rate; if (l.n && p) this.move(l.n, p);
   }
+  ring(time, k = 1) { // el pitido de la granada cegadora: tapa todo lo demás y se va poco a poco
+    const c = this.ctx; if (!c || c.state !== 'running') return; const a = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(.16 * k * this.vol, a + .05); g.gain.setValueAtTime(.16 * k * this.vol, a + time * .45); g.gain.exponentialRampToValueAtTime(.0004, a + time * 1.25); g.connect(c.destination);
+    for (const [f, v] of [[3150, 1], [3163, .7], [6310, .18]]) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = f; q.gain.value = v * .5; o.connect(q).connect(g); o.start(a); o.stop(a + time * 1.3); }
+    const m = this.master.gain; m.cancelScheduledValues(a); m.setValueAtTime(this.vol, a); m.linearRampToValueAtTime(this.vol * (1 - .88 * k), a + .06); m.setValueAtTime(this.vol * (1 - .88 * k), a + time * .5); m.linearRampToValueAtTime(this.vol, a + time * 1.2);
+  }
   blip(kind = 'move') { // pitidos de los menús: ondas cuadradas, como los de un chip
     const c = this.ctx; if (!c || c.state !== 'running') return; const N = { move: [[620, 0, .035]], ok: [[660, 0, .05], [990, .05, .09]], back: [[520, 0, .05], [330, .05, .09]], start: [[330, 0, .07], [495, .07, .07], [660, .14, .07], [990, .21, .3]] }[kind];
     for (const [f, t, d] of N) { const o = c.createOscillator(), g = c.createGain(), a = c.currentTime + t; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(kind === 'move' ? .035 : .06, a); g.gain.exponentialRampToValueAtTime(.0008, a + d); o.connect(g).connect(this.master); if (kind === 'start' && this.verb) g.connect(this.verb); o.start(a); o.stop(a + d + .02); }

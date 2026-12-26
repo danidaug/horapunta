@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; imp
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(root, 'source-sounds'), OUT = path.join(root, 'public/assets/sfx'); const ONLY = process.argv.slice(2); if (!ONLY.length) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const SR = 22050;
-// nombre: [tomas, {drive: saturación suave, keep: no recortar el inicio, loop: [desde, hasta], cut: bucle con compás, sin fundido, hp: quita los graves por debajo de esos Hz, max: segundos como mucho, parts: montaje de la recarga}]
+// nombre: [tomas, {drive: saturación suave, keep: no recortar el inicio, loop: [desde, hasta], cut: bucle con compás, sin fundido, hp: quita los graves por debajo de esos Hz, max: segundos como mucho, parts: montaje de la recarga, from: desde qué segundo de cada toma, rev: al revés}]
 const PLAN = {
   revolver: [[1, 3, 4], { drive: 3.2 }], shotgun: [[1, 3, 2], { drive: 3 }], dry: [[2], {}],
   revolver_reload: [[3], { level: true, keep: true }], shotgun_reload: [[1], { level: true, keep: true }],
@@ -29,6 +29,9 @@ const PLAN = {
   bate: [[1, 2, 4], { hp: 220, drive: 1.6, gain: .8 }], batazo: [[5, 6, 7, 8], { drive: 2 }], llamas: [[1], { loop: [0, 5], fade: .5, drive: 1.6, gain: .75 }],
   // y lo que hace cada proyectil al llegar
   rebote: [[1, 3, 4], { max: 1 }], disco: [[1], { loop: [0, 3], fade: .4 }], clavar: [[1, 2, 4], { drive: 1.4 }], enganche: [[2, 3], { gain: .8 }], romper: [[2, 3, 4], { drive: 1.8, max: 1.6 }], pegar: [[1, 2], { drive: 1.6 }], fuego: [[3], { loop: [0, 5], fade: .5, level: true }],
+  // portales, cegadora, rayos y bastón mágico
+  portales: [[1, 2, 4], { drive: 1.6, max: 1.5, gain: .85 }], cruce: [[2, 3, 4], { rev: true, drive: 1.3 }], portal: [[1], { loop: [1, 8], fade: 1, level: true }], cegadora: [[1, 2, 3, 4], { max: .4 }], destello: [[1, 2, 3, 4], { drive: 3 }], bote: [[1, 2, 3, 4], { gain: .8 }],
+  rayos: [[1], { loop: [1, 8], fade: .6, drive: 1.4, gain: .8 }], baston: [[1, 3, 4], { drive: 1.6 }], poof: [[1, 2, 3, 4], { drive: 1.4 }], gallina: [[1, 3, 2, 4], { max: 1.3 }], graznido: [[2, 3, 4], { from: [1.85, 1.6, 1.85], drive: 1.4 }],
 };
 // La recarga de cada arma dura 2 s y cada golpe suena cuando se ve en su animación (public/js/anims.js):
 // [toma (o archivo de otro sonido), desde, hasta, en qué segundo se pone, volumen]
@@ -53,6 +56,9 @@ const RELOADS = {
   lapa: [[3, 0, .38, .42, .4], [3, .47, .53, 1.16, .8], [3, .47, .53, 1.28, .8], [3, .47, .53, 1.34, .8], [3, .47, .53, 1.4, .8], [3, .47, .53, 1.48, .8]],
   molotov: [[3, .25, .49, .46, .8], [4, 1.08, 1.24, 1.06, .6], [4, 1.08, 1.24, 1.3, .7], ['llamas_reload_4', 1.46, 1.9, 1.54, .6]],
   shuriken: [[7, .22, 1.07, .4, .9], [5, 1.7, 2.5, 1.1, .5]],
+  cegadora: [['swing_1', 0, .3, .4, .4], ['cegadora_3', .45, .7, 1.14, .5], ['cegadora_1', 1.62, 1.95, 1.4]],
+  rayos: [[1, .15, .6, .3, .5], [1, .15, .6, .7, .5], [4, 3, 4.3, .7, .9]],
+  baston: [[3, 1.2, 2.55, .35]],
 };
 const SOFT = { lapa: .4, canon: .5, sierra: .75, granada: .8 }; // las que suenan sin parar, más bajas
 const DRAWS = { // sacar cada cuchillo: [toma, desde, hasta, cuándo, volumen]; el golpe cae cuando se abre o se agarra (public/js/knives.js)
@@ -84,7 +90,7 @@ for (const [name, [takes, o]] of Object.entries(PLAN)) {
     const af = ['highpass=f=45']; if (o.hp) af.push(`highpass=f=${o.hp}`, `highpass=f=${o.hp}`);
     if (o.level) af.push('acompressor=threshold=0.03:ratio=8:attack=2:release=90:makeup=6');
     if (o.pa) af.push('highpass=f=420', 'lowpass=f=3300', 'acompressor=threshold=0.1:ratio=4:makeup=2', 'apad=pad_dur=1.2', 'aecho=0.8:0.6:90|210|340:0.35|0.22|0.12');
-    let a = o.parts ? mount(name, o.parts) : decode(`${name}_${t}.mp3`, af);
+    let a = o.parts ? mount(name, o.parts) : decode(`${name}_${t}.mp3`, af); if (o.from) a = a.slice(Math.round(o.from[i] * SR)); if (o.rev) a = a.slice().reverse();
     const peak = x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
     let pk = peak(a);
     if (o.loop) { // bucle sin corte: el final se funde con lo que venía antes del inicio

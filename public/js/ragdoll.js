@@ -1,6 +1,6 @@
 // Cuerpos con física: 16 puntos unidos por barras (Verlet) que chocan con la estación, el metro, los disparos y la gente.
 // También las cosas sueltas que caen al suelo (armas y corona).
-import * as THREE from 'three'; import { BOXES } from '/shared/map.js'; import { MOVE, TRAIN } from '/shared/config.js'; import { rayBox } from '/shared/physics.js';
+import * as THREE from 'three'; import { carry, turn, inside } from '/shared/portals.js'; import { BOXES } from '/shared/map.js'; import { MOVE, TRAIN } from '/shared/config.js'; import { rayBox } from '/shared/physics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), R = (a, b) => a + Math.random() * (b - a), H = 1 / 120;
 // puntos: 0 cadera, 1 pecho, 2 cuello, 3 cabeza y del 4 al 15 las mismas articulaciones que el esqueleto
 const RAD = [.11, .13, .07, .1, .07, .05, .05, .07, .05, .05, .09, .06, .06, .09, .06, .06], INV = [.5, .5, .7, .8, .8, 1, 1.2, .8, 1, 1.2, .6, .9, 1, .6, .9, 1];
@@ -58,7 +58,13 @@ export class Ragdoll {
     this.t += dt; this.hitT += dt; const h = this.P[0]; if (train && h.x > TRAIN.x0 - .8 && h.z > train.z0 - 2 && h.z < train.z1 + 2) this.wake();
     for (const f of folk) { const dx = h.x - f.p[0], dz = h.z - f.p[2]; if (dx * dx + dz * dz > 1.7 || Math.abs(h.y - f.p[1]) > 1.6) continue; this.P.forEach(p => { const x = p.x - f.p[0], z = p.z - f.p[2], d = Math.hypot(x, z); if (d > .36 || p.y > f.p[1] + 1.2 || p.y < f.p[1] - .1) return; const k = Math.min(.03, (.36 - d) * .35) / (d || 1); p.x += x * k; p.z += z * k; if (f.s > .5) this.wake(); }); }
     if (this.sleep) return; this.acc = Math.min(.05, this.acc + dt); let v = 0; const boxes = around(h.x, h.y, h.z, 1.7); while (this.acc >= H) { this.acc -= H; this.step(g, boxes, train); } for (let i = 0; i < 16; i++) v = Math.max(v, this.speed(i));
-    this.still = v < .35 || (this.t > 5 && this.speed(0) < .5) ? this.still + dt : 0; if (this.still > .7) { this.sleep = true; this.P.forEach((p, i) => this.L[i].copy(p)); } this.pose();
+    if (this.gates?.length) this.cross(); this.still = v < .35 || (this.t > 5 && this.speed(0) < .5) ? this.still + dt : 0; if (this.still > .7) { this.sleep = true; this.P.forEach((p, i) => this.L[i].copy(p)); } this.pose();
+  }
+  cross() { // si la cadera llega a un portal abierto, sale el cuerpo entero por el otro
+    if (this.gateT > this.t) return; const h = this.P[0].toArray(), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; for (const A of this.gates) {
+      const z = dot(h.map((q, i) => q - A.p[i]), A.n), go = dot(this.P[0].clone().sub(this.L[0]).toArray(), A.n) / H; if (z < -.1 || z > (A.a === 1 ? .4 : .32) || (A.a !== 1 && go > -.4) || !inside(A, h)) continue;
+      const B = A.to, n = V(...B.n), v = this.P.map((p, i) => V(...turn(A, p.clone().sub(this.L[i]).toArray()))); this.P.forEach(p => p.set(...carry(A, p.toArray()))); const low = Math.min(...this.P.map(p => dot(p.clone().sub(V(...B.p)).toArray(), B.n))), out = dot(v[0].toArray(), B.n) / H, more = Math.max(0, (B.a === 1 && B.s > 0 ? 5 : 2.4) - out) * H; this.P.forEach((p, i) => { p.addScaledVector(n, Math.max(0, .14 - low)); this.L[i].copy(p).sub(v[i].addScaledVector(n, more)); }); this.gateT = this.t + .35; this.still = 0; return;
+    }
   }
   pose() {
     const { P, B: b0 } = this, r = this.av.rig, J = r.J, qp = frame(V().subVectors(P[13], P[10]), V().subVectors(P[1], P[0]), Q()).multiply(this.ip), qc = frame(V().subVectors(P[7], P[4]), V().subVectors(P[2], P[1]), Q()).multiply(this.ic);
@@ -74,7 +80,7 @@ class Loose {
   constructor(o, mats, p, v, flat, free) { Object.assign(this, { o, mats, flat, free, p: V(...p), v: V(...v), w: V(R(-9, 9), R(-9, 9), R(-9, 9)), t: 0, rest: false }); o.position.copy(this.p); }
   update(dt, g, train) {
     this.t += dt; if (train && this.p.x > TRAIN.x0 && this.p.y > TRAIN.y0 && this.p.z > train.z0 && this.p.z < train.z1) { this.rest = false; this.v.set(R(-5, -1), R(3, 7), train.dir * R(10, 18)); this.p.x = TRAIN.x0 - .1; } if (this.rest) { if (this.flat) this.o.quaternion.slerp(this.flat, Math.min(1, dt * 12)); return; }
-    this.v.y -= g * dt; const n = Math.ceil(this.v.length() * dt / .08) || 1; for (let i = 0; i < n; i++) { this.p.addScaledVector(this.v, dt / n); for (const b of around(this.p.x, this.p.y, this.p.z, .06)) { const k = pushOut(this.p, .05, b); if (k < 0) continue; const key = 'xyz'[k]; if (k === 1 && Math.abs(this.v.y) < 1.3) { this.v.set(0, 0, 0); this.rest = true; } this.v[key] *= -.35; this.v.multiplyScalar(.72); this.w.multiplyScalar(.6); } }
+    this.v.y -= g * dt; const n = Math.ceil(this.v.length() * dt / .08) || 1; for (let i = 0; i < n; i++) { this.p.addScaledVector(this.v, dt / n); for (const A of this.gates || []) { const q = this.p.toArray(), z = (q[A.a] - A.p[A.a]) * A.s, k = 'xyz'[A.a]; if (z > .1 || z < -.12 || this.v[k] * A.s >= 0 || !inside(A, q)) continue; this.p.set(...carry(A, q)).addScaledVector(_d.set(...A.to.n), .16); this.v.set(...turn(A, this.v.toArray())); break; } for (const b of around(this.p.x, this.p.y, this.p.z, .06)) { const k = pushOut(this.p, .05, b); if (k < 0) continue; const key = 'xyz'[k]; if (k === 1 && Math.abs(this.v.y) < 1.3) { this.v.set(0, 0, 0); this.rest = true; } this.v[key] *= -.35; this.v.multiplyScalar(.72); this.w.multiplyScalar(.6); } }
     const a = this.w.length(); if (a > .01) this.o.quaternion.premultiply(_q.setFromAxisAngle(_d.copy(this.w).divideScalar(a), a * dt)); this.o.position.copy(this.p);
   }
 }
@@ -84,14 +90,14 @@ export class Bodies {
   constructor(scene, station, fx, audio) { Object.assign(this, { scene, station, fx, audio, l: [], loose: [] }); }
   add(av, vel, v, at, near, spin) { const b = new Ragdoll(av, vel); b.push(v, at, near, spin); this.l.push(b); while (this.l.length > MAX) this.drop(0); return b; }
   drop(i) { const [b] = this.l.splice(i, 1); this.scene.remove(b.av.o); b.av.token++; b.av.dispose(); }
-  toss(o, mats, p, v, flat, free) { this.scene.add(o); this.loose.push(new Loose(o, mats, p, v, flat, free)); if (this.loose.length > 14) this.lose(0); }
+  toss(o, mats, p, v, flat, free) { this.scene.add(o); const l = new Loose(o, mats, p, v, flat, free); l.gates = this.gates; this.loose.push(l); if (this.loose.length > 14) this.lose(0); }
   lose(i) { const [x] = this.loose.splice(i, 1); this.scene.remove(x.o); x.free?.(); }
   shot(o, d, max, w) { let best = null, who = null; for (const b of this.l) { if (b.P[0].distanceTo(_d.set(...o)) > max + 2) continue; const h = b.hit(o, d, best ? best.t : max); if (h) { best = h; who = b; } } if (!who) return null; const p = o.map((v, i) => v + d[i] * best.t); who.push(d.map((v, i) => v * (w === 6 ? 1.6 : w > 1 && w < 6 || w === 11 ? .5 : 1) + (i === 1 ? .35 : 0)), p, w > 1 && w < 6 ? 2.6 : 5); return p; }
   blast(c, r, k) { for (const b of this.l) { const d = b.P[1].distanceTo(_d.set(...c)); if (d > r * 1.25) continue; const f = 1 - d / (r * 1.25), n = V().subVectors(b.P[1], _d).setY(0).normalize(); b.push([n.x * k * f, k * f * .8 + 2, n.z * k * f], null, 0, R(2, 6)); } for (const x of this.loose) { const d = x.p.distanceTo(_d.set(...c)); if (d < r * 1.2) { x.rest = false; x.v.add(V().subVectors(x.p, _d).normalize().multiplyScalar(k * (1 - d / (r * 1.2)))).add(V(0, 3, 0)); } } }
   kick(p, yaw) { const f = [-Math.sin(yaw), 0, -Math.cos(yaw)]; let n = 0; for (const b of this.l) { if (!b.P.some(q => { const x = q.x - p[0], z = q.z - p[2], d = Math.hypot(x, z); return d < 1.7 && Math.abs(q.y - p[1]) < 1.4 && (d < .7 || (x * f[0] + z * f[2]) / d > .5); })) continue; b.push([f[0] * 7.5, 3.6, f[2] * 7.5], null, 0, R(1, 4)); n++; } return n; }
   update(dt, g, train, folk) {
     g ??= MOVE.gravity; for (let i = this.l.length - 1; i >= 0; i--) {
-      const b = this.l[i], was = b.run; b.thud = 0; b.update(dt, g, train, folk); const h = b.hips, p = h.toArray(), m = b.av.mat; this.station.light(p, m, 1.45); const left = LIFE - b.t; m.uniforms.uGhost.value = left < 1.6 ? 1 - left / 1.6 : 0; if (left <= 0 || p[1] < -6) { this.drop(i); continue; }
+      const b = this.l[i], was = b.run; b.thud = 0; b.gates = this.gates; b.update(dt, g, train, folk); const h = b.hips, p = h.toArray(), m = b.av.mat; this.station.light(p, m, 1.45); const left = LIFE - b.t; m.uniforms.uGhost.value = left < 1.6 ? 1 - left / 1.6 : 0; if (left <= 0 || p[1] < -6) { this.drop(i); continue; }
       if (b.run && !was) { this.audio.play('train_hit', { p, vol: .9, ref: 6, wet: .5 }); this.fx.blood([p[0], p[1] + .2, p[2]], [0, .4, train.dir], 70); }
       if (b.thud > 3.2 && b.hitT > .3) { b.hitT = 0; this.audio.play('bodyfall', { p, vol: Math.min(.9, b.thud * .1), vary: .15, ref: 3, wet: .35 }); } if (b.touch && !b.sleep && b.speed(0) > 2.4 && b.t > .15 && Math.random() < dt * 9) this.fx.smear(p); if (b.sleep && !b.pool && b.t > .8) { b.pool = true; this.fx.pool_(p); }
     }

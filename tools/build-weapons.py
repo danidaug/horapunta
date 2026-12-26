@@ -116,9 +116,9 @@ class Model:
             for a, b in zip(A, A[1:]): s.tri(part, [s.P(u, v, x + r[0]), at(r, a), at(r, b)], [f(0, 0), f(a), f(b)], (d, 0, 0))
     def tube(s, path, r, patch, n=4, part='body', world=False, closed=False):
         """Cable o cuerda por una lista de puntos (u, v, x)."""
-        Q = [np.array(p if world else s.P(*p), float) for p in path]; R = r if world else r * s.k; rows = []; m = len(Q)
+        Q = [np.array(p if world else s.P(*p), float) for p in path]; R = [(q if world else q * s.k) for q in (r if isinstance(r, (list, tuple)) else [r] * len(Q))]; rows = []; m = len(Q)
         for i, q in enumerate(Q):
-            d = Q[(i + 1) % m] - Q[i - 1] if closed else Q[min(m - 1, i + 1)] - Q[max(0, i - 1)]; d /= np.linalg.norm(d); a = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a); rows.append([(q + (a * math.cos(t) + b * math.sin(t)) * R, a * math.cos(t) + b * math.sin(t)) for t in ((k + .5) / n * 2 * math.pi for k in range(n + 1))])
+            d = Q[(i + 1) % m] - Q[i - 1] if closed else Q[min(m - 1, i + 1)] - Q[max(0, i - 1)]; d /= np.linalg.norm(d); a = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a); rows.append([(q + (a * math.cos(t) + b * math.sin(t)) * R[i], a * math.cos(t) + b * math.sin(t)) for t in ((k + .5) / n * 2 * math.pi for k in range(n + 1))])
         if closed: rows.append(rows[0])
         for i in range(len(rows) - 1):
             for k in range(n):
@@ -538,6 +538,62 @@ def mariposa(): # el mango de acero es el que se agarra; la hoja y el otro mango
         back = -1 if part == 'body' else 1; k = m.count(part); m.prism([(660, row + back * 20), (1050, row + back * 20), (1050, row + back * 12), (660, row + back * 12)], 11, 0, part=part, move=mv); m.paint(part, k, 700, row - 34)
     m.prism([(1000, 195), (1040, 165), (1040, 152), (1052, 147), (1075, 172), (1068, 183), (1056, 180), (1018, 208), (1003, 208)], 6, 1, part='mango', move=(62, -52)); m.save(m.P(16, 126, 0), m.P(1040, 100, 0))
 
+def portales(): # la garra de cuatro dedos se abre con cada tiro y el cristal se pone del color del último portal
+    m = Model('portales', straighten('portales', -.30, 0, 1.3, wipe=[[(180, 1000), (180, 880), (330, 800), (480, 790), (600, 720), (790, 690), (830, 740), (830, 1000)]]), .00041, (1000, 395), at=(0, -.05, .05), size=768); dark, grey, V0 = (470, 175, 60, 70), (215, 388, 110, 20), 222
+    g = cv2.cvtColor(m.img[166:276, 600:740], cv2.COLOR_BGR2GRAY); m.img[470:580, 20:160] = cv2.cvtColor(cv2.normalize(g, None, 60, 255, cv2.NORM_MINMAX), cv2.COLOR_GRAY2BGR)  # el cristal, sin color
+    m.lathe(V0, [(262, 58, 175, 285, 345), (262, 74, 165, 295, 350), (300, 84, 158, 300, 372), (418, 88, 155, 290, 415), (426, 80, 160, 280, 440), (505, 80, 160, 280, 475), (512, 86, 158, 285, 500), (566, 84, 160, 285, 540)], 10, flat=True); m.lathe(V0, [(262, 58, 200, 260, 300), (330, 50, 200, 260, 300)], 10, inside=True, caps=(None, (310, 230, 12, 25)))
+    m.lathe(V0, [(560, 62, 478, 572, 30), (770, 62, 478, 572, 150)], 10, part='glow'); m.lathe(V0, [(748, 80, 170, 285, 790), (800, 92, 165, 290, 815)], 10, flat=True)
+    m.lathe(V0, [(800, 70, 200, 260, 850), (778, 106, 180, 285, 850), (770, 118, 128, 300, 885), (962, 122, 128, 310, 958), (1044, 106, 150, 312, 1040), (1140, 66, 180, 300, 1110), (1180, 30, 215, 280, 1150)], 10, flat=True, caps=(None, (1130, 240, 20, 25)))
+    m.prism([(560, 285), (850, 280), (850, 340), (780, 385), (640, 388), (560, 340)], 48, 12, dark); m.prism([(780, 322), (1085, 322), (1078, 362), (780, 365)], 40, 6, dark, shift=(-60, -20))
+    m.prism([(405, 335), (440, 285), (555, 278), (625, 335), (655, 400), (520, 432), (445, 428), (402, 385)], 92, 34, (600, 330, 45, 60)); m.prism([(925, 345), (1078, 345), (1072, 380), (1120, 482), (1120, 535), (1040, 552), (965, 525), (945, 500), (930, 430)], 34, 9, (940, 440, 40, 60)); m.prism([(938, 512), (965, 528), (1040, 552), (1121, 534), (1121, 545), (1010, 588), (930, 552)], 40, 6, (1040, 555, 40, 20))
+    m.prism([(765, 375), (800, 370), (828, 402), (918, 402), (935, 350), (955, 352), (942, 432), (825, 438)], 15, 0, dark); m.prism([(885, 355), (930, 355), (926, 400), (885, 398), (872, 382)], 9, 0, (890, 370, 25, 20))
+    for sd in (-1, 1):
+        m.prism([(900, 290), (978, 280), (978, 318), (918, 340)], 16, 5, (930, 290, 35, 30), x=sd * 116); m.tube([(912, 312, sd * 118), (860, 342, sd * 86), (820, 358, sd * 66), (770, 354, sd * 56), (715, 328, sd * 46)], 7, (790, 352, 50, 9))
+        m.tube([(552, 362, sd * 88), (600, 388, sd * 88), (652, 408, sd * 78), (674, 396, sd * 62), (666, 328, sd * 46)], 8, (580, 372, 70, 24))
+    for x, p in ((9, (400, 95, 45, 9)), (-9, (400, 108, 45, 7))): m.tube([(392, 128, x), (398, 104, x), (425, 90, x), (455, 106, x), (470, 142, x)], 6, p)
+    for i, a in enumerate((90, 182, 270, 358)): # los dedos
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); q = lambda u, r: (u, V0 - s * r, c * r); n = 'garra' + str(i); r0 = 92 if i == 2 else 74; m.piv[n] = m.P(*q(410, r0)); m.tube([q(430, r0 - 4), q(395, r0 + 24), q(300, 156), q(140, 138), (64, V0 - s * 78, c * 78)], [22, 25, 24, 21, 9], grey, 4, part=n)
+    m.save(m.P(250, V0, 0), m.P(545, 415, 0))
+
+def cegadora(): # de pie: el asa queda del lado de la palma y la anilla salta al lanzarla
+    g = cv2.imread(os.path.join(SRC, 'cegadora.jpg')); X = np.arange(1024, dtype=np.float32); Y = np.arange(1024, dtype=np.float32)[:, None]; g[(np.abs(X - 512) > 170)[None, :].repeat(1024, 0) & (Y > 600)] = 255
+    dip = np.interp(X, [350, 380, 412, 512, 605, 626, 655], [-10, 2, 32, 42, 28, 2, -10]); my = (Y + (dip - 42)[None, :] * np.clip((Y - 290) / 40, 0, 1)).astype(np.float32); g = cv2.remap(g, np.broadcast_to(X, my.shape).copy(), my, cv2.INTER_NEAREST, borderValue=(255,) * 3)[60:960, 300:760]  # sin la fuga: las juntas quedan rectas
+    m = Model('cegadora', g, .00021, (212, 480), at=(0, 0, 0), size=256); m.img[185:395, 212:374] = m.img[185:395, 50:212][:, ::-1].copy(); metal, C = (145, 85, 30, 60), 212
+    m.upright(C, 0, [(200, 72, 140, 284, 215), (246, 72, 140, 284, 225), (247, 80, 130, 294, 235), (262, 150, 50, 374, 262), (278, 158, 50, 374, 290), (372, 158, 50, 374, 368), (392, 126, 80, 330, 382), (740, 126, 80, 330, 735), (762, 146, 64, 344, 765), (842, 146, 64, 344, 836)], 8, caps=(None, (212, 800, 60, 20)))
+    m.prism([(142, 86), (192, 80), (300, 74), (335, 210), (142, 214)], 52, 7, metal, move=(6, 4)); m.prism([(120, 62), (318, 62), (345, 92), (120, 92)], 60, 8, (200, 38, 90, 14), front=None, shift=(20, -8)); m.tube([(80, 76, -36), (160, 76, -36)], 17, (100, 60, 40, 20), 6)
+    m.prism([(318, 64), (345, 74), (395, 240), (395, 590), (376, 590), (374, 246), (330, 110)], 30, 3, (350, 380, 18, 120), shift=(-22, 0))
+    m.tube([(300 + math.cos(k / 12 * 2 * math.pi) * 84, 236 + math.sin(k / 12 * 2 * math.pi) * 104, -74 - 10 * math.sin(k / 12 * 2 * math.pi)) for k in range(12)], 8, (400, 180, 14, 60), 4, part='anilla', closed=True); m.tube([(296, 128, -80), (296, 128, 74)], 8, metal, 5, part='anilla')
+    m.save(m.P(C, 100, 0), m.P(C, 480, 0))
+
+def rayos(): # el muelle de cobre se enciende mientras dispara y los discos giran
+    r = straighten('rayos', -.545, .05, 1.12, wipe=[[(150, 1024), (180, 905), (205, 902), (268, 934), (395, 905), (420, 880), (420, 1024)]])
+    for v in range(330, r.shape[0]): k = int((v - 330) * .35); r[v] = np.roll(r[v], k, 0); r[v, :k] = 255
+    m = Model('rayos', r, .00034, (425, 385), at=(0, -.045, .05), size=768); V0 = 205; wood, steel, dark = (440, 350, 45, 90), (560, 300, 120, 30), (715, 290, 20, 10)
+    m.lathe(V0, [(62, 30, 165, 225, 75), (40, 40, 152, 238, 95), (58, 52, 150, 245, 112), (312, 112, 98, 300, 290)], 10, caps=((68, 197, 14, 22), None)); m.lathe(V0, [(300, 104, 130, 290, 318), (306, 119, 120, 300, 320), (326, 119, 120, 310, 335), (512, 121, 95, 322, 505), (522, 106, 130, 310, 515), (558, 104, 140, 285, 540), (560, 84, 150, 280, 550)], 12)
+    m.lathe(V0, [(555, 84, 186, 286, 565), (690, 84, 186, 286, 660)], 12, part='glow'); m.lathe(V0, [(686, 84, 200, 280, 682), (688, 106, 150, 290, 705), (738, 104, 160, 290, 728), (739, 107, 170, 300, 755), (772, 74, 190, 290, 765), (774, 54, 170, 275, 785)], 12)
+    m.lathe(V0, [(770, 52, 170, 272, 790), (1010, 42, 182, 256, 1010)], 10)
+    for u, R in ((835, 90), (900, 82), (962, 68)): m.lathe(V0, [(u - 13, 48, 215, 285, 828), (u - 13, R, 215, 285, 832), (u + 13, R, 200, 296, 856), (u + 13, 48, 200, 296, 850)], 12)
+    m.lathe(V0, [(1000, 40, 150, 260, 1040), (1030, 95, 110, 320, 1060), (1080, 146, 90, 340, 1090), (1090, 146, 90, 340, 1130), (1062, 92, 130, 310, 1110), (1042, 20, 180, 250, 1080)], 12, flat=True); m.tube([(1040, V0, 0), (1140, V0, 0)], 6, (1145, 215, 10, 8), 5); m.lathe(V0, [(1132, 5, 208, 236, 1150), (1140, 17, 206, 238, 1155), (1156, 20, 206, 238, 1160), (1172, 14, 208, 236, 1168), (1178, 3, 210, 234, 1172)], 8)
+    m.prism([(200, 30), (216, 22), (366, 134), (300, 142), (262, 134), (232, 95)], 11, 4, (270, 110, 40, 15), move=(6, -8))
+    for a in (45, 135, 225, 315): # las cuatro aletas de alrededor del muelle
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); q = lambda u, d, w: m.P(u, V0 - s * d - c * w, c * d - s * w); P = [(535, 92), (560, 158), (735, 158), (712, 92)]; T = [m.uv(575, 300), m.uv(605, 338), m.uv(722, 340), m.uv(722, 300)]
+        for w in (-5, 5): m.quad('body', [q(*p, w) for p in P], T, (-s * w, c * w, 0))
+        for i in range(4): p, z = P[i - 1], P[i]; e = m.uv(620, 344); f = np.array(q(*p, 0)) + np.array(q(*z, 0)) - 2 * np.array(q(635, 125, 0)); m.quad('body', [q(*p, -5), q(*z, -5), q(*z, 5), q(*p, 5)], [e] * 4, f)
+    m.prism([(275, 318), (690, 322), (686, 352), (655, 366), (505, 366), (330, 352)], 42, 8, wood); m.prism([(330, 340), (495, 340), (497, 450), (500, 612), (528, 640), (525, 660), (356, 626), (345, 560), (365, 420)], 42, 9, wood, front={8: [(265, 350), (365, 412), (345, 552), (242, 485)]}); m.prism([(395, 380), (455, 378), (482, 400), (482, 636), (372, 615), (380, 560)], 50, 6, wood)
+    m.prism([(618, 362), (652, 362), (652, 460), (498, 460), (498, 442), (632, 442)], 26, 4, wood); m.prism([(500, 364), (516, 364), (520, 395), (542, 426), (522, 426), (500, 405)], 10, 0, (505, 380, 15, 30))
+    m.save(m.P(38, V0, 0), m.P(420, 345, 0))
+
+def baston():
+    W = [[(x - 15, y - 15), (x + 15, y - 15), (x + 15, y + 15), (x - 15, y + 15)] for x, y in ((830, 42), (929, 49), (773, 83), (834, 91), (740, 95), (891, 125), (944, 125), (902, 144), (906, 178), (948, 227), (910, 296), (880, 349))]
+    m = Model('baston', level('baston', (790, 205), (125, 940), wipe=W + [[(834, 118), (860, 118), (860, 146), (848, 146), (834, 140)], [(152, 950), (170, 935), (400, 925), (560, 900), (800, 900), (800, 1000), (80, 1000), (80, 968), (145, 966)]]), .00088, (620, 143), at=(0, 0, 0), size=640); wood, V0 = (300, 120, 70, 50), 143
+    m.grip([(196, 118, 170), (215, 95, 200), (245, 88, 205), (300, 106, 194), (340, 110, 192), (375, 92, 182), (405, 82, 150), (450, 74, 150), (490, 80, 155), (525, 108, 174), (552, 111, 172), (640, 119, 167), (725, 116, 174), (760, 114, 178), (790, 106, 164), (820, 94, 152), (860, 98, 150), (900, 112, 156), (950, 126, 172), (1060, 124, 171), (1100, 128, 168)], .95, 8)
+    m.tube([(392, 100, 0), (375, 72, 6), (362, 54, 10)], [15, 12, 8], (365, 62, 20, 20), 5); m.tube([(520, 160, 0), (485, 176, -12), (458, 184, -18)], [17, 14, 9], (470, 178, 20, 12), 5); m.tube([(890, 145, 0), (905, 165, -12), (925, 176, -20)], [15, 14, 12], (905, 165, 25, 12), 5)
+    for path in ([(250, 108, -40), (300, 150, -48), (340, 186, -20), (375, 168, 34), (405, 110, 42), (440, 78, 10), (470, 84, -34)], [(745, 178, 0), (770, 160, -34), (800, 118, -38), (830, 92, 0), (850, 105, 32)]): m.tube(path, 7, (390, 120, 22, 40), 4)
+    O = 106; R = 74; m.lathe(V0, [(O + math.cos(math.pi - k / 8 * math.pi) * R, max(.5, math.sin(k / 8 * math.pi) * R), 182 + max(1, math.sin(k / 8 * math.pi) * 36), 182 - max(1, math.sin(k / 8 * math.pi) * 36), 100 + math.cos(math.pi - k / 8 * math.pi) * 48) for k in range(9)], 12, part='glow')
+    for i in range(4):
+        a = math.radians(45 + 90 * i); c, s = math.cos(a), math.sin(a); q = lambda u, r: (u, V0 - s * r, c * r); m.tube([q(232, 26), q(200, 88), q(172, 104), q(112, 108), q(50, 84)], [24, 22, 18, 14, 3], (110, 30, 90, 22) if i % 2 else (110, 245, 85, 22), 5)
+    m.save(m.P(30, V0, 0), m.P(470, 150, 0))
+
 if __name__ == '__main__':
-    for f in (lapa, sierra, arpon, gancho, molotov, bengala, deagle, caza, shuriken, smg, fusil, franco, granada, taser, trabuco, minigun, canon, rocket, katana, bate, llamas, ballesta, mina, cuchillo, navaja, bowie, stiletto, kukri, karambit, mariposa):
+    for f in (lapa, sierra, arpon, gancho, molotov, bengala, deagle, caza, shuriken, smg, fusil, franco, granada, taser, trabuco, minigun, canon, rocket, katana, bate, llamas, ballesta, mina, cuchillo, navaja, bowie, stiletto, kukri, karambit, mariposa, portales, cegadora, rayos, baston):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

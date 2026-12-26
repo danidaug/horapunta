@@ -1,5 +1,5 @@
 // Movimiento con colisiones y trazado de rayos. Lo usan el jugador, los bots y la validación del servidor.
-import { BOXES } from './map.js'; import { MOVE, DYNAMITE, aimDir } from './config.js';
+import { BOXES } from './map.js'; import { MOVE, DYNAMITE, aimDir } from './config.js'; import { hop, slip } from './portals.js';
 const { hw, h, step } = MOVE;
 
 // Las cajas de cada mapa, repartidas en cuadros de 4 m con medio metro de margen: para chocar solo hay que mirar las del cuadro de uno, en el mismo orden.
@@ -12,9 +12,9 @@ export function blocked(x, y, z, r = hw, height = h) {
   for (const b of r <= .5 ? near(x, z) : BOXES) if (x + r > b[0] && x - r < b[3] && z + r > b[2] && z - r < b[5] && y + height > b[1] && y < b[4]) return b;
   return null;
 }
-// Mueve un cuerpo {p, v, ground, h} sorteando escalones; h: su altura, si no está de pie. Devuelve la velocidad de impacto al aterrizar.
+// Mueve un cuerpo {p, v, ground, h} sorteando escalones; h: su altura, si no está de pie. Con gates (shared/portals.js), al chocar con una boca abierta sale por la otra y lo dice en tp. Devuelve la velocidad de impacto al aterrizar.
 export function moveBody(b, dt, g = MOVE.gravity) {
-  let landed = 0; const H = b.h || h, n = Math.max(1, Math.ceil(dt / .0167)), t = dt / n;
+  let landed = 0; const H = b.h || h, n = Math.max(1, Math.ceil(dt / .0167)), t = dt / n; if (b.gateT > 0) b.gateT -= dt;
   for (let i = 0; i < n; i++) {
     b.v[1] -= g * t;
     for (const a of [0, 2]) {
@@ -22,15 +22,18 @@ export function moveBody(b, dt, g = MOVE.gravity) {
       if (!hit) { b.p[a] = p[a]; continue; }
       const top = hit[4] - b.p[1]; // si es un escalón bajo, sube
       if (top > 0 && top <= step && b.v[1] < 3.2 && !blocked(p[0], hit[4] + .001, p[2], hw, H)) { b.p[a] = p[a]; b.p[1] = hit[4] + .001; if (b.v[1] < 0) b.v[1] = 0; b.ground = true; continue; }
-      b.p[a] = d > 0 ? hit[a] - hw - .0005 : hit[a + 3] + hw + .0005; if (blocked(...b.p, hw, H)) b.p[a] = p[a] - d; b.v[a] = 0;
+      b.p[a] = d > 0 ? hit[a] - hw - .0005 : hit[a + 3] + hw + .0005; if (blocked(...b.p, hw, H)) b.p[a] = p[a] - d; if (b.gates && b.gates.length && hop(b, a, Math.sign(d), H, b.v)) continue; b.v[a] = 0;
     }
     const y = b.p[1] + b.v[1] * t, hit = blocked(b.p[0], y, b.p[2], hw, H);
     if (!hit) { b.p[1] = y; b.ground = false; }
+    else if (b.gates && b.gates.length && door(b, hit, H)) continue;
     else if (b.v[1] <= 0) { if (!b.ground) landed = Math.max(landed, -b.v[1]); let top = hit[4]; for (const q of BOXES) if (q[4] > top && q[4] <= b.p[1] + .01 && b.p[0] + hw > q[0] && b.p[0] - hw < q[3] && b.p[2] + hw > q[2] && b.p[2] - hw < q[5]) top = q[4]; b.p[1] = top + .0005; b.v[1] = 0; b.ground = true; }
     else { b.v[1] = 0; b.ground = false; }
   }
   return landed;
 }
+// En el suelo o en el techo: el cuerpo se arrima a la superficie y, si ahí hay una boca, la cruza.
+function door(b, hit, H) { const y = b.p[1], down = b.v[1] <= 0; b.p[1] = down ? hit[4] + .0005 : hit[1] - H - .0005; if (Math.abs(b.p[1] - y) < .6 && hop(b, 1, down ? -1 : 1, H, b.v)) return true; b.p[1] = y; return false; }
 // Aceleración a partir de la intención de movimiento (fx, fz en el mundo, módulo 0..1).
 export function steer(b, wx, wz, speed, dt, accel = MOVE.accel) {
   if (b.ground) { const s = Math.hypot(b.v[0], b.v[2]), k = s > 0 ? Math.max(0, s - Math.max(s, 1.5) * MOVE.friction * dt) / s : 0; b.v[0] *= k; b.v[2] *= k; }
@@ -60,7 +63,7 @@ export const STEP = 1 / 60;
 export function throwBody(p, yaw, pitch, v = [0, 0, 0], eye = MOVE.eye) { const d = aimDir(yaw, pitch), e = [p[0], p[1] + eye - .1, p[2]], q = e.map((x, i) => x + d[i] * .45); return { p: clear(e, q) && !blocked(q[0], q[1] - .1, q[2], .1, .2) ? q : e, v: d.map((x, i) => x * DYNAMITE.speed + v[i] * .6 + (i === 1 ? DYNAMITE.up : 0)), n: 0 }; }
 export function stepToss(b, g = MOVE.gravity) { // b: {p, v, n}. Rebota y rueda hasta pararse.
   const r = .07; if (b.rest) { b.n++; return b; } b.n++; b.v[1] -= g * STEP;
-  for (const a of [0, 1, 2]) { const q = [b.p[0], b.p[1], b.p[2]]; q[a] += b.v[a] * STEP; if (!blocked(q[0], q[1] - r, q[2], r, r * 2)) { b.p[a] = q[a]; continue; } const hard = Math.abs(b.v[a]); if (hard > 1.5) b.hit = Math.max(b.hit || 0, hard); b.v[a] *= -.42; if (a === 1) { b.v[0] *= .78; b.v[2] *= .78; if (hard < 1.2) { b.v[1] = 0; if (Math.hypot(b.v[0], b.v[2]) < .25) b.rest = true; } } }
+  for (const a of [0, 1, 2]) { const q = [b.p[0], b.p[1], b.p[2]]; q[a] += b.v[a] * STEP; if (!blocked(q[0], q[1] - r, q[2], r, r * 2)) { b.p[a] = q[a]; continue; } if (b.gates && b.gates.length && slip(b, a, Math.sign(b.v[a]), r)) return b; const hard = Math.abs(b.v[a]); if (hard > 1.5) b.hit = Math.max(b.hit || 0, hard); b.v[a] *= -.42; if (a === 1) { b.v[0] *= .78; b.v[2] *= .78; if (hard < 1.2) { b.v[1] = 0; if (Math.hypot(b.v[0], b.v[2]) < .25) b.rest = true; } } }
   return b;
 }
 // Fuerza (0..1) con la que una explosión en c alcanza a alguien de pies en p y ojos a la altura eye, o 0 si hay una pared en medio.

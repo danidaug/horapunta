@@ -122,6 +122,7 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 - Cada pared sirve una vez hasta que pisas el suelo o usas otra. Entre dos paredes enfrentadas se pueden encadenar hasta tres saltos.
 - La tecla es C y no Ctrl porque Ctrl + W cierra la pestaña del navegador.
 - Los bots corren y saltan, pero no se deslizan ni usan las paredes, el doble salto o el gancho.
+- Los bots cruzan los portales que se encuentran, pero no usan la pistola de portales.
 - Los valores están en `MOVE`, `SLIDE`, `WALL` y `HOOK`, en `shared/config.js`; la lógica, en `shared/move.js`.
 
 ## Reglas
@@ -167,6 +168,10 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Cóctel molotov | Deja un charco de fuego de seis segundos y medio que corta el paso. A ti te quema la mitad |
 | Shurikens | Ocho estrellas silenciosas. Con ellos en la mano tienes doble salto |
 | Gancho | No hace daño: tira de ti hasta donde lo claves, a 34 metros como mucho. No se gasta |
+| Pistola de portales | Clic, portal azul; clic derecho, rojo. Con los dos puestos se abren: se ve lo que hay al otro lado y los cruzan personas, balas, proyectiles, dinamita y cadáveres, en paredes, suelo y techo. No se gasta |
+| Granada cegadora | Rebota y estalla: a quien la tenga delante se le queda la pantalla en blanco y con un pitido unos cuatro segundos. También a ti |
+| Pistola de rayos | Rayo rojo continuo mientras mantengas pulsado, a 30 metros como mucho. Cada chispazo quita poco, pero da 16 por segundo |
+| Bastón mágico | Convierte en gallina durante seis segundos a quien le des: es más pequeña y aletea, pero no puede disparar |
 
 - E cambia tu arma por la que tienes al lado. La 4 o la rueda la sacan.
 - X la lanza y hace daño. Cuando se vacía, basta con hacer clic.
@@ -193,7 +198,7 @@ Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de 
 En la «Carrera de armas»:
 
 - Salen 15 armas en cada partida (`RACE`), contando el cuchillo, que es siempre la última. Se sortean, y las que se quedan fuera entran seguro en la siguiente.
-- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
+- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, pistola de rayos, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
 - Matar a cuchillo o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior. Para ganar, en la última, solo vale el cuchillo.
 - Morir por tu propia culpa también te hace volver al arma anterior: con tu fuego, tu explosión, un barril que has reventado, o si te caes, te quemas en la lava o te pilla el metro sin que nadie te empuje. No avanza nadie.
 - Que te maten de otra forma no quita nada.

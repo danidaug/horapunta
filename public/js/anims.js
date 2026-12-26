@@ -138,13 +138,28 @@ export const ANIMS = {
     fire: { gun: [[0, 0, 0, 0], [.05, 0, .01, .07, .1, 0, -.1], [.18, 0, 0, .02, 0, 0, -.03], [.3, 0, 0, 0]] },
     cycle: { gun: [[.4, 0, 0, 0], [.7, .002, 0, -.01, -.02], [.78, 0, .01, .05, .06], [1, 0, 0, 0]], parts: { warhead: [[.6, 0, 0, -.5], [.78, 0, 0, 0]] }, hide: { warhead: [[0, .62]] }, hand: [[.3, ''], [.42, 'gun', -.1, -.02, -.12], [.5, 'gun', -.1, -.07, -.17], [.58, 'gun', -.1, -.12, -.12], [.66, 'gun', -.1, -.07, -.07], [.76, 'gun', -.1, -.02, -.12], [1, '']] },
   },
+  portales: { // las garras se abren de golpe al soltar la bola y se cierran despacio
+    fire: { gun: [[0, 0, 0, 0], [.05, 0, .012, .03, .1], [.16, 0, .004, .01, .03, 0, -.04], [.4, 0, 0, 0]], parts: { garra0: [[0, 0, 0, 0], [.05, 0, 0, 0, .75], [.2, 0, 0, 0, .6], [.44, 0, 0, 0]], garra1: [[0, 0, 0, 0], [.05, 0, 0, 0, 0, .75], [.2, 0, 0, 0, 0, .6], [.44, 0, 0, 0]], garra2: [[0, 0, 0, 0], [.05, 0, 0, 0, -.75], [.2, 0, 0, 0, -.6], [.44, 0, 0, 0]], garra3: [[0, 0, 0, 0], [.05, 0, 0, 0, 0, -.75], [.2, 0, 0, 0, 0, -.6], [.44, 0, 0, 0]] } },
+  },
+  cegadora: { // la anilla salta al lanzarla; la siguiente se saca del cinturón
+    cycle: { gun: [[0, -.06, .1, -.26, -1, .2], [.2, -.12, -.35, -.2, -1.6, .3], [.44, .06, -.42, .08, .3], [.72, 0, .012, .01, .12], [1, 0, 0, 0]], parts: { anilla: [[0, 0, .05, .1], [.12, -.16, .16, -.05, 3, 2], [.26, -.3, -.12, -.1, 7, 4], [.27, 0, 0, 0], [1, 0, 0, 0]] }, hide: { body: [[0, .42]], anilla: [[.26, .42]] } },
+    load: { gun: [[0, 0, 0, 0], [.2, .06, -.45, .05, -.2], [.42, .06, -.42, .08, .3], [.56, -.01, 0, .02, .16, .2, .16], [.84, -.01, 0, .02, .16, .2, .16], [1, 0, 0, 0]], hide: { body: [[.2, .4]], anilla: [[.2, .4]] }, hand: [[0, ''], [.2, 'gun', -.2, -.1, .1], [.56, 'gun', -.1, .06, .05], [.66, 'anilla', 0, .01, .02], [.72, 'anilla', -.02, .02, .03], [.78, 'anilla', 0, .01, .02], [.88, 'gun', -.14, .06, .05], [1, '']] },
+  },
+  rayos: { // tiembla y la bobina vibra mientras sale el rayo; al recargar se le da cuerda por detrás hasta que vuelve a zumbar
+    fire: { gun: [[0, .003, .002, .005, .006, .002, .01], [.03, -.003, -.002, .003, -.005, -.002, -.012], [.06, 0, 0, 0]], parts: { glow: [[0, .002, .001, 0, 0, 0, .04], [.03, -.002, -.001, 0, 0, 0, -.04], [.06, 0, 0, 0]] }, flip: true },
+    load: { gun: [[0, 0, 0, 0], [.14, -.08, .08, .02, .35, .45, -.35], [.3, -.08, .07, .02, .3, .45, -.3], [.4, -.08, .085, .02, .36, .45, -.36], [.5, -.08, .07, .02, .3, .45, -.3], [.6, -.08, .085, .02, .36, .45, -.36], [.7, -.08, .07, .02, .3, .45, -.3], [.82, -.02, .05, .03, .22, .1, .1], [.9, 0, .01, 0, -.05], [1, 0, 0, 0]], hand: [[0, ''], [.16, 'gun', -.02, .05, .16], [.26, 'gun', -.02, .1, .12], [.36, 'gun', -.02, .03, .1], [.46, 'gun', -.02, .1, .12], [.56, 'gun', -.02, .03, .1], [.66, 'gun', -.02, .1, .12], [.76, 'gun', -.04, .04, .1], [1, '']] },
+  },
+  baston: { // un golpe de muñeca hacia delante; la esfera sale volando y crece otra en la punta
+    cycle: { gun: [[0, -.02, .05, -.16, -.55, .12], [.08, -.03, .03, -.18, -.72, .16], [.24, .02, -.02, .03, .22, -.1], [.45, 0, .02, .05, .34, 0, .12], [.72, 0, .01, .01, .08, 0, -.08], [1, 0, 0, 0]], hide: { glow: [[0, .55]] } },
+    load: { gun: [[0, 0, 0, 0], [.2, -.05, .06, .04, .5, .1, .3], [.35, -.04, .08, .04, .6, .1, -.25], [.5, -.05, .06, .04, .5, .1, .3], [.65, -.04, .1, .04, .65, .1, -.2], [.85, -.01, .02, .0, .1], [1, 0, 0, 0]], hide: { glow: [[0, .6]] } },
+  },
 };
 
 function at(l, t, n) { // valor de una pista en t, con n números por fotograma
   const o = Array(n).fill(0); if (!l?.length) return o; let i = l.findIndex(f => f[0] > t); if (i < 0) i = l.length; const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i)], k = a === b ? 0 : ease(Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])))); for (let j = 0; j < n; j++) o[j] = (a[j + 1] || 0) * (1 - k) + (b[j + 1] || 0) * k; return o;
 }
 const over = l => l?.length ? l.at(-1)[0] : 0, add = (a, b, s = 1) => a.forEach((v, i) => { a[i] = v + b[i] * s; });
-const SPENT = { rocket: ['warhead'], arpon: ['warhead'], ballesta: ['warhead'], sierra: ['disc'], bengala: ['glow'], mina: ['body', 'glow'], lapa: ['body', 'glow'], molotov: ['body', 'glow'], shuriken: ['body'] }; // lo que falta cuando no queda munición
+const SPENT = { rocket: ['warhead'], arpon: ['warhead'], ballesta: ['warhead'], sierra: ['disc'], bengala: ['glow'], mina: ['body', 'glow'], lapa: ['body', 'glow'], molotov: ['body', 'glow'], shuriken: ['body'], cegadora: ['body', 'anilla'], baston: ['glow'] }; // lo que falta cuando no queda munición
 /** Estado del arma: shot, segundos desde el último tiro; load, de 0 a 1 o -1; cd, su cadencia; loaded, si le queda munición; odd, tiro impar. */
 export function act(id, { shot, load, cd, loaded, odd }) {
   const A = ANIMS[id]; if (!A) return null; const on = load >= 0 ? [[A.load, load]] : [[A.fire, shot], [loaded && A.cycle, shot / cd]], first = A.load?.hide, S = { gun: [0, 0, 0, 0, 0, 0], parts: {}, gone: new Set(), nock: loaded && (load >= 0 || shot > cd) ? 1 : 0, hand: null, right: null, loaded };

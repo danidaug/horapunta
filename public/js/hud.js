@@ -1,7 +1,7 @@
 // Todo lo que se dibuja con HTML encima de la escena.
 import { api } from './api.js'; import { WEAPONS } from '/shared/config.js'; import { CHARACTERS } from '/shared/characters.js';
 const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-const HOW = { 0: 'a cuchilladas', kick: 'de una patada', boom: 'por los aires', train: 'a la vía', fall: 'al vacío', lava: 'a la lava', gun: 'a golpe de arma', roc: 'cohete', min: 'mina', gra: 'granada', lap: 'bomba lapa' }, SELF = { roc: 'ha volado con su propio cohete', gra: 'ha volado con su propia granada', lap: 'ha volado con su propia bomba lapa', sierra: 'ha probado su propia sierra', molotov: 'ha ardido en su propio fuego', bengala: 'ha ardido con su propia bengala' }, how = (w, e) => HOW[e] || HOW[w] || WEAPONS[w]?.name.toLowerCase() || '';
+const HOW = { 0: 'a cuchilladas', kick: 'de una patada', boom: 'por los aires', train: 'a la vía', fall: 'al vacío', lava: 'a la lava', gun: 'a golpe de arma', roc: 'cohete', min: 'mina', gra: 'granada', lap: 'bomba lapa' }, SELF = { roc: 'ha volado con su propio cohete', gra: 'ha volado con su propia granada', lap: 'ha volado con su propia bomba lapa', sierra: 'ha probado su propia sierra', molotov: 'ha ardido en su propio fuego', bengala: 'ha ardido con su propia bengala', baston: 'se ha hechizado solo' }, how = (w, e) => HOW[e] || HOW[w] || WEAPONS[w]?.name.toLowerCase() || '';
 export const rank = l => [...l].sort((a, b) => (b.r ?? 0) - (a.r ?? 0) || b.k - a.k || a.d - b.d || a.id - b.id);
 export const HUD = {
   last: {},

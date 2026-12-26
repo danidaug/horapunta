@@ -68,5 +68,5 @@ export function drive(b, i, dt, g = MOVE.gravity) {
   } else { // en el aire se puede girar, pero no ganar velocidad a base de girar
     const h = flat(v), sp = s.low && b.ground ? Math.min(i.speed, MOVE.crouch * k) : i.speed; steer(b, i.x, i.z, sp, s.soft ? dt * .3 : dt, MOVE.dash); if (!b.ground) cap(v, Math.max(h, sp));
   }
-  out.land = moveBody(b, dt, g); return out;
+  out.land = moveBody(b, dt, g); if (b.tp) { s.wall = s.touch = null; s.rode = s.kicked = ''; s.hop = true; s.slide = 0; } return out; // tp: ha cruzado un portal
 }
