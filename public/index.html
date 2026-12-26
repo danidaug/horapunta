@@ -38,7 +38,7 @@
     <h1><img src="/assets/ui/logo.png" alt="GIBBED"></h1>
     <form id="join">
       <div id="list">
-        <button id="go" type="submit" data-help="Todos contra todos. El mapa, el modo, la duración y los bots se votan antes de cada ronda.">Entrar a jugar</button>
+        <button id="go" type="submit" data-help="Todos contra todos. Crea tu sala o entra en otra.">Jugar</button>
         <button type="button" class="toshop" data-help="Abre cajas con los puntos que ganas jugando y elige tu skin y tu baile."><span>Colección</span><span class="points"></span></button>
         <button type="button" data-tab="keys" data-help="Teclas para moverte, disparar y bailar.">Controles</button>
         <button type="button" data-tab="top" data-help="Quién ha ganado más rondas en este servidor.">Clasificación</button>
@@ -57,7 +57,7 @@
       </section>
     </form>
     <div id="sub" class="win" hidden><h2 class="tag" id="subtitle"></h2>
-      <div class="tab" id="tab-keys"><dl><dt>W A S D</dt><dd>Moverse</dd><dt>Mayús / W W</dt><dd>Correr</dd><dt>Espacio</dt><dd>Saltar. En el aire, junto a una pared, impulsarse en ella. Corriendo a su lado, ir por ella</dd><dt>C</dt><dd>Agacharse. Corriendo, deslizarse</dd><dt>Clic izq.</dt><dd>Disparar o golpear</dd><dt>Clic der.</dt><dd>Apuntar, dar una cuchillada fuerte, embestir con la catana, girar la ametralladora o detonar las bombas lapa</dd><dt>R</dt><dd>Recargar</dd><dt>F</dt><dd>Patada: empuja y devuelve dinamita</dd><dt>G</dt><dd>Lanzar dinamita</dd><dt>E / X</dt><dd>Coger el arma del suelo / lanzarla</dd><dt>B</dt><dd>Bailar. Con la rueda, otro baile</dd><dt>V</dt><dd>Lucir el cuchillo</dd><dt>1 2 3 4 / Rueda</dt><dd>Cambiar de arma</dd><dt>Tab</dt><dd>Marcador</dd></dl></div>
+      <div class="tab" id="tab-keys"><dl><dt>W A S D</dt><dd>Moverse</dd><dt>Mayús / W W</dt><dd>Correr</dd><dt>Espacio</dt><dd>Saltar. En el aire, junto a una pared, impulsarse en ella. Corriendo a su lado, ir por ella</dd><dt>C</dt><dd>Agacharse. Corriendo, deslizarse</dd><dt>Clic izq.</dt><dd>Disparar o golpear</dd><dt>Clic der.</dt><dd>Apuntar, dar una cuchillada fuerte, embestir con la catana, girar la ametralladora o detonar las bombas lapa</dd><dt>R</dt><dd>Recargar</dd><dt>F</dt><dd>Patada: empuja y devuelve dinamita</dd><dt>G</dt><dd>Lanzar dinamita</dd><dt>E / X</dt><dd>Coger el arma del suelo / lanzarla</dd><dt>B</dt><dd>Bailar. Con la rueda, otro baile</dd><dt>Z</dt><dd>Lucir el cuchillo</dd><dt>V</dt><dd>Mantener para hablar: te oye quien esté cerca</dd><dt>T</dt><dd>Escribir en el chat</dd><dt>1 2 3 4 / Rueda</dt><dd>Cambiar de arma</dd><dt>Tab</dt><dd>Marcador</dd></dl></div>
       <div class="tab" id="tab-top" hidden><table><thead><tr><th>#</th><th>Nombre</th><th>Rondas</th><th>Bajas</th><th>Mejor</th></tr></thead><tbody></tbody></table><p class="empty">Aún no ha terminado ninguna ronda. Sé la primera persona de la lista.</p></div>
       <div class="tab" id="tab-opts" hidden></div>
       <div class="tab" id="tab-credits" hidden><p>PSX Revolver, de Timnuts, y PSX Double Barrel Shotgun, de Charckes (Sketchfab).</p><p>Letras: <a href="https://gleeson.itch.io/mgs1-fonts" target="_blank" rel="noopener">MGS1 Fonts</a>, de Andrew Gleeson, con licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Adaptadas: se les han añadido las letras del español. En los carteles, VT323 y Silkscreen.</p><p>Sonidos y megafonía creados con ElevenLabs. Motor three.js.</p></div>
@@ -65,6 +65,32 @@
     </div>
   </div>
 </main>
+
+<section id="rooms" class="deck wide" hidden aria-labelledby="roomstitle">
+  <header><h2 id="roomstitle">Jugar</h2><button type="button" id="roomsback" data-help="Vuelve atrás.">Volver</button></header>
+  <div id="rooms-pick" class="view">
+    <button type="button" id="topick" class="big" data-help="Ponle nombre y, si quieres que sea privada, contraseña."><b>Crear sala</b><small>Tu partida, con tu gente. Pública o con contraseña.</small></button>
+    <button type="button" id="tolist" class="big" data-help="Mira las salas abiertas y cuánta gente hay en cada una."><b>Unirse a una sala</b><small>Elige entre las que hay abiertas ahora.</small></button>
+  </div>
+  <form id="rooms-new" class="view win" hidden>
+    <label for="newname">Nombre de la sala</label><input id="newname" maxlength="24" autocomplete="off" spellcheck="false" data-help="Es lo que verán los demás en la lista.">
+    <label for="newpass">Contraseña (opcional)</label><input id="newpass" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Sin contraseña, entra cualquiera" data-help="Con ella, la sala es privada. La vas a compartir: inventa una.">
+    <div class="row"><button data-help="Crea la sala y te da un mensaje para invitar.">Crear sala</button></div>
+  </form>
+  <div id="rooms-share" class="view win" hidden>
+    <p>Pasa este mensaje a quien quieras invitar:</p><p id="sharetext"></p>
+    <div class="row"><button type="button" id="sharego" data-help="Entra en tu sala.">Listo</button><button type="button" id="sharecopy" data-help="Copia el mensaje para pegarlo donde quieras.">Copiar mensaje</button><button type="button" id="sharesend" data-help="Envíalo con otra aplicación.">Compartir</button></div>
+    <p class="empty">Durante la partida puedes volver a copiarlo desde la votación o la pausa.</p>
+  </div>
+  <div id="rooms-list" class="view" hidden><ul id="roomlist"></ul><p id="roomsnone" class="empty" hidden>No hay ninguna sala abierta. Crea la primera.</p><div class="row"><button type="button" id="tonew" data-help="Ponle nombre y, si quieres, contraseña.">Crear sala</button></div></div>
+  <form id="rooms-key" class="view win" hidden>
+    <p id="keyroom"></p><p id="keyinfo" class="empty"></p>
+    <label for="keyname">Tu nombre</label><input id="keyname" maxlength="14" autocomplete="off" spellcheck="false" placeholder="El de tu personaje" data-help="Escribe tu nombre. Si lo dejas vacío, usarás el de tu personaje.">
+    <div id="keylock"><label for="keypass">Contraseña</label><input id="keypass" maxlength="20" autocomplete="off" spellcheck="false" data-help="Te la tiene que dar quien creó la sala."></div>
+    <div class="row"><button id="keygo" data-help="Entra en la sala.">Entrar</button></div>
+  </form>
+  <p id="roomsnote" role="status"></p>
+</section>
 
 <section id="vote" class="deck wide" hidden aria-labelledby="votetitle">
   <header><h2 id="votetitle">¿A qué jugamos?</h2><div id="votebar"><i></i></div><span id="votetime"></span></header>
@@ -74,7 +100,7 @@
   <fieldset data-c="time" class="line"><legend>Duración</legend><div class="times"></div></fieldset>
   <fieldset data-c="bots" class="line"><legend>Bots</legend><div class="count"></div></fieldset>
   <fieldset data-c="level" class="line"><legend>Dificultad</legend><div class="levels"></div></fieldset>
-  <div class="row"><button type="button" id="ready" data-help="Si todo el mundo está listo, la partida empieza ya."></button><button type="button" class="toshop" data-help="Abre cajas o cámbiate de skin mientras se vota."><span>Colección</span><span class="points"></span></button><button type="button" id="voteleave" data-help="Deja la partida.">Salir</button></div>
+  <div class="row"><button type="button" id="ready" data-help="Si todo el mundo está listo, la partida empieza ya."></button><button type="button" class="toshop" data-help="Abre cajas o cámbiate de skin mientras se vota."><span>Colección</span><span class="points"></span></button><button type="button" id="voteinvite" data-help="Copia el mensaje para invitar a tu sala.">Invitar</button><button type="button" id="voteleave" data-help="Deja la partida.">Salir</button></div>
 </section>
 
 <section id="shop" class="deck wide" hidden aria-labelledby="shoptitle">
@@ -87,7 +113,8 @@
   <details><summary data-help="Tu colección va con un código.">Llevar tu colección a otro navegador</summary><p>Tu colección va con este código. Quien lo tenga puede usarla, así que no lo enseñes.</p><p id="code"></p><form id="usecode"><label for="newcode">Usar otro código</label><input id="newcode" autocomplete="off" spellcheck="false" maxlength="24"><button>Usar</button></form><p id="codenote" role="status"></p></details>
 </section>
 
-<section id="pause" class="win sheet" hidden><h2 class="tag">Pausa</h2><p>La ronda sigue sin ti: te pueden disparar.</p><div id="pauseopts"></div><div class="row"><button type="button" id="resume">Volver al juego</button><button type="button" id="leave">Salir al menú</button></div></section>
+<div id="chat"><ul id="talking" aria-label="Hablando"></ul><div id="mic" hidden>Hablando <span><i></i></span></div><ol id="chatlog" role="log"></ol><div id="say" hidden><input id="sayin" autocomplete="off" spellcheck="false" aria-label="Mensaje para la sala" placeholder="Intro para enviar"></div></div>
+<section id="pause" class="win sheet" hidden><h2 class="tag">Pausa</h2><p>La ronda sigue sin ti: te pueden disparar.</p><p id="pausenote" role="status"></p><p id="pauseroom"><b></b> <button type="button" id="pauseinvite">Copiar invitación</button></p><div id="pauseopts"></div><div id="pausepeople" hidden><p>Voz y chat de los demás</p><ul></ul></div><div class="row"><button type="button" id="resume">Volver al juego</button><button type="button" id="leave">Salir al menú</button></div></section>
 
 <div id="camera" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="camname"></span></div>
 <footer id="hints"><span id="help"></span><span class="pads"><span><b class="x">✕</b> Intro: aceptar</span><span class="esc"><b class="o">○</b> Esc: volver</span></span></footer>

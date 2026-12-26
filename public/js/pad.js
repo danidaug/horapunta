@@ -1,6 +1,6 @@
 // Los menús se manejan como los de una consola: un solo cursor, con flechas, Intro y Escape. El ratón mueve ese mismo cursor.
 import { $ } from './hud.js';
-const PANELS = ['#shop', '#pause', '#vote', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const PANELS = ['#shop', '#rooms', '#pause', '#vote', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const panel = () => PANELS.map($).find(p => !p.hidden), writing = e => e?.tagName === 'INPUT' && e.type !== 'range';
 const items = p => [...p.querySelectorAll(ITEMS)].filter(e => !e.disabled && !e.matches('fieldset:disabled *') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
 function near(from, list, [dx, dy]) { // el más cercano en esa dirección; cuenta más lo que está en la misma fila o columna
@@ -15,7 +15,7 @@ function near(from, list, [dx, dy]) { // el más cercano en esa dirección; cuen
 export function pad({ blip, back }) { // blip(sonido): move, ok o back; back(): vuelve atrás y dice si había adónde
   let last = null;
   addEventListener('keydown', e => {
-    const p = panel(); if (!p) return; const at = document.activeElement;
+    const p = panel(); if (!p) return; const at = document.activeElement; if (at?.id === 'sayin') return; // escribiendo en el chat
     if (e.key === 'Escape') { if (writing(at) && !p.matches('#pause')) at.blur(); if (back()) { blip('back'); e.preventDefault(); e.stopImmediatePropagation(); } return; }
     const d = DIR[e.key]; if (!d || e.ctrlKey || e.metaKey || e.altKey) return; if (d[0] && at?.tagName === 'INPUT') return; // de lado, el cursor del texto o el valor del ajuste
     e.preventDefault(); const l = items(p); if (!l.length) return; let to = p.contains(at) && l.includes(at) ? near(at, l, d) : l[0];
@@ -23,5 +23,5 @@ export function pad({ blip, back }) { // blip(sonido): move, ok o back; back(): 
   }, true);
   addEventListener('pointerover', e => { const b = e.target.closest?.('button, summary, input[type=range]'), p = panel(); if (b && p?.contains(b) && !b.disabled && !writing(document.activeElement)) b.focus({ preventScroll: true }); });
   addEventListener('focusin', e => { const t = e.target; $('#help').textContent = t.dataset?.help || ''; const id = t.dataset?.id || t; if (id !== last && t.matches?.(ITEMS)) { if (last) blip('move'); last = id; } });
-  addEventListener('click', e => { const b = e.target.closest?.('button, summary'); if (b && panel()?.contains(b)) blip(['back', 'shopclose', 'voteleave', 'leave'].includes(b.id) ? 'back' : 'ok'); }, true);
+  addEventListener('click', e => { const b = e.target.closest?.('button, summary'); if (b && panel()?.contains(b)) blip(['back', 'shopclose', 'roomsback', 'voteleave', 'leave'].includes(b.id) ? 'back' : 'ok'); }, true);
 }

@@ -1,4 +1,6 @@
 // Reglas del juego, compartidas por el servidor y el navegador.
+export const CHAT = { len: 120, max: 5, per: 1.5 }; // chat: letras por mensaje; mensajes seguidos y segundos en recuperar uno
+export const VOICE = { near: 3, far: 28, size: 600, max: 60 }; // voz: hasta near metros se oye entera y a los far ya no llega; size: bytes por trozo; max: trozos por segundo
 export const TICK = 30;            // simulaciones por segundo
 export const SNAP_EVERY = 1.5;     // un snapshot cada 1,5 ticks (20 por segundo)
 export const ROUND_TIME = 300;     // 5 minutos por ronda
@@ -64,7 +66,7 @@ export const WEAPONS = [
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 20;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 21;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };

@@ -48,15 +48,37 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
 | `ROUND` | Fija los segundos por ronda, menos en la carrera, que no tiene límite | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
+| `ROOMS` | Salas a la vez | 30; 10 con `PUBLIC` |
 | `PUBLIC` | Con `1`, el juego está en internet detrás de un proxy | 0 |
 | `SEAL_KEY` | Clave secreta con la que se firma la copia de la colección que guarda cada navegador. Si cambia, las copias dejan de valer | sin copias |
 | `PER_IP` | Conexiones a la vez desde la misma casa, si no es la red local | 8 |
 | `BOARD_FILE` | Archivo de la clasificación histórica | `data/leaderboard.json` |
 | `PROFILE_FILE` | Archivo de los puntos y colecciones | `profiles.json`, junto a la clasificación |
 
+## Salas
+
+Al pulsar «Jugar» se elige entre crear una sala o unirse a otra. Cada sala es una partida aparte, con su votación, su mapa y sus bots.
+
+- **Crear**: nombre y, si se quiere privada, contraseña. Sale un mensaje con el enlace para invitar (y la contraseña, si la hay); con «Listo» se entra. El mensaje se puede volver a copiar en la votación y en la pausa.
+- **Unirse**: la lista enseña todas las salas, qué se está jugando y cuánta gente hay. Las privadas piden la contraseña. Quien abre un enlace (`?sala=CÓDIGO`) va directamente a su sala.
+- Caben 16 personas por sala. Al vaciarse, la sala dura 90 segundos; si nadie llega a entrar, 15 minutos. Todo vive en la memoria del servidor: si se reinicia o se duerme, las salas se pierden.
+- La contraseña no sale en la lista ni en el enlace, y los intentos están limitados. Cada persona puede tener tres salas vacías como mucho.
+- Las opciones fijadas con variables (`MAP`, `BOTS`…) valen para todas las salas. Los topes están al principio de `server/rooms.js`.
+
+## Chat escrito y de voz
+
+- **T** abre el chat: lo lee toda la sala. Intro envía y Esc cierra. Se puede usar jugando, en la votación y en los resultados.
+- **V**, mantenida, habla. Se oye entera hasta 3 metros, se va apagando con la distancia y a los 28 ya no llega; tras una pared suena apagada. En la votación y en los resultados se oye toda la sala.
+- La voz pasa por el servidor, que solo la manda a quien está cerca: nadie puede escuchar de lejos ni ver la dirección de los demás. No se graba nada. Son unos 3 KB por segundo por cada persona que escucha.
+- El navegador pide permiso la primera vez. El micrófono se abre al pulsar V y se suelta al salir de la sala o tras un minuto sin hablar.
+- En la pausa se puede silenciar a cualquiera (voz y chat) y cambiar el volumen de las voces.
+- El chat tapa insultos racistas y homófobos (`mild`, en `server/names.js`) y frena a quien escribe demasiado seguido. La voz no se filtra.
+- **Hace falta https**: los navegadores solo dan el micrófono en páginas seguras o en `localhost`. En la dirección de la red local (`http://192…`) funciona el chat escrito, pero no la voz.
+- Los topes y distancias están en `CHAT` y `VOICE`, en `shared/config.js`.
+
 ## Votación
 
-Sale al entrar en una partida vacía y después de cada ronda. Hay 25 segundos para elegir mapa, modo, duración (3, 5 o 10 minutos) y bots, y se ve qué ha votado cada persona.
+Sale al entrar en una sala vacía y después de cada ronda. Hay 25 segundos para elegir mapa, modo, duración (3, 5 o 10 minutos) y bots, y se ve qué ha votado cada persona.
 
 - Gana lo más votado en cada apartado. Los empates se deciden a suertes; lo que nadie vota se va turnando.
 - Los bots son la excepción: al principio no hay, y si nadie los vota siguen como en la ronda anterior.

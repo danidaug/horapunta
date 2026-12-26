@@ -1,6 +1,6 @@
 // Límites por persona, para que nadie acapare la sala ni llene el disco. En la red local no hay ninguno.
 import net from 'node:net';
-export const LIMITS = { conns: 8, join: { max: 30, per: 2 }, api: { max: 40, per: 1 }, fresh: { max: 12, per: 300 } }; // max: de golpe; per: segundos para recuperar uno
+export const LIMITS = { conns: 8, join: { max: 30, per: 2 }, api: { max: 40, per: 1 }, fresh: { max: 12, per: 300 }, room: { max: 6, per: 20 }, pass: { max: 10, per: 5 } }; // max: de golpe; per: segundos para recuperar uno
 const LOCAL = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i;
 // Una dirección IPv6 cambia dentro de la misma casa: se cuenta la red entera (/64).
 export function person(ip) {

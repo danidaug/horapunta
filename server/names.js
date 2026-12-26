@@ -1,5 +1,5 @@
 // Nombres: se limpian y no se admiten insultos ni apología. Es un filtro sencillo: para lo evidente, sin castigar a quien se apellida Conde o viene de Níger.
-export function clean(s) { return String(s ?? '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
+export function clean(s, n = 14) { return String(s ?? '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim(); }
 // En cualquier sitio de una palabra: solo raíces que no salen en palabras normales.
 const ANY = 'hijoput hijodeput hijaput gilipoll soplapoll comepoll chupapoll cabron maricon mierda follanin pedofil pederast pedophil paedo violador hitler himmler nigger nigga faggot fuck bitch asshole pornhub bukkake caralho hurensohn arschloch vaffanc puttana encule'.split(' ');
 // Solo como palabra entera.
@@ -16,3 +16,6 @@ export function rude(name) {
   const l = parts(s), all = l.join(''); for (const x of reads(all)) if (SET.has(x) || ANY.includes(x)) return true; // «ma ricon»
   return l.length > 2 && all.length / l.length < 1.6 && word(all); // «p u t a»
 }
+// Chat: se puede decir tacos, pero no insultos racistas u homófobos ni apología. Se tapan solo esas palabras.
+const HATE = 'hitler himmler nigger nigga faggot maricon'.split(' '), HATES = new Set('negrata sudaca sudacas marica maricas bollera travelo nazis heil kkk nigg fag fags tranny kys viado frocio'.split(' '));
+export const mild = t => clean(t, 400).split(' ').map(w => { for (const x of [...reads(plain(w)), ...reads(plain(w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')))]) if (HATES.has(x) || HATE.some(b => x.includes(b))) return '***'; return w; }).join(' ');

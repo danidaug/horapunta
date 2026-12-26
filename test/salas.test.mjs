@@ -1,0 +1,40 @@
+// Salas: varias partidas a la vez en el mismo servidor, públicas o con contraseña.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { WebSocket } from 'ws';
+import { Rooms, ROOMS } from '../server/rooms.js'; import { Game } from '../server/game.js'; import { MAP } from '../shared/map.js'; import { blocked } from '../shared/physics.js'; import { BUILD, MAX_PLAYERS } from '../shared/config.js';
+const wait = ms => new Promise(r => setTimeout(r, ms)), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const hall = (o = {}, max = 30) => { const c = { t: 100 }, now = () => c.t, h = new Rooms({ now, max, make: () => new Game({ now, vote: false, bots: 0, ...o }) }); return { h, c, step: s => { for (let e = c.t + s; c.t < e - 1e-9;) { c.t += 1 / 30; h.tick(); } } }; };
+const enter = (h, r, name = 'Ana') => h.run(r, g => { const log = [], p = g.add({ name, char: 0, send: s => log.push(JSON.parse(s)) }); p.log = log; return p; });
+
+test('salas: se crean con nombre, sin insultos ni repetidos, y cada una con su código', () => {
+  const { h } = hall(), a = h.open({ name: '  La <b>peña</b> ' }).room, b = h.open({ name: 'La bpeña/b' }).room; assert.equal(a.name, 'La bpeña/b'); assert.equal(b.name, 'La bpeña/b 2'); assert.match(a.id, /^[A-HJ-NP-Z2-9]{5}$/); assert.notEqual(a.id, b.id); assert.equal(h.find(a.id.toLowerCase()), a); assert.deepEqual(h.open({ name: 'puta sala' }), { no: 'name' }); assert.equal(h.open({}).room.name, 'Sala'); assert.ok(h.open({ name: 'x'.repeat(90) }).room.name.length <= ROOMS.name);
+  for (const x of [null, undefined, 5, {}, [], 'NADA', '__proto__']) { assert.equal(h.find(x), null); assert.deepEqual(h.enter(x), { no: 'gone' }); } for (const name of [5, {}, null, []]) assert.ok(h.open({ name, pass: name }).room);
+});
+test('salas: la privada pide su contraseña y la lista no la enseña', () => {
+  const { h } = hall(), r = h.open({ name: 'Secreta', pass: ' abretesésamo ' }).room; for (const p of [undefined, '', 'abre', null, {}, 'ABRETESÉSAMO']) assert.deepEqual(h.enter(r.id, p), { no: 'pass' }); assert.equal(h.enter(r.id, 'abretesésamo').room, r); const l = JSON.stringify(h.list()); assert.ok(!l.includes('abrete')); assert.deepEqual([h.list()[0].lock, h.list()[0].n, h.list()[0].c, h.list()[0].phase], [1, 'Secreta', 0, 'new']); assert.equal(h.enter(h.open({ name: 'Abierta', pass: '   ' }).room.id).room.key, null, 'solo espacios es sin contraseña');
+});
+test('salas: cada una tiene su gente, su mapa y sus reglas, sin mezclarse', () => {
+  const c = { t: 100 }, now = () => c.t, maps = ['dunas', 'castillo', 'metro']; let i = 0; const h = new Rooms({ now, make: () => new Game({ now, vote: false, bots: 6, map: maps[i++] }) }), l = maps.map(m => h.open({ name: m }).room), who = l.map((r, k) => enter(h, r, 'P' + k));
+  for (let k = 0; k < 30 * 25; k++) { c.t += 1 / 30; h.tick(); } for (const [k, r] of l.entries()) { assert.equal(r.game.map, maps[k]); assert.equal(h.people(r), 1); assert.ok([...r.game.players.values()].filter(p => p.bot).length >= 5); assert.ok(who[k].log.filter(m => m.t === 'roster').at(-1).l.every(x => !/^P\d$/.test(x[1]) || x[1] === 'P' + k), 'no ve a la gente de otra sala'); h.run(r, g => { assert.equal(MAP.id, maps[k]); for (const p of g.players.values()) if (!p.dead) assert.ok(!blocked(p.body.p[0], p.body.p[1] + .05, p.body.p[2]), `${maps[k]}: ${p.name} está dentro de una pared de su mapa`); }); }
+  assert.ok(l.reduce((a, r) => a + [...r.game.players.values()].reduce((b, p) => b + p.d, 0), 0) > 3, 'se pelea en ellas'); assert.equal(h.online, 3); assert.deepEqual(h.list().map(r => r.c), [1, 1, 1]);
+});
+test('salas: vacías desaparecen, con gente no, y llenas no dejan entrar', () => {
+  const { h, step } = hall(), a = h.open({ name: 'A' }).room, b = h.open({ name: 'B' }).room, p = enter(h, a); step(ROOMS.empty + 30); assert.ok(h.find(b.id), 'a la recién creada se la espera más'); assert.ok(h.find(a.id)); h.run(a, g => g.remove(p)); step(ROOMS.empty - 10); assert.ok(h.find(a.id), 'da tiempo a volver'); step(20); assert.equal(h.find(a.id), null); step(ROOMS.wait); assert.equal(h.find(b.id), null);
+  const c = h.open({ name: 'C' }).room; for (let i = 0; i < MAX_PLAYERS; i++) enter(h, c, 'N' + i); assert.deepEqual(h.enter(c.id), { no: 'full' });
+});
+test('salas: hay un tope, y nadie lo llena con salas vacías', () => {
+  const { h, c } = hall({}, 5); for (let i = 0; i < 9; i++) assert.ok(h.open({ name: 'S' + i, by: '1.1.1.1' }).room); assert.equal(h.all.size, ROOMS.each); assert.ok(h.list().some(r => r.n === 'S8')); for (const by of ['2.2.2.2', '3.3.3.3']) enter(h, h.open({ name: by, by }).room); assert.deepEqual(h.open({ name: 'X', by: '4.4.4.4' }), { no: 'full' }); c.t += ROOMS.hold + 1; assert.ok(h.open({ name: 'X', by: '4.4.4.4' }).room, 'una olvidada cede su sitio');
+  const l = hall({}, 3).h; const first = l.open({ name: 'uno' }).room; enter(l, first); for (let i = 0; i < 6; i++) assert.ok(l.open({ name: 'casa' + i }).room, 'en casa se quita la vacía más antigua'); assert.ok(l.find(first.id), 'la que tiene gente no se toca'); assert.equal(l.all.size, 3);
+});
+test('salas: si una se rompe, las demás siguen y a su gente se la avisa', t => {
+  const { h, step } = hall(), a = h.open({ name: 'A' }).room, b = h.open({ name: 'B' }).room, p = enter(h, a), q = enter(h, b); let out = 0; p.quit = () => out++; t.mock.method(console, 'error', () => { }); a.game.tick = () => { throw new Error('rota'); }; const n = q.log.length; step(4); assert.ok(q.log.length > n + 20); assert.equal(out, 1); assert.equal(h.find(a.id), null); assert.ok(h.find(b.id)); assert.equal(console.error.mock.callCount(), 1);
+});
+test('salas por red: crear, ver la lista, entrar con contraseña y no cruzarse', { timeout: 40000 }, async () => {
+  const PORT = 34612, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salas-')), srv = spawn(process.execPath, ['server/index.js'], { cwd: root, env: { ...process.env, PORT, BOTS: '0', VOTE: '0', BOARD_FILE: path.join(dir, 'lb.json') }, stdio: ['ignore', 'pipe', 'inherit'] }), api = (u, body) => fetch(`http://localhost:${PORT}/api/${u}`, body && { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+  const join = o => new Promise((ok, no) => { const ws = new WebSocket(`ws://localhost:${PORT}/ws`), c = { ws, log: [], of: t => c.log.filter(m => m.t === t) }; ws.on('error', no); ws.on('open', () => ws.send(JSON.stringify({ t: 'join', v: BUILD, name: 'Ana', ...o }))); ws.on('message', r => { const m = JSON.parse(r); c.log.push(m); if (c.log.length === 1) ok(c); }); });
+  try {
+    await new Promise(r => srv.stdout.once('data', r)); assert.deepEqual((await api('rooms')).l, []); const a = await api('rooms', { n: 'Pública' }), b = await api('rooms', { n: 'Privada', p: 'clave' }); assert.deepEqual([a.lock, b.lock], [0, 1]); assert.equal((await api('rooms', { n: 'mierda' })).no, 'name'); assert.equal((await fetch(`http://localhost:${PORT}/api/rooms`, { method: 'POST', body: 'x' })).status, 400);
+    for (const [o, t] of [[{}, 'gone'], [{ room: 'ZZZZZ' }, 'gone'], [{ room: b.id }, 'pass'], [{ room: b.id, pass: 'mal' }, 'pass']]) assert.equal((await join(o)).log[0].t, t);
+    const p = await join({ room: a.id }), q = await join({ room: b.id, pass: 'clave', name: 'Beto' }), r = await join({ room: a.id, name: 'Cris' }); assert.deepEqual(p.log[0].room, { id: a.id, n: 'Pública', lock: 0 }); await wait(500); assert.ok(p.of('joined').some(m => m.name === 'Cris')); assert.equal(q.of('joined').length, 0); assert.equal(q.log[0].l.length, 1); assert.deepEqual((await api('rooms')).l.map(x => [x.n, x.c]), [['Pública', 2], ['Privada', 1]]); assert.equal((await api('leaderboard')).online, 3);
+    r.ws.close(); await wait(200); assert.equal(p.of('left').at(-1).name, 'Cris'); assert.equal(q.of('left').length, 0); assert.equal((await api('rooms')).l.find(x => x.n === 'Pública').c, 1); assert.equal(srv.exitCode, null);
+  } finally { srv.kill(); }
+});

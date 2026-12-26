@@ -50,9 +50,9 @@ export const VOTE = { // sheet: { map: [[id, nombre, texto, foto]], mode: [[id, 
 
 // ---------- menú y ajustes ----------
 const KEY = 'ultimo-metro'; // el nombre antiguo del juego: si cambia, cada navegador pierde su colección y sus ajustes
-export const S = { name: '', char: 0, dance: 0, knife: 0, sens: 1, vol: .8, lines: 288, fov: 72, ...(() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })() }; if (!CHARACTERS[S.char]) S.char = 0;
+export const S = { name: '', char: 0, dance: 0, knife: 0, sens: 1, vol: .8, voz: 1, lines: 288, fov: 72, ...(() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })() }; if (!CHARACTERS[S.char]) S.char = 0;
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
-const OPTS = [['sens', 'Ratón', .2, 3, .05, v => v.toFixed(2)], ['vol', 'Volumen', 0, 1, .05, v => Math.round(v * 100) + ' %'], ['fov', 'Visión', 55, 95, 1, v => v + '°']], RES = [[216, '216 líneas'], [288, '288 líneas'], [400, '400 líneas'], [560, '560 líneas']];
+const OPTS = [['sens', 'Ratón', .2, 3, .05, v => v.toFixed(2)], ['vol', 'Volumen', 0, 1, .05, v => Math.round(v * 100) + ' %'], ['voz', 'Voces', 0, 1.5, .05, v => v ? Math.round(v * 100) + ' %' : 'No'], ['fov', 'Visión', 55, 95, 1, v => v + '°']], RES = [[216, '216 líneas'], [288, '288 líneas'], [400, '400 líneas'], [560, '560 líneas']];
 export function options(root, change) {
   const paint = () => { root.replaceChildren(...OPTS.map(([k, label, a, b, st, f]) => { const d = el('div', 'opt'), l = el('label', '', label), i = el('input'), o = el('output', '', f(S[k])); i.type = 'range'; i.min = a; i.max = b; i.step = st; i.value = S[k]; i.id = l.htmlFor = root.id + k; i.oninput = () => { S[k] = +i.value; o.textContent = f(S[k]); save(); change(k); }; d.append(l, i, o); return d; }), (() => { const d = el('div', 'opt'), l = el('span', '', 'Resolución'), s = el('div', 'step'), o = el('output'), at = () => Math.max(0, RES.findIndex(r => r[0] === S.lines)), show = () => { o.textContent = RES[at()][1]; }, go = (t, w, k) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-label', w); b.onclick = () => { S.lines = RES[(at() + k + RES.length) % RES.length][0]; save(); show(); change('lines'); }; return b; }; show(); s.append(go('◄', 'Menos resolución', -1), o, go('►', 'Más resolución', 1)); d.append(l, s); return d; })()); }; paint(); return paint;
 }
@@ -62,10 +62,11 @@ export function menu({ join }) {
   for (const b of tabs) b.onclick = () => { for (const o of tabs) $('#tab-' + o.dataset.tab).hidden = o !== b; $('#subtitle').textContent = b.textContent; $('#join').hidden = true; $('#sub').hidden = false; $('#menu').classList.add('deep'); $('#sub').scrollTop = 0; $('#back').focus({ preventScroll: true }); $('#back').onclick = () => { home(); b.focus(); }; if (b.dataset.tab === 'top') top(); };
 }
 export const home = () => { $('#sub').hidden = true; $('#join').hidden = false; $('#menu').classList.remove('deep'); };
-function invite(url) { // dirección para los demás equipos; el portapapeles solo existe en localhost o https
+let lanUrl = null; export const base = () => /^(localhost|127\.|\[::1\])/.test(location.hostname) && lanUrl || location.origin; // dirección que se comparte: «localhost» no le sirve a nadie más
+function invite(url) { lanUrl = url; // dirección para los demás equipos; el portapapeles solo existe en localhost o https
   const p = $('#invite'), b = p.querySelector('button'); p.hidden = !url; if (!url) return; p.querySelector('b').textContent = url; b.hidden = !navigator.clipboard;
   b.onclick = async () => { try { await navigator.clipboard.writeText(url); b.textContent = 'Copiada'; } catch { b.textContent = 'Selecciónala a mano'; } setTimeout(() => { b.textContent = 'Copiar'; }, 1600); };
 }
 export async function top() { try { const { top, online, lan } = await (await fetch(api('/api/leaderboard'))).json(), t = $('#tab-top'); invite(lan); t.querySelector('.empty').hidden = top.length > 0; t.querySelector('table').hidden = !top.length; t.querySelector('tbody').replaceChildren(...top.map((p, i) => { const tr = el('tr'); tr.append(...[i + 1, p.name, p.wins, p.kills, p.best].map(v => el('td', '', v))); return tr; })); return online; } catch { return null; } }
-export const status = (t, bad) => { $('#status').textContent = t; $('#status').classList.toggle('bad', !!bad); };
+export const status = (t, bad) => { for (const e of [$('#status'), $('#roomsnote')]) { e.textContent = t; e.classList.toggle('bad', !!bad); } };
 export { $ };
