@@ -1,6 +1,6 @@
 // Archivos del juego: comprimidos y con dirección propia por versión, para que el navegador los guarde y no los vuelva a pedir hasta que cambien.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import zlib from 'node:zlib'; import { promisify } from 'node:util';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml' };
 const PACK = new Set(['.html', '.js', '.css', '.json', '.svg', '.bin', '.glb']), LINKS = new Set(['.html', '.js', '.css']), br = promisify(zlib.brotliCompress), gz = promisify(zlib.gzip), sha = x => crypto.createHash('sha1').update(x).digest('hex').slice(0, 10);
 const VERSIONED = /^\/(assets|vendor|js|css|shared)\/v-([0-9a-f]{10})\//, LINK = /(["'`(])\/(assets|vendor|js|css|shared)\/(?!v-)/g;
 export class Files {

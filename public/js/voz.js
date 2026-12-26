@@ -15,7 +15,7 @@ export class Voice {
   // ---------- hablar
   async talk() {
     if (this.want) return; this.want = true; clearTimeout(this.tail); if (this.on) return; this.audio.start();
-    if (!isSecureContext) { this.want = false; this.say('El micrófono solo funciona en la página de internet (https)'); return; } if (!this.can || !this.ctx) { this.want = false; this.say('Este navegador no permite hablar. Prueba con Chrome, Edge o Firefox'); return; }
+    if (!isSecureContext) { this.want = false; this.say('El micrófono solo funciona en la página de internet (https)'); return; } if (!this.can || !this.ctx) { this.want = false; this.say('Este navegador no permite hablar. Actualízalo o prueba con otro'); return; }
     if (!this.mic) { try { await this.open(); } catch (e) { this.want = false; this.free(); this.say(e.name === 'NotAllowedError' ? 'Micrófono bloqueado: actívalo junto a la dirección de la página' : e.name === 'NotFoundError' ? 'No se encuentra ningún micrófono' : 'No se puede usar el micrófono'); return; } }
     if (this.want && this.mic) this.go();
   }
@@ -24,9 +24,9 @@ export class Voice {
   async open() {
     if (this.busy) return this.busy; const run = async () => {
       let ok = false; try { ok = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch { /* no lo dice */ } if (!ok) this.ask(); // el navegador va a preguntar: hay que soltar el ratón
-      const n = this.wake, mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }), drop = () => mic.getTracks().forEach(t => t.stop()); if (n !== this.wake) { drop(); return; } mic.getAudioTracks()[0].enabled = false;
+      this.audio.mic = true; this.audio.session('play-and-record'); const n = this.wake, mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }), drop = () => mic.getTracks().forEach(t => t.stop()); if (n !== this.wake) { drop(); return; } mic.getAudioTracks()[0].enabled = false;
       const c = this.ctx; if (!this.mod) { const u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); this.mod = c.audioWorklet.addModule(u).finally(() => URL.revokeObjectURL(u)); } try { await this.mod; await this.coder(); } catch (e) { drop(); throw e; } if (n !== this.wake) { drop(); return; }
-      this.mic = mic; const s = this.src = c.createMediaStreamSource(mic), w = this.node = new AudioWorkletNode(c, 'micro', { channelCount: 1, channelCountMode: 'explicit' }), z = c.createGain(); z.gain.value = 0; s.connect(w).connect(z).connect(c.destination); w.port.onmessage = e => this.chunk(e.data); mic.getAudioTracks()[0].onended = () => { this.hush(true); this.free(); }; this.used = performance.now(); if (!ok) this.say('Micrófono listo. Mantén V para hablar');
+      this.mic = mic; const s = this.src = c.createMediaStreamSource(mic), w = this.node = new AudioWorkletNode(c, 'micro', { channelCount: 1, channelCountMode: 'explicit' }), z = c.createGain(); z.gain.value = 0; s.connect(w).connect(z).connect(c.destination); w.port.onmessage = e => this.chunk(e.data); mic.getAudioTracks()[0].onended = () => { this.hush(true); this.free(); }; this.used = performance.now(); if (!ok) this.say('Micrófono listo. Mantén pulsado para hablar');
     }; this.busy = run(); try { await this.busy; } finally { this.busy = null; }
   }
   async coder() {
@@ -37,7 +37,7 @@ export class Voice {
     if (!this.on || this.enc?.state !== 'configured') return; let q = 0; for (const v of d) q += v * v; this.level += (Math.min(1, Math.sqrt(q / d.length) * 7) - this.level) * .4; if (this.enc.encodeQueueSize > 20) return;
     const a = new AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: d.length, numberOfChannels: 1, timestamp: this.ts, data: d }); this.ts += d.length / RATE * 1e6; this.enc.encode(a); a.close();
   }
-  free() { this.wake++; this.mic?.getTracks().forEach(t => t.stop()); this.src?.disconnect(); this.node?.disconnect(); if (this.enc && this.enc.state !== 'closed') this.enc.close(); this.mic = this.src = this.node = this.enc = null; this.on = false; this.level = 0; }
+  free() { this.wake++; this.mic?.getTracks().forEach(t => t.stop()); this.src?.disconnect(); this.node?.disconnect(); if (this.enc && this.enc.state !== 'closed') this.enc.close(); this.mic = this.src = this.node = this.enc = null; this.on = false; this.level = 0; this.audio.mic = false; this.audio.session('playback'); }
   // ---------- escuchar
   hear(buf) { // [id de quien habla, 4 bytes][1 si lo oye toda la sala][Opus]
     if (buf.byteLength < 6 || typeof AudioDecoder !== 'function' || this.ctx?.state !== 'running') return; const v = new DataView(buf), id = v.getUint32(0, true); if (this.muted(id) || this.vol <= 0) return; let t = this.l.get(id); if (!t) this.l.set(id, t = this.voice()); t.all = v.getUint8(4) === 1; t.heard = performance.now(); this.put(id, t);

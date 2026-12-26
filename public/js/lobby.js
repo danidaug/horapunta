@@ -1,5 +1,5 @@
 // Salas: crear una, compartirla o entrar en la de otra persona. main.js conecta; aquí solo se elige.
-import { api, wake } from './api.js'; import { $, S, save, status, base } from './hud.js'; import { MODES } from '/shared/config.js'; import { MAPS } from '/shared/map.js';
+import { api, wake } from './api.js'; import { $, S, save, status, base } from './hud.js'; import { isTouch } from './tactil.js'; import { MODES } from '/shared/config.js'; import { MAPS } from '/shared/map.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, TITLE = { pick: 'Jugar', new: 'Crear sala', share: 'Sala creada', list: 'Unirse a una sala', key: 'Entrar en la sala' };
 const people = n => n === 1 ? '1 persona' : `${n} personas`, where = r => r.phase === 'new' ? 'Esperando gente' : r.phase === 'vote' ? 'Votando la partida' : `${MAPS[r.map]?.INFO.name || ''} · ${MODES[r.mode]?.name || ''}${r.bots ? ` · ${r.bots} bots` : ''}`;
 export const invited = () => new URLSearchParams(location.search).get('sala')?.trim().toUpperCase().slice(0, 12) || null; // enlace compartido: ?sala=CÓDIGO
@@ -23,10 +23,10 @@ export const LOBBY = {
   show(view, room, note) {
     this.open = true; if (room) this.room = room; this.view = view; $('#rooms').hidden = false; for (const v of document.querySelectorAll('#rooms .view')) v.hidden = v.id !== 'rooms-' + view; $('#roomstitle').textContent = TITLE[view]; $('#rooms').scrollTop = 0; this.wait(false); status(''); clearInterval(this.timer);
     if (view === 'pick') $('#topick').focus({ preventScroll: true });
-    if (view === 'new') { $('#newname').placeholder = this.mine(); $('#newname').focus({ preventScroll: true }); }
+    if (view === 'new') { $('#newname').placeholder = this.mine(); if (!isTouch()) $('#newname').focus({ preventScroll: true }); } /* con el dedo no: saldría el teclado encima */
     if (view === 'share') { $('#sharetext').textContent = message(this.room); $('#sharego').focus({ preventScroll: true }); }
     if (view === 'list') { $('#tonew').focus({ preventScroll: true }); this.refresh(true, note); this.timer = setInterval(() => this.refresh(), 3000); }
-    if (view === 'key') { const r = this.room; $('#keyroom').textContent = r.n; $('#keyinfo').textContent = r.c === undefined ? '' : `${people(r.c)} dentro · ${where(r)}`; $('#keylock').hidden = !r.lock; $('#keypass').value = r.pass || ''; $('#keyname').value = S.name; $(r.lock ? '#keypass' : '#keygo').focus({ preventScroll: true }); }
+    if (view === 'key') { const r = this.room; $('#keyroom').textContent = r.n; $('#keyinfo').textContent = r.c === undefined ? '' : `${people(r.c)} dentro · ${where(r)}`; $('#keylock').hidden = !r.lock; $('#keypass').value = r.pass || ''; $('#keyname').value = S.name; $(r.lock && !isTouch() ? '#keypass' : '#keygo').focus({ preventScroll: true }); }
   },
   mine() { return S.name.trim() ? `Sala de ${S.name.trim()}` : 'Mi sala'; },
   hide() { this.open = false; this.view = ''; clearInterval(this.timer); this.wait(false); $('#rooms').hidden = true; },

@@ -36,7 +36,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 - **Carga**: los archivos van comprimidos y con la versión en la dirección (`/assets/v-…/`), así que el navegador los guarda y solo vuelve a pedir lo que cambia. Lo hace `server/files.js`, sin pasos de compilación.
 - **Límites por persona** (`server/limits.js`): 8 conexiones a la vez, 12 colecciones nuevas de golpe y una más cada 5 minutos, y un tope de peticiones. En la red local no se aplican.
 - **Nombres** (`server/names.js`): no se admiten insultos ni apología, tampoco disfrazados con cifras o espacios. Es un filtro sencillo; las listas están al principio del archivo.
-- **Móvil**: avisa de que hace falta un ordenador y no descarga el juego si no se le pide.
+- **Móvil y tableta**: controles táctiles (`public/js/tactil.js`) que salen solos al tocar la pantalla y se quitan al mover el ratón. Palanca a la izquierda, arrastrar para mirar a la derecha y botones con iconos. En Android entra a pantalla completa y tumbado; en iPhone hay que añadir el juego a la pantalla de inicio (`public/assets/app.webmanifest`).
 - `/health` responde `ok` si el servidor está en marcha.
 
 | Variable | Qué hace | Por defecto |
