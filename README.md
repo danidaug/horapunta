@@ -1,6 +1,6 @@
 # GIBBED
 
-FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio o en un pueblo del desierto. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
+FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio, en un pueblo del desierto, en un puente cortado sobre un río, en un templo o en una central nuclear: doce mapas en total. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
 ## Jugar
 
@@ -36,7 +36,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 - **Carga**: los archivos van comprimidos y con la versión en la dirección (`/assets/v-…/`), así que el navegador los guarda y solo vuelve a pedir lo que cambia. Lo hace `server/files.js`, sin pasos de compilación.
 - **Límites por persona** (`server/limits.js`): 8 conexiones a la vez, 12 colecciones nuevas de golpe y una más cada 5 minutos, y un tope de peticiones. En la red local no se aplican.
 - **Nombres** (`server/names.js`): no se admiten insultos ni apología, tampoco disfrazados con cifras o espacios. Es un filtro sencillo; las listas están al principio del archivo.
-- **Móvil y tableta**: controles táctiles (`public/js/tactil.js`) que salen solos al tocar la pantalla y se quitan al mover el ratón. Palanca a la izquierda, arrastrar para mirar a la derecha y botones con iconos. Con un rival en la mira dispara solo (`public/js/auto.js`; se quita en Ajustes). En Android entra a pantalla completa y tumbado; en iPhone hay que añadir el juego a la pantalla de inicio (`public/assets/app.webmanifest`).
+- **Móvil y tableta**: controles táctiles (`public/js/tactil.js`) que salen solos al tocar la pantalla y se quitan al mover el ratón. Palanca a la izquierda, arrastrar para mirar a la derecha y botones con iconos. Con un rival en la mira dispara solo (`public/js/auto.js`; se quita en Ajustes o en la pausa). Un arma sin balas se recarga sola, se lanza si es del suelo o se cambia por otra. En Android entra a pantalla completa y tumbado; en iPhone hay que añadir el juego a la pantalla de inicio (`public/assets/app.webmanifest`).
 - `/health` responde `ok` si el servidor está en marcha.
 
 | Variable | Qué hace | Por defecto |
@@ -44,7 +44,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro` o `pueblo` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro`, `pueblo`, `rio`, `callejones`, `templo` o `central` | se vota |
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
 | `ROUND` | Fija los segundos por ronda, menos en la carrera, que no tiene límite | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
@@ -128,6 +128,10 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 - **Hormigón**: brutalismo en gris. Una nave colosal con pórticos, una pared inclinada con gradas y tiras de sol entre viga y viga; un atrio con claraboya, dos galerías y mirillas por las que se puede disparar; y una plaza hundida con una torre de bloques. Las figuras tapadas con una sábana son estatuas, aunque de lejos parezcan alguien. En «Polvo de cemento» se levantan nubes de cemento.
 - **Centro comercial**: abandonado y de dos plantas. Un atrio con la fuente seca, techo de lucernarios hexagonales, dos parejas de escaleras mecánicas paradas, la torre del reloj y una galería que da toda la vuelta. Abajo, híper, ropa, recreativos, juguetes, discos, zapatos y farmacia; arriba, patio de comidas, muebles, fotos, peluquería, electro y un cine con gradas. Las tiendas se comunican por detrás, y los escaparates y las barandillas paran a la gente pero no las balas. En «Hora de cierre» se apagan las tiendas una y otra vez y solo queda la luz de los lucernarios.
 - **El pueblo**: un pueblecito italiano antiguo en cuesta, con tres alturas. De la puerta sale la calle grande, que pasa bajo un paso cubierto y sube a la plaza de la fuente; a los lados, callejones, arcos y escaleras que llevan hasta la iglesia. Se entra en cinco edificios: la trattoria con el albergo encima, la cantina de los toneles, la panadería, una casa de dos pisos con salida a la calle alta y la iglesia, con coro. Por el paso cubierto se cruza de la trattoria a la terraza de la cantina. En «Niebla del valle» la niebla baja una y otra vez.
+- **El río**: un puente colgante cortado al tráfico, con coches, furgones, camiones y un autobús atravesados para cubrirse, y una acera a cada lado. En las aceras hay trampillas por las que se baja a una pasarela que va por debajo del puente y rodea los pilares hasta los muelles de las dos orillas; en cada orilla, una sala de bombas, la calle y una terraza en alto. El mapa es igual por los dos lados. Si te caes al agua, te mueres.
+- **Callejones**: ladrillo rojo, ventanas rotas, grafitis y un cielo de sangre. Tres callejones largos y cuatro que los cruzan, un pasadizo, una casa de dos pisos con portales y escalera de incendios, un taller con un coche a medio arreglar y azotea, un muelle de carga, una ruina sin techo y un solar con alambradas.
+- **El templo**: la explanada de losas con sus calderos de bronce, la escalinata con la rampa del dragón, el pórtico rojo y el dojo, de tatami y paneles de papel, con una galería alrededor. Al oeste, un jardín zen de arena rastrillada, rocas y un pino retorcido; al este, unas ruinas con musgo, arcos y un altar en alto.
+- **La central**: una central nuclear a cubierto. En el centro, cuatro cubas de ácido verde entre pasarelas de rejilla, con un foso debajo y dos balcones encima; al oeste, la piscina, con cajas a flote sobre las que se puede saltar; al norte, el laboratorio y, encima, la sala de control; al sur, las turbinas, y al este, un búnker con luces naranjas. El ácido abrasa: se puede salir vivo, si se sale enseguida.
 
 ## Movimiento
 
@@ -212,7 +216,7 @@ Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de 
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A cuchillo | Sin armas ni dinamita: cuchilladas y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle; en el río, Bruma de río; en los callejones, Barrio sin luz; en el templo, Bruma sagrada; en la central, Fallo del reactor) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con el cuchillo y solo valen las armas del suelo |
 | Carrera de armas | Quince armas que cambian en cada partida. Cada baja te da la siguiente, más difícil; la última es a cuchillo y hasta que alguien la consigue no acaba la ronda |
@@ -229,7 +233,7 @@ En la «Carrera de armas»:
 
 ## Menús
 
-Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonces y se amplía siempre por un número entero (×2, ×3 o ×4 según la ventana). Se manejan con el ratón o con las flechas, Intro y Escape (`public/js/pad.js`). La portada va pasando por todos los mapas.
+Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonces y se amplía siempre por un número entero (×2, ×3 o ×4 según la ventana). Se manejan con el ratón o con las flechas, Intro y Escape (`public/js/pad.js`). La portada va pasando por los mapas y los va construyendo; en el móvil enseña solo uno. Cada mapa se construye la primera vez que se juega en él. Las fotos de la votación están en `public/assets/mapas`.
 
 - El rótulo, los marcos, los fondos y las letras salen de `tools/build-ui.py`: `pip install fonttools brotli pillow numpy` y `npm run build:ui`. El nombre del rótulo está en la función `logo`.
 
@@ -238,7 +242,7 @@ Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonc
 - `shared/`: reglas, mapas (`shared/maps/`) y colisiones, comunes al servidor y al navegador.
 - `server/`: el servidor decide vida, munición, impactos, metro y rondas; compensa la latencia y rechaza teletransportes.
 - `public/js/ragdoll.js`: los cuerpos con física. Cada navegador calcula los suyos, así que pueden caer distinto en cada pantalla; no afecta a las reglas.
-- `public/`: el juego (three.js, sin compilación). Las texturas de los mapas se generan por código y la luz se calcula al cargar.
+- `public/`: el juego (three.js, sin compilación). Las texturas de los mapas se generan por código y la luz se calcula al construir cada mapa.
 - `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
 - `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
 - `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las 23 armas del suelo de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).

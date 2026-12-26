@@ -1,0 +1,6 @@
+// Los callejones: ladrillo, una casa de dos pisos, un taller con azotea y una ruina.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { BOXES, useMap, inLava } from '../shared/map.js'; import { rayWorld, floorAt } from '../shared/physics.js'; import { probar } from './comun/mapa.mjs'; import * as M from '../shared/maps/callejones.js';
+probar(M, { walk: ['callejón oeste', 'callejón del taller', 'taller', 'callejón de la escalera', 'casa, abajo', 'casa, arriba', 'callejón de los portales', 'solar', 'callejón norte', 'callejón este', 'muelle de carga', 'pasadizo', 'azotea', 'ruina', 'callejón sur'], high: 8, spots: 4000 });
+test('callejones: estrechos, a cielo abierto y con edificios en los que se entra', () => {
+  useMap('callejones'); for (const [x, z] of [[-21, 0], [-6.2, 4], [11, -10], [0, -5]]) assert.equal(rayWorld([x, 1.5, z], [0, 1, 0], 60), null, 'cielo sobre ' + [x, z]); const wide = (x, z) => rayWorld([x, 1.5, z], [1, 0, 0], 60).d + rayWorld([x, 1.5, z], [-1, 0, 0], 60).d; assert.ok(!(wide(-6.2, -4.6) > 60)); assert.ok(rayWorld([0, M.F1 + 1, -14], [0, 1, 0], 9), 'la casa tiene techo'); assert.ok(M.BLOCKS.every(b => b[4] >= 9), 'edificios altos');
+});

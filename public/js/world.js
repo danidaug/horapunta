@@ -1,17 +1,17 @@
-// Los mapas ya construidos y el ambiente de cada uno: niebla, color, eco y apagones.
-import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js'; import { buildCentro, LOOK as CENTRO } from './centro.js'; import { buildPueblo, LOOK as PUEBLO } from './pueblo.js';
-const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon, centro: buildCentro, pueblo: buildPueblo };
+// Los mapas, que se construyen la primera vez que se usan, y el ambiente de cada uno: niebla, color, eco y apagones.
+import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js'; import { buildCentro, LOOK as CENTRO } from './centro.js'; import { buildPueblo, LOOK as PUEBLO } from './pueblo.js'; import { buildRio, LOOK as RIO } from './rio.js'; import { buildCallejones, LOOK as CALLEJONES } from './callejones.js'; import { buildTemplo, LOOK as TEMPLO } from './templo.js'; import { buildCentral, LOOK as CENTRAL } from './central.js';
+const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon, centro: buildCentro, pueblo: buildPueblo, rio: buildRio, callejones: buildCallejones, templo: buildTemplo, central: buildCentral };
 const LOOK = {
   metro: { fog: [.035, .055, .038], far: [10, 78], tint: [.94, 1.04, .81], lift: [.008, .017, .01], back: [.02, .031, .024], amb: 'ambience', ambVol: .42, echo: .85, buzz: .16 },
   oficina: { fog: [.085, .08, .07], far: [9, 48], tint: [1, 1, .96], lift: [.008, .01, .011], back: [.27, .255, .23], amb: 'office', ambVol: .5, echo: .3, buzz: .07 },
   barrio: { fog: FOG, far: [10, 92], thick: [1, 15], tint: [.95, 1, .95], lift: [.012, .018, .016], back: FOG, amb: 'wind', ambVol: .5, echo: .16, buzz: .05 },
-  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON, centro: CENTRO, pueblo: PUEBLO,
+  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON, centro: CENTRO, pueblo: PUEBLO, rio: RIO, callejones: CALLEJONES, templo: TEMPLO, central: CENTRAL,
 };
 const NIGHT = [.05, .055, .08]; // lo que queda de luz en un apagón
 export class World {
   constructor(scene, screen) { this.scene = scene; this.screen = screen; this.w = {}; this.on = 1; this.buzz = 1; }
-  build(id) { const t = performance.now(); this.w[id] ??= BUILD[id](this.scene); this.w[id].group.visible = false; this.w[id].ms = Math.round(performance.now() - t); }
-  use(id) { for (const [k, w] of Object.entries(this.w)) w.group.visible = k === id; this.cur = this.w[id]; const L = this.look = LOOK[id], u = this.screen.u; U.uFogR.value.set(...L.far); u.tint.value.set(...L.tint); u.lift.value.set(...L.lift); this.on = this.want = 1; this.fog = 0; U.uHaze.value = 0; this.dim(); }
+  build(id) { const t = performance.now(); if (this.w[id]) return; this.w[id] = BUILD[id](this.scene); this.w[id].group.visible = false; this.w[id].ms = Math.round(performance.now() - t); }
+  use(id) { this.build(id); for (const [k, w] of Object.entries(this.w)) w.group.visible = k === id; this.cur = this.w[id]; const L = this.look = LOOK[id], u = this.screen.u; U.uFogR.value.set(...L.far); u.tint.value.set(...L.tint); u.lift.value.set(...L.lift); this.on = this.want = 1; this.fog = 0; U.uHaze.value = 0; this.dim(); }
   dim() { const k = this.on, [r, g, b] = NIGHT.map(v => v + (1 - v) * k), f = .22 + .78 * k; U.uDim.value.set(r, g, b); U.uFog.value.set(...this.look.fog).multiplyScalar(f); const c = this.look.back; this.screen.back.setRGB(c[0] * r, c[1] * g, c[2] * b); }
   haze(on, dt) { // la niebla del barrio, que se cierra y se abre poco a poco
     if (!on && !this.fog) return; const to = on ? 1 : 0; this.fog += (to - this.fog) * Math.min(1, dt * (on ? 1.1 : .7)); if (Math.abs(to - this.fog) < .003) this.fog = to; const a = this.look.far, b = this.look.thick, k = this.fog; U.uFogR.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); U.uHaze.value = k;

@@ -19,7 +19,7 @@ test('el barrio: nadie sale del mapa ni saltando desde la azotea, pero las balas
   assert.equal(rayWorld([0, 10, 16], [0, 0, 1], 30), null, 'desde la azotea se ve y se dispara a lo lejos'); assert.ok(rayWorld([0, 10, 16], [0, 0, 1], 30, null, true), 'pero lo que se tira choca con el límite');
 });
 test('en el barrio se cierra la niebla, y «Hora punta» es niebla una y otra vez', () => {
-  assert.equal(modeOf('punta', 'barrio').name, 'Niebla cerrada'); assert.equal(Object.keys(MAPS).length, 8);
+  assert.equal(modeOf('punta', 'barrio').name, 'Niebla cerrada'); assert.equal(Object.keys(MAPS).length, 12);
   for (const mode of ['normal', 'carrera', 'luna']) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); join('Beto'); step(299); assert.equal(a.of('dark').length, 0, mode); } for (const [mode, min] of [['punta', 7]]) { const { step, join } = world({ mode, roundTime: 300 }), a = join('Ana'); step(299); const l = a.of('dark'); assert.equal(a.of('train').length, 0); assert.ok(l.length >= min, `${mode}: ${l.length} bancos`); for (const m of l) { const s = m.dark.t1 - m.dark.t0; assert.ok(s >= FOG.time[0] && s <= FOG.time[1]); } for (let i = 1; i < l.length; i++) assert.ok(l[i].dark.t0 > l[i - 1].dark.t1); }
 });
 for (const mode of ['normal', 'punta', 'luna', 'tiro', 'punos', 'suelo']) test('el barrio con bots: ' + mode, () => {
