@@ -1,7 +1,7 @@
 // Salas: crear una, compartirla o entrar en la de otra persona. main.js conecta; aquí solo se elige.
 import { api, wake } from './api.js'; import { $, S, save, status, base } from './hud.js'; import { isTouch } from './tactil.js'; import { MODES } from '/shared/config.js'; import { MAPS } from '/shared/map.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, TITLE = { pick: 'Jugar', new: 'Crear sala', share: 'Sala creada', list: 'Unirse a una sala', key: 'Entrar en la sala' };
-const people = n => n === 1 ? '1 persona' : `${n} personas`, where = r => r.phase === 'new' ? 'Esperando gente' : r.phase === 'vote' ? 'Votando la partida' : `${MAPS[r.map]?.INFO.name || ''} · ${MODES[r.mode]?.name || ''}${r.bots ? ` · ${r.bots} bots` : ''}`;
+const people = n => n === 1 ? '1 persona' : `${n} personas`, where = r => r.phase === 'new' ? 'Esperando gente' : r.phase === 'vote' ? 'Votando la partida' : r.phase === 'pick' ? 'Eligiendo equipo' : `${MAPS[r.map]?.INFO.name || ''} · ${MODES[r.mode]?.name || ''}${r.bots ? ` · ${r.bots} bots` : ''}`;
 export const invited = () => new URLSearchParams(location.search).get('sala')?.trim().toUpperCase().slice(0, 12) || null; // enlace compartido: ?sala=CÓDIGO
 export const mark = id => history.replaceState(null, '', location.pathname + (id ? `?sala=${id}` : '') + location.hash); // así, al recargar, se vuelve a la misma sala
 export const link = r => `${base()}/?sala=${r.id}`;

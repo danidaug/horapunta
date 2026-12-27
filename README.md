@@ -208,10 +208,11 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 
 ## Modos
 
-Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de ellos al azar.
+Además del normal («Todos contra todos») hay diez. «Sorpresa» elige uno de ellos al azar.
 
 | Modo | Qué cambia |
 | --- | --- |
+| Por equipos | Azules contra rojos. Antes de empezar, cada cual elige bando; gana el equipo con más bajas |
 | Gravedad lunar | Se salta mucho más y los cuerpos flotan |
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A cuchillo | Sin armas ni dinamita: cuchilladas y patadas |
@@ -220,6 +221,7 @@ Además del normal («Todos contra todos») hay ocho. «Sorpresa» elige uno de 
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con el cuchillo y solo valen las armas del suelo |
 | Carrera de armas | Quince armas que cambian en cada partida. Cada baja te da la siguiente, más difícil; la última es a cuchillo y hasta que alguien la consigue no acaba la ronda |
+| Ruleta de armas | Cada 30 segundos gira una ruleta y a todo el mundo le toca la misma arma |
 
 En la «Carrera de armas»:
 
@@ -230,6 +232,21 @@ En la «Carrera de armas»:
 - Que te maten de otra forma no quita nada.
 - La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
 - No hay límite de tiempo, aunque se vote una duración. Solo si te quedas sin rivales acaba a los dos minutos. Quien entra a media ronda empieza donde vaya la persona más retrasada.
+
+En «Por equipos»:
+
+- Tras la votación hay 15 segundos (`PICK_TIME`) para elegir azul, rojo o «Me da igual»; si todo el mundo ha elegido, empieza ya. En cada equipo cabe la mitad de los jugadores, contando bots: con bots de sobra, todas las personas pueden ir juntas.
+- Quien no elige, quien entra a media ronda y los bots van donde falte gente. Si un equipo se queda corto, un bot del otro se cambia al reaparecer.
+- Entre compañeros no hay daño: las balas pasan de largo y las minas no saltan. Lo tuyo sí te hace daño a ti.
+- La ropa se tiñe del color del equipo y los tuyos llevan una flecha encima que se ve a través de las paredes. En móvil no se dispara sola a los compañeros.
+- Cada equipo empieza junto, en una punta del mapa. La victoria la cobra todo el equipo que gana. Colores y nombres, en `TEAMS`.
+
+En la «Ruleta de armas»:
+
+- Se empieza a cuchillo y la primera arma sale a los seis segundos. No se repite ninguna hasta que han salido todas. Tiempos y armas, en `WHEEL`, en `shared/config.js`; no salen las que no sirven para pelear ni las que no caben en el mapa.
+- Al reaparecer o al entrar tarde llevas la que toque en ese momento, además del cuchillo.
+- La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
+- Las fotos de las armas están en `public/assets/ui/armas.png`: con `npm run build:portraits`, en `/armas`, se rehacen.
 
 ## Menús
 

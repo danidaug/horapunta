@@ -1,6 +1,6 @@
-// Fotos de las skins, los bailes y los cuchillos para la colección. npm run build:portraits, abrir la dirección que sale y esperar: guarda public/assets/ui/cosmetics.png.
+// Fotos de las skins, los bailes y los cuchillos para la colección, y de las armas para la ruleta. npm run build:portraits, abrir la dirección que sale y esperar: guarda public/assets/ui/cosmetics.png. En /armas, public/assets/ui/armas.png.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, 'public/assets/ui/cosmetics.png'), PORT = +process.env.PORT || 3010;
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), UI = path.join(root, 'public/assets/ui'), PORT = +process.env.PORT || 3010;
 const MOUNTS = [['/shared/', 'shared'], ['/vendor/three/', 'node_modules/three/build'], ['/vendor/three-addons/', 'node_modules/three/examples/jsm'], ['/', 'public']], TYPES = { '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 const PAGE = `<!doctype html><meta charset="utf-8"><title>Retratos</title><style>body{background:#222;color:#eee;font:16px sans-serif}canvas{image-rendering:pixelated}</style><p id="s">Haciendo fotos…</p><canvas id="o"></canvas>
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three-addons/"}}</script><script type="module">
@@ -23,8 +23,18 @@ for (const [k, it] of KNIVES.entries()) { // de lado, en diagonal y llenando la 
 }
 const b = await new Promise(ok => sheet.toBlob(ok, 'image/png')); await fetch('/save', { method: 'POST', body: b }); document.querySelector('#s').textContent = 'Listo: ' + (all.length + KNIVES.length) + ' fotos, ' + Math.round(b.size / 1024) + ' KB.';
 </script>`;
+const ARMS = PAGE.slice(0, PAGE.indexOf("import * as THREE")) + `import * as THREE from 'three'; import { Gun, loadWeapons } from '/js/models.js'; import { U } from '/js/psx.js'; import { WEAPONS } from '/shared/config.js';
+const W = 128, H = 64, COLS = 8, ROWS = Math.ceil(WEAPONS.length / COLS), sheet = document.querySelector('#o'); sheet.width = W * COLS; sheet.height = H * ROWS; const g = sheet.getContext('2d'); await loadWeapons();
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true }); r.setSize(W, H, false); r.outputColorSpace = THREE.LinearSRGBColorSpace; U.uRes.value.set(1024, 1024); U.uAffine.value = 0; U.uFogR.value.set(50, 90); const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(16, W / H, .02, 60);
+for (const [i, w] of WEAPONS.entries()) { // de lado, mirando a la derecha y llenando la casilla
+  if (!i) continue; const a = new Gun(w.id), o = new THREE.Group(); a.o.visible = true; o.add(a.o); scene.add(o); a.mat.side = THREE.DoubleSide; const m = a.mat.uniforms; m.uAmb.value.set(.78, .78, .82); m.uDir.value.set(.55, .7, .35); m.uDirC.value.set(.75, .7, .62);
+  o.updateMatrixWorld(true); let box = new THREE.Box3().setFromObject(o), s = box.getSize(new THREE.Vector3()); if (s.x > s.z * 1.4) o.rotation.y = Math.PI / 2; /* las anchas y cortas, de frente */ if (s.y > Math.max(s.x, s.z) * 1.15) o.rotation.x = -.9; else o.rotation.x = .16; const turn = { ballesta: [0, 0, -.95], shuriken: [0, 1.2, .5] }[w.id]; /* de canto no se reconocen */ if (turn) o.rotation.set(...turn); o.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(o); s = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3()), d = Math.max(s.y, s.z / 2) * 1.12 / 2 / Math.tan(cam.fov * Math.PI / 360) + s.x / 2; cam.position.set(c.x + d, c.y + d * .1, c.z); cam.lookAt(c); cam.updateMatrixWorld(); r.setClearColor(0, 0); r.clear(); r.render(scene, cam); g.drawImage(r.domElement, i % COLS * W, Math.floor(i / COLS) * H); scene.remove(o);
+}
+const b = await new Promise(ok => sheet.toBlob(ok, 'image/png')); await fetch('/save/armas', { method: 'POST', body: b }); document.querySelector('#s').textContent = 'Listo: ' + (WEAPONS.length - 1) + ' armas, ' + Math.round(b.size / 1024) + ' KB.';
+</script>`;
 http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]); if (url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE); return; }
-  if (url === '/save' && req.method === 'POST') { const l = []; req.on('data', d => l.push(d)).on('end', () => { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, Buffer.concat(l)); console.log('Guardado', out); res.end(); }); return; }
+  const url = decodeURIComponent(req.url.split('?')[0]); if (url === '/' || url === '/armas') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(url === '/' ? PAGE : ARMS); return; }
+  if (url.startsWith('/save') && req.method === 'POST') { const l = [], out = path.join(UI, url === '/save/armas' ? 'armas.png' : 'cosmetics.png'); req.on('data', d => l.push(d)).on('end', () => { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, Buffer.concat(l)); console.log('Guardado', out); res.end(); }); return; }
   const [p, d] = MOUNTS.find(([p]) => url.startsWith(p)), dir = path.join(root, d), f = path.join(dir, url.slice(p.length)); if (!f.startsWith(dir + path.sep) || !fs.existsSync(f)) { res.writeHead(404).end(); return; } res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 }).listen(PORT, '127.0.0.1', () => console.log(`Abre http://localhost:${PORT} y espera a que diga «Listo»`));

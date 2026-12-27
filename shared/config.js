@@ -8,6 +8,7 @@ export const END_TIME = 14;        // segundos de clasificación entre rondas cu
 export const RESULT_TIME = 9;      // segundos de clasificación antes de abrir la votación
 export const VOTE_TIME = 25;       // segundos para votar la siguiente partida
 export const VOTED_TIME = 3;       // lo que se espera cuando ya ha votado todo el mundo
+export const PICK_TIME = 15;       // segundos para elegir equipo
 export const TIMES = [180, 300, 600]; // duraciones que se pueden votar
 export const RESPAWN_TIME = 3;
 export const SPAWN_SHIELD = 2.5;   // segundos de protección al reaparecer
@@ -66,7 +67,7 @@ export const WEAPONS = [
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 22;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 23;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
@@ -90,6 +91,7 @@ export const POWER = { time: 14, first: 25, every: [30, 45], speed: 1.35, jump: 
 // Modos de juego. Se votan; si nadie elige, la primera ronda y una de cada tres son normales.
 export const MODES = {
   normal: { name: 'Todos contra todos', text: '' },
+  equipos: { name: 'Por equipos', text: 'Azules contra rojos: elige bando. Gana el equipo con más bajas', teams: true, pa: 'none' },
   luna: { name: 'Gravedad lunar', text: 'Aquí nadie pesa: salta', gravity: 4.6 },
   cabezones: { name: 'Cabezones', text: 'Cabezas enormes, fáciles de acertar', head: 2.1 },
   punos: { name: 'A cuchillo', text: 'Sin armas de fuego: cuchilladas y patadas', melee: true },
@@ -97,13 +99,18 @@ export const MODES = {
   punta: { name: 'Hora punta', text: 'Los trenes no dejan de pasar', every: [9, 16] },
   tiro: { name: 'Un solo tiro', text: 'Cualquier bala mata', oneshot: true },
   suelo: { name: 'Desarmados', text: 'Sin nada: coge armas del suelo', bare: true },
-  carrera: { name: 'Carrera de armas', text: 'Quince armas al azar, sin límite de tiempo. Gana quien mate a cuchillo en la última', ladder: true, pa: 'none' },
-};
+  carrera: { name: 'Carrera de armas', text: 'Quince armas al azar, sin límite de tiempo. Gana quien mate a cuchillo en la última', ladder: true, given: true, pa: 'none' },
+  ruleta: { name: 'Ruleta de armas', text: 'Cada 30 segundos gira la ruleta y a todo el mundo le toca la misma arma', wheel: true, given: true, pa: 'none' },
+}; // given: el arma te la da el modo, siempre con munición
+// Por equipos: el 0 es no tener. Entre los del mismo equipo no hay daño y las balas pasan de largo.
+export const TEAMS = [null, { id: 'azul', name: 'Azul', all: 'los azules', win: 'Ganan los azules', color: [.6, .87, 1.6] }, { id: 'rojo', name: 'Rojo', all: 'los rojos', win: 'Ganan los rojos', color: [1.65, .66, .58] }];
+// Ruleta de armas: gira cada every segundos (la primera vez, a los first), tarda spin en pararse y no gira si quedan menos de last. No repite arma hasta que hayan salido todas.
+export const WHEEL = { every: 30, first: 1.5, spin: 4.5, last: 12, guns: ['revolver', 'shotgun', 'smg', 'trabuco', 'minigun', 'canon', 'rocket', 'katana', 'taser', 'fusil', 'franco', 'granada', 'bate', 'llamas', 'ballesta', 'deagle', 'caza', 'sierra', 'arpon', 'bengala', 'lapa', 'molotov', 'shuriken', 'rayos', 'baston'] };
 // Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima; morir por culpa propia, también. En cada mapa se saltan las que no caben (ban).
 // En cada partida salen RACE, contando el cuchillo: se sortean y las que se quedan fuera entran seguro en la siguiente. No hay límite de tiempo, salvo que alguien se quede sin rivales: entonces acaba a los ALONE segundos.
 export const RACE = 15, ALONE = 120;
 export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'caza', 'revolver', 'llamas', 'rayos', 'deagle', 'granada', 'sierra', 'ballesta', 'trabuco', 'bengala', 'franco', 'canon', 'shuriken', 'molotov', 'katana', 'bate', 'cuchillo'];
-export const RELOAD = 2; // lo que tardan en recargarse, solo en la carrera, las armas que en los demás modos no se recargan
+export const RELOAD = 2; // lo que tardan en recargarse, solo en la carrera y en la ruleta, las armas que en los demás modos no se recargan
 
 // Bots: cuántos se pueden votar y con qué dificultad. Cómo se porta cada una está en server/bots.js.
 export const BOTS = ['no', 3, 6, 10];

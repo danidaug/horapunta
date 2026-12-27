@@ -19,10 +19,11 @@
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="mark"><i></i><i></i><i></i><i></i></div>
   <div id="tag"></div>
-  <div id="clock"><span id="time">5:00</span><small id="round">Ronda 1</small></div>
+  <div id="clock"><b id="s1" class="t1"></b><b id="s2" class="t2"></b><span id="time">5:00</span><small id="round">Ronda 1</small></div>
   <ol id="mini"></ol>
   <ul id="feed"></ul>
   <div id="board"><b id="boardmark">3</b><span id="boardtext"></span></div>
+  <div id="wheel" hidden><div class="strip"></div></div>
   <div id="msg"></div>
   <div id="call"></div>
   <div id="spot" hidden><i></i><span></span></div>
@@ -44,7 +45,7 @@
     <h1><img src="/assets/ui/logo.png" alt="GIBBED"></h1>
     <form id="join">
       <div id="list">
-        <button id="go" type="submit" data-help="Todos contra todos. Crea tu sala o entra en otra.">Jugar</button>
+        <button id="go" type="submit" data-help="Todos contra todos o por equipos. Crea tu sala o entra en otra.">Jugar</button>
         <button type="button" class="toshop" data-help="Abre cajas con los puntos que ganas jugando y elige tu skin y tu baile."><span>Colección</span><span class="points"></span></button>
         <button type="button" data-tab="keys" data-help="Teclas para moverte, disparar y bailar.">Controles</button>
         <button type="button" data-tab="top" data-help="Quién ha ganado más rondas en este servidor.">Clasificación</button>
@@ -107,6 +108,14 @@
   <fieldset data-c="bots" class="line"><legend>Bots</legend><div class="count"></div></fieldset>
   <fieldset data-c="level" class="line"><legend>Dificultad</legend><div class="levels"></div></fieldset>
   <div class="row"><button type="button" id="ready" data-help="Si todo el mundo está listo, la partida empieza ya."></button><button type="button" class="toshop" data-help="Abre cajas o cámbiate de skin mientras se vota."><span>Colección</span><span class="points"></span></button><button type="button" class="thumb" data-chat>Chat</button><button type="button" class="thumb" data-mic>Hablar</button><button type="button" id="voteinvite" data-help="Copia el mensaje para invitar a tu sala.">Invitar</button><button type="button" id="voteleave" data-help="Deja la partida.">Salir</button></div>
+</section>
+
+<section id="teams" class="deck wide" hidden aria-labelledby="teamstitle">
+  <header><h2 id="teamstitle">Elige equipo</h2><div class="bar"><i></i></div><span id="teamtime"></span></header>
+  <p id="teaminfo" role="status"></p>
+  <div class="sides"><button type="button" data-o="1" class="t1"><b>Azul</b><small></small><span></span></button><button type="button" data-o="2" class="t2"><b>Rojo</b><small></small><span></span></button></div>
+  <button type="button" data-o="0" class="any" data-help="Te ponemos donde haga falta gente."><b>Me da igual</b><span></span></button>
+  <div class="row"><button type="button" class="thumb" data-chat>Chat</button><button type="button" class="thumb" data-mic>Hablar</button><button type="button" id="teamleave" data-help="Deja la partida.">Salir</button></div>
 </section>
 
 <section id="shop" class="deck wide" hidden aria-labelledby="shoptitle">
