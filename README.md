@@ -87,7 +87,7 @@ Sale al entrar en una sala vacía y después de cada ronda. Hay 25 segundos para
 
 ## Cajas, skins, bailes y cuchillos
 
-Las 30 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+Las 31 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
 
 | Puntos por ronda | |
 | --- | --- |
@@ -262,15 +262,13 @@ Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonc
 - `public/`: el juego (three.js, sin compilación). Las texturas de los mapas se generan por código y la luz se calcula al construir cada mapa.
 - `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
 - `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
-- `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las 23 armas del suelo de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
+- `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las armas de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
 - `tools/build-bodies.py` (`npm run build:bodies`, con Python, numpy, opencv-python y pillow): modela los personajes a partir de sus láminas de `source-models/cuerpos/`, con las vistas de frente, de lado y de espaldas, y les pone el esqueleto. Una ropa nueva es otra lámina del mismo muñeco en la misma postura, apuntada en `BODIES`. Después hay que rehacer las fotos con `npm run build:portraits`.
-- `tools/build-models.mjs` (`npm run build:models`): convierte los GLB del revólver y la escopeta y separa sus piezas móviles.
 - `tools/process-sounds.mjs`: recorta y normaliza las tomas de `source-sounds/`. Con nombres detrás (`node tools/process-sounds.mjs deagle caza`) solo rehace esos.
 - `npm test`: pruebas de reglas, armas, mapas y votación, y una ronda corta con dos clientes por red.
 
 ## Créditos y licencias
 
-- «PSX Revolver», de Timnuts, y «PSX Double Barrel Shotgun», de Charckes: licencia estándar de Sketchfab. Se pueden usar dentro del juego, pero no redistribuir los modelos sueltos, así que sus GLB originales no están en el repositorio. Solo hacen falta para repetir `npm run build:models`: descárgalos de Sketchfab y ponlos en `source-models/` como `psx_revolver.glb` y `psx_double_barrel_shotgun.glb`.
 - Sonidos y megafonía creados con ElevenLabs.
 - Letras de los menús y del marcador: [MGS1 Fonts](https://gleeson.itch.io/mgs1-fonts), de Andrew Gleeson, con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Modificadas: se les han añadido las letras y signos del español, y conservan esa licencia ([texto](public/assets/fonts/LICENSE.txt)).
 - En los carteles de los mapas, VT323 y Silkscreen (OFL). Motor: three.js (MIT).

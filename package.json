@@ -10,7 +10,6 @@
     "build:ui": "python tools/build-ui.py",
     "build:web": "node tools/build-web.mjs",
     "build:portraits": "node tools/portraits.mjs",
-    "build:models": "node tools/build-models.mjs",
     "build:bodies": "python tools/build-bodies.py",
     "build:weapons": "python tools/build-weapons.py"
   },
@@ -22,8 +21,5 @@
     "@fontsource/vt323": "^5.3.1",
     "three": "^0.188.0",
     "ws": "^8.23.4"
-  },
-  "devDependencies": {
-    "sharp": "^0.35.6"
   }
 }
