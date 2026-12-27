@@ -6,3 +6,6 @@ test('la ficha de la aplicación apunta a iconos que existen', () => { const m =
 test('el móvil ya no se queda fuera', () => { assert.doesNotMatch(html, /id="phone"/); assert.match(html, /<script type="module" src="[^"]*main\.js"/); });
 test('el disparo automático va el primero en los ajustes: abajo lo tapaban los botones de la pausa', () => { const hud = read('js/hud.js'); assert.ok(hud.indexOf("'Disparo automático'") < hud.indexOf('...OPTS.map(')); assert.match(main, /change\(on\) \{ paintMenu\(\); paintPause\(\);/); });
 test('en la carrera de armas solo sale el arma de turno', () => { assert.match(read('css/game.css'), /html\.touch #slots\.race li:not\(\.on\) \{ display: none; \}/); });
+test('el dibujo mide lo mismo que la capa de la mira, también en iPhone con la barra del navegador a la vista', async () => { // con 100vh, el centro del dibujo quedaba por debajo de la mira y no disparaba sola
+  const { readFileSync } = await import('node:fs'), css = readFileSync(new URL('../public/css/game.css', import.meta.url), 'utf8'), rule = s => css.match(new RegExp(`${s} \\{([^}]*)\\}`))[1]; for (const s of ['#view', '#hud']) { assert.match(rule(s), /position: fixed; inset: 0/, s); assert.doesNotMatch(rule(s), /\d[sdl]?v[hw]\b/, s); } assert.match(rule('#view'), /width: 100%; height: 100%/);
+});

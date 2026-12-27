@@ -8,7 +8,7 @@
 html { font-size: 16px; } @media (min-width: 1600px) and (min-height: 860px) { html { font-size: 24px; } } @media (min-width: 2400px) and (min-height: 1200px) { html { font-size: 32px; } }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #020504; } body { color: var(--paper); font: 1rem/1.5 var(--hud); -webkit-font-smoothing: none; font-smooth: never; user-select: none; }
-#view { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: block; }
+/* en %, no en vh: en iPhone 100vh cuenta también lo que tapa la barra del navegador, y el centro del dibujo quedaba por debajo de la mira */ #view { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 h1, h2, h3, b, p { margin: 0; font-weight: 400; font-size: 1rem; } img { display: block; image-rendering: pixelated; }
 h2, #go, .tag { font-family: var(--codec); }
 button, input { font: inherit; color: inherit; border-radius: 0; }
