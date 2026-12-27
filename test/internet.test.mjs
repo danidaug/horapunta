@@ -51,3 +51,9 @@ test('en internet: todo comprimido, guardado por versión y con límites', { tim
     const t0 = Date.now(), idle = await join('4.4.4.7', {}, false); assert.equal(idle[0].t, 'cerrado'); assert.ok(Date.now() - t0 > 8000 && Date.now() - t0 < 13000, 'quien no entra se va'); assert.equal(ws.readyState, 1); assert.equal(srv.exitCode, null);
   } finally { srv.kill(); }
 });
+test('la presentación del menú y los buscadores van al día: mapas, modos, armas y personajes', async () => {
+  const read = f => fs.readFileSync(path.join(root, 'public', f), 'utf8'), h = read('index.html'), tab = h.slice(h.indexOf('id="tab-about"'), h.indexOf('id="tab-credits"')), { MAPS } = await import('../shared/map.js'), { MODES, WEAPONS } = await import('../shared/config.js'), maps = Object.values(MAPS).map(m => m.INFO.name), modes = Object.values(MODES).map(m => m.name), guns = WEAPONS.slice(1).map(w => w.name);
+  for (const n of [...maps, ...modes]) assert.ok(tab.includes(`<dt>${n}</dt>`), n); for (const n of guns) assert.ok(tab.toLowerCase().includes(n.toLowerCase()), n); for (const t of [`${maps.length} mapas`, `${modes.length} modos`, `${guns.length} armas`, `${CHARACTERS.length} personajes`]) assert.ok(tab.includes(t), t);
+  const home = h.match(/rel="canonical" href="([^"]+)"/)[1]; assert.ok(read('sitemap.xml').includes(`<loc>${home}</loc>`)); assert.ok(read('robots.txt').includes(`Sitemap: ${home}sitemap.xml`)); assert.equal(JSON.parse(h.match(/ld\+json">(.*?)<\/script>/)[1]).url, home);
+  const img = h.match(/og:image" content="([^"]+)"/)[1]; assert.ok(img.startsWith(home)); assert.ok(fs.statSync(path.join(root, 'public', img.slice(home.length))).size < 300e3); // WhatsApp no enseña las que pesan mucho
+});

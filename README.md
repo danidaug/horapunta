@@ -31,6 +31,8 @@ Hace falta un servidor con Node 18.17 o superior y WebSocket. No necesita base d
 
 La página puede ir aparte, en Vercel, que la sirve más rápido: `vercel.json` y `npm run build:web` dejan en `dist/` lo necesario, y las partidas siguen en Render. Vercel no sirve para las partidas. La dirección del servidor va en la variable `GAME_SERVER` (por defecto, `https://gibbed.onrender.com`). Al publicar una versión nueva hay que publicar en los dos sitios. Las visitas se ven en el panel de Vercel, en *Analytics*: el contador solo se añade al construir allí, no en la red local ni en Render. La página que sirve Render también funciona sola.
 
+Para los buscadores y la vista previa al compartir están el título y las etiquetas de `public/index.html`, el apartado «El juego» del menú, `public/robots.txt`, `public/sitemap.xml` y `public/compartir.jpg` (1200 × 630). Llevan escrita la dirección `https://gibbed.vercel.app/`: si cambia, hay que cambiarla en `index.html`, `robots.txt` y `sitemap.xml`. `npm test` avisa si el texto del menú se queda atrás al añadir mapas, modos, armas o personajes.
+
 Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás de un proxy. Solo debe usarse así: sin proxy, cualquiera podría falsear su dirección.
 
 - **Carga**: los archivos van comprimidos y con la versión en la dirección (`/assets/v-…/`), así que el navegador los guarda y solo vuelve a pedir lo que cambia. Lo hace `server/files.js`, sin pasos de compilación.
