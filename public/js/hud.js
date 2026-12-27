@@ -6,6 +6,11 @@ export const says = (w, i) => MAP.words?.[w]?.[i]; // cada mapa puede llamar a s
 export const rank = l => [...l].sort((a, b) => (b.r ?? 0) - (a.r ?? 0) || b.k - a.k || a.d - b.d || a.id - b.id);
 const named = (name, t) => t ? el('span', 't' + t, name) : name; // el nombre, del color de su equipo
 export const gunpic = w => { const i = el('i', 'gunpic'); i.style.backgroundPosition = `${w % 8 / 7 * 100}% ${Math.floor(w / 8) / 3 * 100}%`; return i; }; // foto de un arma: public/assets/ui/armas.png, 8 por fila
+const turn = (r, a) => [r * Math.sin(a), -r * Math.cos(a)].map(v => v.toFixed(2)).join(' '), OCT = '-128 -58 -92 -98 92 -98 128 -58 128 58 92 98 -92 98 -128 58', LENS = `<svg viewBox="-132 -103 264 206"><defs><radialGradient id="lensg"><stop offset=".55" stop-color="#5fe9ff" stop-opacity="0"/><stop offset="1" stop-color="#2aa6d8" stop-opacity=".3"/></radialGradient></defs>
+  <path class="wall" fill-rule="evenodd" d="M-2000 -2000H2000V2000H-2000ZM${OCT}Z"/><path class="tint" fill="url(#lensg)" d="M${OCT}Z"/><path class="rim" d="M${OCT}Z"/><path class="rim in" d="M-122 -34V-55L-89 -92H-52M122 -34V-55L89 -92H52M-122 34V55L-89 92H-52M122 34V55L89 92H52"/>
+  <path class="mil" d="M-122 -24H-117M-122 -12H-117M-122 0H-112M-122 12H-117M-122 24H-117M122 -24H117M122 -12H117M122 0H112M122 12H117M122 24H117M-24 -92V-88M-12 -92V-88M0 -92V-84M12 -92V-88M24 -92V-88"/>
+  <g class="ring">${Array.from({ length: 24 }, (_, i) => { const a = (i + .16) / 24 * Math.PI * 2, b = (i + .84) / 24 * Math.PI * 2; return `<path d="M${turn(27, a)}L${turn(27, b)}L${turn(30, b)}L${turn(30, a)}Z"/>`; }).join('')}</g>
+  <g class="jaws"><path d="M-6 -13L-13 -13L-13 -6"/><path d="M6 -13L13 -13L13 -6"/><path d="M-6 13L-13 13L-13 6"/><path d="M6 13L13 13L13 6"/></g><path class="hair" d="M-22 0H-5M22 0H5M0 22V5M0 -22V-5"/><rect class="dot" x="-.8" y="-.8" width="1.6" height="1.6"/></svg><b class="dist"></b><span class="cells"></span><small class="say"></small>`;
 export const HUD = {
   last: {},
   put(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } },
@@ -17,6 +22,13 @@ export const HUD = {
   grab(name) { const g = $('#grab'); g.hidden = !name; if (name) this.put('#grab span', name); },
   charge(k) { const c = $('#charge'); c.hidden = !(k > 0); if (k > 0) { c.firstChild.style.width = Math.min(100, k * 100).toFixed(0) + '%'; c.classList.toggle('full', k >= 1); } },
   scope(on) { const s = $('#scope'); if (s.hidden === on) s.hidden = !on; },
+  // visor del atraviesamuros. k: carga, de 0 a 1; d: metros hasta lo que hay delante (null, más allá del alcance); far: alcance; mag y max: tiros; hot: hay un rival en la mira; busy: aún no se puede volver a cargar
+  lens(q) {
+    const L = $('#lens'); if (L.hidden === !!q) L.hidden = !q; if (!q) return; if (!L.firstChild) L.innerHTML = LENS;
+    const n = q.k >= 1 ? 24 : Math.floor(q.k * 24), id = [n, q.d, q.mag, q.hot, q.busy].join(); if (id === L.dataset.id) return; L.dataset.id = id; L.style.setProperty('--k', n / 24); L.classList.toggle('full', n === 24); L.classList.toggle('hot', !!q.hot); L.classList.toggle('far', q.d === null);
+    L.querySelectorAll('.ring path').forEach((p, i) => p.classList.toggle('on', i < n)); L.querySelector('.dist').textContent = q.d === null ? `+${q.far} m` : `${q.d} m`; const c = L.querySelector('.cells'); if (c.children.length !== q.max) c.replaceChildren(...Array.from({ length: q.max }, () => el('i'))); [...c.children].forEach((e, i) => e.classList.toggle('on', i < q.mag));
+    L.querySelector('.say').textContent = !q.mag ? 'Sin batería' : q.busy ? 'Enfriando' : n ? `Carga ${Math.round(n / 24 * 100)} %` : 'Listo';
+  },
   spread(g) { $('#cross').style.setProperty('--g', g.toFixed(1) + 'px'); }, cross(on) { $('#cross').hidden = !on; }, hot(on) { if (this.last.hot !== on) { this.last.hot = on; $('#cross').classList.toggle('hot', on); } }, // en rojo: hay un rival en la mira
   mark(kind) { const m = $('#mark'); m.className = ''; void m.offsetWidth; m.className = 'on ' + (kind || ''); },
   hurt(angle) { const i = el('i'); i.style.transform = `rotate(${angle}rad)`; $('#hurtdir').append(i); setTimeout(() => i.remove(), 1000); },
