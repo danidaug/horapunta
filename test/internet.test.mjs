@@ -57,3 +57,7 @@ test('la presentación del menú y los buscadores van al día: mapas, modos, arm
   const home = h.match(/rel="canonical" href="([^"]+)"/)[1]; assert.ok(read('sitemap.xml').includes(`<loc>${home}</loc>`)); assert.ok(read('robots.txt').includes(`Sitemap: ${home}sitemap.xml`)); assert.equal(JSON.parse(h.match(/ld\+json">(.*?)<\/script>/)[1]).url, home);
   const img = h.match(/og:image" content="([^"]+)"/)[1]; assert.ok(img.startsWith(home)); assert.ok(fs.statSync(path.join(root, 'public', img.slice(home.length))).size < 300e3); // WhatsApp no enseña las que pesan mucho
 });
+test('Vercel: solo se guardan un año los archivos que existen, nunca un «no encontrado»', () => {
+  const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')), hit = v.routes.findIndex(r => r.handle === 'hit'), long = v.routes.findIndex(r => /immutable/.test(r.headers?.['Cache-Control'])); assert.equal(v.headers, undefined); assert.ok(hit >= 0 && long > hit); assert.ok(!v.routes.slice(hit + 1).some(r => r.handle));
+  const re = new RegExp(`^${v.routes[long].src}$`); for (const u of ['/js/v-421942a257/main.js', '/assets/v-f3fbefaddf/ui/logo.png', '/vendor/v-f3fbefaddf/three/three.module.js']) assert.ok(re.test(u), u); for (const u of ['/', '/index.html', '/robots.txt', '/compartir.jpg']) assert.ok(!re.test(u), u);
+});

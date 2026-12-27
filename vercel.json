@@ -5,8 +5,10 @@
   "buildCommand": "node tools/build-web.mjs",
   "outputDirectory": "dist",
   "git": { "deploymentEnabled": false },
-  "headers": [
-    { "source": "/(assets|vendor|js|css|shared)/v-(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }] }
+  "routes": [
+    { "src": "/.*", "headers": { "X-Content-Type-Options": "nosniff" }, "continue": true },
+    { "handle": "filesystem" },
+    { "handle": "hit" },
+    { "src": "/(?:assets|vendor|js|css|shared)/v-.*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true }
   ]
 }
