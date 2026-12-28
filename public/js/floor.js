@@ -1,12 +1,12 @@
 // Armas por el suelo, proyectiles y armas en el aire, minas y bombas puestas, y fuegos.
-import * as THREE from 'three'; import { FLOOR, WEAPONS } from '/shared/config.js'; import { flyAt, rayWorld } from '/shared/physics.js'; import { Gun } from './models.js'; import { dynamic } from './psx.js'; import * as TX from './textures.js';
+import * as THREE from 'three'; import { FLOOR, WEAPONS, GOBLIN, INTERP_MS } from '/shared/config.js'; import { Goblin } from './goblin.js'; import { flyAt, rayWorld } from '/shared/physics.js'; import { Gun } from './models.js'; import { dynamic } from './psx.js'; import * as TX from './textures.js';
 const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), clearAll = s => { for (const n of [...s.l.keys()]) s.drop(n); };
 let glow = null; const halo = (c, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), dynamic(glow ??= TX.glow(), { add: true, flat: true })); m.material.uniforms.uAmb.value.set(...c); return m; }, mats = g => [g.mat, ...g.extra];
 
 export class Floor { // l: número → { w, p, m (munición), two }
   constructor(scene) { this.scene = scene; this.l = new Map(); }
   set({ n, w, p, m, two }) {
-    this.drop(n); const g = new Gun(WEAPONS[w].id), o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
+    this.drop(n); const g = new Gun(WEAPONS[w].id); if (g.den) { g.den.count = m; g.den.fill(true); } const o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
     turn.scale.setScalar(w === 8 || w === 7 || w === 12 ? 1.05 : [3, 9, 17, 21, 24].includes(w) ? 1.7 : w === 22 || w === 23 ? 1.5 : 1.25); o.add(turn, h); o.position.set(...p); this.scene.add(o); this.l.set(n, { n, w, p, m, two, g, g2, o, turn, h });
   }
   drop(n) { const x = this.l.get(n); if (!x) return; this.l.delete(n); this.scene.remove(x.o); x.g.dispose(); x.g2?.dispose(); x.h.material.dispose(); x.h.geometry.dispose(); }
@@ -19,10 +19,14 @@ export class Floor { // l: número → { w, p, m (munición), two }
 
 const NOFOG = { value: new THREE.Vector2(900, 1000) }, flare = (h, p, cam, k) => { h.material.uniforms.uFogR = NOFOG; h.position.set(...p); h.quaternion.copy(cam.quaternion); h.scale.setScalar(k * (1 + Math.min(1.6, cam.position.distanceTo(h.position) * .05)) * (.85 + Math.random() * .3)); }; // la bengala se ve a través de la niebla
 
+function flung() { // un goblin por los aires, con el mismo trato que cualquier otro proyectil: gira sobre la barriga y crece hasta su tamaño
+  const b = new Goblin(GOBLIN.h), o = new THREE.Group(); b.o.position.y = -.2; b.set('fly'); b.since = 9; o.add(b.o); return { o, b, mat: b.mat, extra: [], t: 0, update(dt) { this.t += dt; b.scale(Math.min(1, .55 + this.t * 2.2)); b.update(dt); }, dispose() { b.dispose(); } };
+}
+
 export class Flights { // la posición sale de la misma fórmula que en el servidor
   constructor(scene, fx, audio, station, bodies, hand) { Object.assign(this, { scene, fx, audio, station, bodies, hand /* dónde tiene alguien el arma y el pecho */, l: new Map(), stuck: [], pulls: [] }); }
   set(m, from) { // from: de dónde parece salir (la boca del arma)
-    const g = new Gun({ rocket: 'shell', gra: 'gra', virote: 'virote', disco: 'disco', harpon: 'harpon', luz: 'luz', bomba: 'bomba', botella: 'botella', estrella: 'estrella', destello: 'destello', orbe: 'orbe' }[m.k] || WEAPONS[m.w].id), h = m.k === 'rocket' ? halo([1.3, .7, .25], .9) : m.k === 'luz' ? halo([1.5, .4, .3], 1.5) : m.k === 'orbe' ? halo([.9, .45, 1.5], .75) : null; this.scene.add(g.o); if (h) this.scene.add(h); this.l.set(m.n, { ...m, gun: g, h, at: [...m.p], off: from ? from.map((v, i) => v - m.p[i]) : [0, 0, 0], puff: 0 });
+    const g = m.k === 'goblin' ? flung() : new Gun({ rocket: 'shell', gra: 'gra', virote: 'virote', disco: 'disco', harpon: 'harpon', luz: 'luz', bomba: 'bomba', botella: 'botella', estrella: 'estrella', destello: 'destello', orbe: 'orbe' }[m.k] || WEAPONS[m.w].id), h = m.k === 'rocket' ? halo([1.3, .7, .25], .9) : m.k === 'luz' ? halo([1.5, .4, .3], 1.5) : m.k === 'orbe' ? halo([.9, .45, 1.5], .75) : null; this.scene.add(g.o); if (h) this.scene.add(h); this.l.set(m.n, { ...m, gun: g, h, at: [...m.p], off: from ? from.map((v, i) => v - m.p[i]) : [0, 0, 0], puff: 0 });
   }
   bounce(m) { // cambia de rumbo: rebota o cruza un portal (pt)
     const x = this.l.get(m.n); if (!x) return; Object.assign(x, { p: m.p, v: m.v, t0: m.t0, at: [...m.p], off: [0, 0, 0], stop: false, spun: (x.spun || 0) + Math.max(0, m.t0 - x.t0) }); if (m.g !== undefined) x.g = m.g; if (m.pt) { this.audio.play('cruce', { p: m.p, vol: .5, rate: 1.3, ref: 4 }); return; }
@@ -47,6 +51,7 @@ export class Flights { // la posición sale de la misma fórmula que en el servi
       else if (x.k === 'luz') { o.lookAt(q[0] - x.v[0], q[1] - x.v[1] + x.g * Math.max(0, e), q[2] - x.v[2]); flare(x.h, q, cam, 1); this.fx.glow(q, 13, [1.8, .45, .32]); if ((x.puff -= dt) <= 0 && !x.stop) { x.puff = .02; this.fx.part('smoke', q, [Math.random() * .4 - .2, .3, Math.random() * .4 - .2], { life: .8, size: .1, grow: .5, op: .5 }); } }
       else if (x.k === 'destello') { if (Math.hypot(x.v[0], x.v[2]) + Math.abs(x.v[1]) > .3) x.roll = ((x.spun || 0) + e) * -9; o.rotation.set(x.g ? x.roll : Math.PI / 2, x.g ? 0 : Math.atan2(x.v[0], x.v[2]) + (x.roll || 0) * .2, 0); if ((x.puff -= dt) <= 0) { x.puff = .05; this.fx.part('smoke', q, [0, .3, 0], { life: .4, size: .05, grow: .2, op: .4 }); } }
       else if (x.k === 'orbe') { o.rotation.set(e * 3, e * 5, 0); x.h.position.set(...q); x.h.quaternion.copy(cam.quaternion); x.h.scale.setScalar(.9 + .25 * Math.sin(e * 30)); this.fx.glow(q, 7, [.7, .35, 1.2]); if ((x.puff -= dt) <= 0 && !x.stop) { x.puff = .018; const a = e * 22, s = this.fx.part('spark', [q[0] + Math.cos(a) * .14, q[1] + Math.sin(a) * .14, q[2]], [0, .2, 0], { life: .45, size: .13, grow: -.1 }); s.m.material.uniforms.uAmb.value.set(...(Math.random() < .3 ? [1.4, 1.1, .5] : [.9, .4, 1.6])); } this.audio.loop('fly' + n, 'portal', { p: q, vol: .5, ref: 3, rate: 1.7 }); }
+      else if (x.k === 'goblin') { o.rotation.set(e * -8.5, Math.atan2(-x.v[0], -x.v[2]), Math.sin(e * 5) * .35, 'YXZ'); this.audio.loop('fly' + n, 'gob_grito', { p: q, vol: 1, ref: 4, rate: .92 + n % 5 * .05 }); if ((x.puff -= dt) <= 0) { x.puff = .07; const a = this.fx.part('spark', q, [Math.random() - .5, .6, Math.random() - .5], { life: .3, size: .05, g: 6 }); a?.m?.material.uniforms.uAmb.value.set(.6, 1, .5); } } // va dejando babas
       else if (x.k === 'bomba') o.rotation.set(e * -7, e * 3, 0);
       else if (x.k === 'botella') { o.rotation.set(e * -11, e * 2, 0); if ((x.puff -= dt) <= 0) { x.puff = .03; this.fx.fire(q, [0, .5, 0], { life: .25, size: .1, grow: .2 }); } this.fx.glow(q, 5, [.7, .4, .12]); }
       else if (x.k === 'gra') { o.rotation.set(e * -9, e * 4, 0); if ((x.puff -= dt) <= 0 && !x.stop) { x.puff = .035; this.fx.part('smoke', q, [0, .2, 0], { life: .5, size: .08, grow: .3, op: .45 }); } }
@@ -80,4 +85,38 @@ export class Mines { // también las bombas lapa, que van pegadas a una pared o 
   drop(n) { const x = this.l.get(n); if (!x) return; this.l.delete(n); this.scene.remove(x.g.o, x.h); x.g.dispose(); x.h.material.dispose(); x.h.geometry.dispose(); }
   clear() { clearAll(this); }
   update(dt, t, cam) { for (const x of this.l.values()) { if (x.on) { const b = this.body(x.on); x.g.o.visible = !!b && !b.me; if (b) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), o = x.off, q = [b.p[0] + o[0] * c + o[2] * s, b.p[1] + Math.min(o[1], b.h), b.p[2] - o[0] * s + o[2] * c], n = V(q[0] - b.p[0], 0, q[2] - b.p[2]).normalize(); if (!n.lengthSq()) n.set(0, 1, 0); x.g.o.position.set(...q); x.g.o.quaternion.setFromUnitVectors(UP, n); x.h.position.set(q[0] + n.x * .08, q[1], q[2] + n.z * .08); } } x.g.update(dt); const on = t >= x.at; x.h.quaternion.copy(cam.quaternion); x.h.visible = x.g.o.visible && on ? x.g.time % .9 < .16 : (t * 9) % 1 < .5; for (const m of mats(x.g)) this.station.light(x.g.o.position.toArray(), m, 1.35); } }
+}
+
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), CLING = [[-.42, -.41, -.62, .5], [.43, -.43, -.6, -.5], [-.23, -.5, -.56, .3], [.2, -.51, -.55, -.3]]; // por dónde se te suben en primera persona: sitio y giro
+export class Goblins { // los que ya corren por el suelo y los que van agarrados a alguien
+  constructor(scene, fx, audio, station, body, vm) { Object.assign(this, { scene, fx, audio, station, body, vm, l: new Map(), dead: [] }); }
+  set(m) { // nace, se agarra o se suelta
+    let x = this.l.get(m.n); if (!x) { const g = new Goblin(GOBLIN.h); g.set('run'); this.scene.add(g.o); x = { n: m.n, id: m.id, g, buf: [], p: [...m.p], y: m.y, born: 0, noise: Math.random() * .4, sp: 0 }; this.l.set(m.n, x); } const was = x.on; x.id = m.id; x.on = m.on; x.off = m.off; x.t0 = m.t0; x.mix = 0; x.from = [...x.p]; x.fromY = x.y; if (!m.on) { x.buf = []; x.to = [...m.p]; if (was) x.free = 1; }
+    if (m.on) { x.g.set('bite'); this.audio.play('gob_risa', { p: m.p, vol: .9, rate: 1.2, ref: 3 }); } else x.g.set('run'); this.home(x, this.scene); return x;
+  }
+  home(x, to) { if (x.g.o.parent !== to) { to.add(x.g.o); x.g.o.rotation.set(0, 0, 0); x.g.scale(1); } }
+  snap(T, g = []) { for (const [n, a, b, c, y, land] of g) { const x = this.l.get(n); if (x && !x.on) x.buf.push({ T, p: [a, b, c], y, land }); } }
+  drop(n, m) { // k: 1, lo han matado: sale despedido y se queda tieso un momento
+    const x = this.l.get(n); if (!x) return; this.l.delete(n); this.audio.stop('gob' + n); const p = m?.p || x.p; if (!m) { x.g.dispose(); return; } this.home(x, this.scene); if (m.k) { this.audio.play('gob_ay', { p, vol: 1.1, ref: 5 }); this.fx.blood([p[0], p[1] + .25, p[2]], [0, .5, 0], 34); x.g.set('dead'); const a = Math.random() * 6.3; this.dead.push({ g: x.g, p: [...p], v: [Math.cos(a) * 1.6, 3.4, Math.sin(a) * 1.6], y: x.y, t: 0, spin: 0, floor: x.on ? null : p[1] }); } else { this.audio.play('poof', { p, vol: .4, rate: 1.5, ref: 3 }); for (let i = 0; i < 7; i++) this.fx.part('smoke', [p[0], p[1] + .2, p[2]], [Math.random() - .5, .5, Math.random() - .5], { life: .6, size: .16, grow: .4, op: .5 }); x.g.dispose(); }
+  }
+  clear() { for (const n of [...this.l.keys()]) this.drop(n); for (const d of this.dead) d.g.dispose(); this.dead = []; }
+  on(id) { let n = 0; for (const x of this.l.values()) if (x.on === id) n++; return n; }
+  boxes(foe) { const l = []; for (const x of this.l.values()) if (!x.on && foe(x.id)) l.push([x.p[0] - GOBLIN.w, x.p[1], x.p[2] - GOBLIN.w, x.p[0] + GOBLIN.w, x.p[1] + GOBLIN.h + .04, x.p[2] + GOBLIN.w]); return l; }
+  update(dt, t, cam) {
+    const rt = t - INTERP_MS / 1000; let mine = 0; for (const x of this.l.values()) {
+      x.born += dt; x.mix = Math.min(1, x.mix + dt / .14); const g = x.g, k = x.mix * x.mix * (3 - 2 * x.mix); let bite = 0;
+      if (x.on) { // el mordisco cierra justo cuando el servidor quita la vida
+        const b = this.body(x.on); g.o.visible = !!b; if (!b) continue; bite = ((t - x.t0) / GOBLIN.every % 1 + 1) % 1; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), [ox, oy, oz] = x.off, wx = ox * c + oz * s, wz = -ox * s + oz * c, q = [b.p[0] + wx, b.p[1] + oy * Math.min(1, b.h / 1.6), b.p[2] + wz], y = Math.atan2(wx, wz);
+        if (b.me) { const C = CLING[mine++ % CLING.length], hop = 1 - k, lunge = Math.max(0, Math.sin(bite * Math.PI)) * .03; this.home(x, this.vm.scene); g.scale(.72); g.o.position.set(C[0] * (1 + hop * .5) - Math.sign(C[0]) * lunge, C[1] - hop * .4 + Math.sin(g.t * 5) * .006, C[2] + lunge); g.o.rotation.set(-.25, Math.PI + C[3] * 1.5, Math.sign(C[0]) * -.2, 'YXZ'); g.o.visible = this.vm.visible; this.station.light(b.p, g.mat, .95); x.p = q; g.update(dt, { bite }); }
+        else { this.home(x, this.scene); x.p = x.from.map((v, i) => v + (q[i] - v) * k); x.y = x.fromY + wrap(y - x.fromY) * k; }
+        if ((x.noise -= dt) <= 0) { x.noise = 1.2 + Math.random() * 1.8; this.audio.play(Math.random() < .5 ? 'gob_risa' : 'gob_pelea', { p: x.p, vol: .55, rate: 1.1, ref: 2.5 }); } if (b.me) continue;
+      } else {
+        g.o.visible = true; const B = x.buf; while (B.length > 2 && B[1].T <= rt) B.shift(); let sp = 0; if (B.length) { const a = B[0], c = B[1] || a, u = c === a ? 0 : Math.max(0, Math.min(1.4, (rt - a.T) / (c.T - a.T))), far = Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) > 2.5, q = far ? [...c.p] : a.p.map((v, i) => v + (c.p[i] - v) * u); if (c !== a && !far) sp = Math.hypot(c.p[0] - a.p[0], c.p[2] - a.p[2]) / (c.T - a.T); x.air = !c.land; if (x.free) x.free = 0; x.p = k < 1 ? x.from.map((v, i) => v + (q[i] - v) * k) : q; x.y += wrap(a.y + wrap(c.y - a.y) * u - x.y) * Math.min(1, dt * 14); }
+        else if (x.to) x.p = x.from.map((v, i) => v + (x.to[i] - v) * k); x.sp += (sp - x.sp) * Math.min(1, dt * 12); g.set(x.air && sp > 5.5 ? 'fly' : x.sp > .5 || x.born < .3 ? 'run' : 'idle');
+        if ((x.noise -= dt) <= 0) { x.noise = .7 + Math.random() * .9; this.audio.play('gob_risa', { p: x.p, vol: .9, rate: .95 + x.n % 4 * .07, vary: .1, ref: 4 }); } const st = Math.floor(g.ph / Math.PI); if (x.st !== st && !x.air && x.sp > 1) { x.st = st; this.audio.play('step', { p: x.p, vol: .28, rate: 1.9, vary: .15, ref: 2 }); if (st % 2) this.fx.part('smoke', x.p, [0, .3, 0], { life: .3, size: .07, grow: .2, op: .3 }); }
+      }
+      g.o.position.set(...x.p); g.o.rotation.set(0, x.y, 0); this.station.light([x.p[0], x.p[1] + .3, x.p[2]], g.mat, 1); g.update(dt, { speed: x.sp, bite });
+    }
+    this.dead = this.dead.filter(d => { d.t += dt; if (d.t > 3.2) { d.g.dispose(); return false; } if (!d.rest) { d.v[1] -= 12 * dt; const l = Math.hypot(...d.v) * dt, h = l > 1e-5 && rayWorld([d.p[0], d.p[1] + .12, d.p[2]], d.v.map(v => v * dt / l), l + .1); if (h) { if (h.a === 1 && d.v[1] < 0) { d.rest = true; } else { d.v[0] *= -.3; d.v[2] *= -.3; } } else d.p = d.p.map((v, i) => v + d.v[i] * dt); d.spin = Math.min(Math.PI / 2, d.spin + dt * 5); } else d.spin += (Math.PI / 2 - d.spin) * Math.min(1, dt * 14); const o = d.g.o; o.position.set(d.p[0], d.p[1] + .06 - Math.max(0, d.t - 2.6) * .3, d.p[2]); o.rotation.set(d.spin, d.y, 0, 'YXZ'); d.g.scale(1); this.station.light([d.p[0], d.p[1] + .3, d.p[2]], d.g.mat, 1); d.g.update(dt); return true; });
+  }
 }

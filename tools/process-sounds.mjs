@@ -31,7 +31,8 @@ const PLAN = {
   rebote: [[1, 3, 4], { max: 1 }], disco: [[1], { loop: [0, 3], fade: .4 }], clavar: [[1, 2, 4], { drive: 1.4 }], enganche: [[2, 3], { gain: .8 }], romper: [[2, 3, 4], { drive: 1.8, max: 1.6 }], pegar: [[1, 2], { drive: 1.6 }], fuego: [[3], { loop: [0, 5], fade: .5, level: true }],
   // portales, cegadora, rayos y bastón mágico
   portales: [[1, 2, 4], { drive: 1.6, max: 1.5, gain: .85 }], cruce: [[2, 3, 4], { rev: true, drive: 1.3 }], portal: [[1], { loop: [1, 8], fade: 1, level: true }], cegadora: [[1, 2, 3, 4], { max: .4 }], destello: [[1, 2, 3, 4], { drive: 3 }], bote: [[1, 2, 3, 4], { gain: .8 }],
-  rayos: [[1], { loop: [1, 8], fade: .6, drive: 1.4, gain: .8 }], baston: [[1, 3, 4], { drive: 1.6 }], poof: [[1, 2, 3, 4], { drive: 1.4 }], gallina: [[1, 3, 2, 4], { max: 1.3 }], graznido: [[2, 3, 4], { from: [1.85, 1.6, 1.85], drive: 1.4 }],
+  rayos: [[1], { loop: [1, 8], fade: .6, drive: 1.4, gain: .8 }], baston: [[1, 3, 4], { drive: 1.6 }],
+  cubo: [[2, 4, 3], { from: [.45, .6, .28], max: .62, drive: 1.3 }], gob_grito: [[1, 2, 3, 4], { drive: 1.5 }], gob_risa: [[1, 3, 4, 2], { drive: 1.5, max: .95 }], gob_pelea: [[1, 2, 3, 4], { drive: 1.7, max: 1.6 }], gob_muerde: [[2, 4, 1, 3], { from: [.2, .2, .7, .6], max: .4, drive: 1.6 }], gob_ay: [[2, 4, 1, 3], { max: 1.1, drive: 1.4 }], poof: [[1, 2, 3, 4], { drive: 1.4 }], gallina: [[1, 3, 2, 4], { max: 1.3 }], graznido: [[2, 3, 4], { from: [1.85, 1.6, 1.85], drive: 1.4 }],
 };
 // La recarga de cada arma dura 2 s y cada golpe suena cuando se ve en su animación (public/js/anims.js):
 // [toma (o archivo de otro sonido), desde, hasta, en qué segundo se pone, volumen]
@@ -59,6 +60,7 @@ const RELOADS = {
   cegadora: [['swing_1', 0, .3, .4, .4], ['cegadora_3', .45, .7, 1.14, .5], ['cegadora_1', 1.62, 1.95, 1.4]],
   rayos: [[1, .15, .6, .3, .5], [1, .15, .6, .7, .5], [4, 3, 4.3, .7, .9]],
   baston: [[3, 1.2, 2.55, .35]],
+  cubo: [[2, .43, .56, .25, .7], [2, .69, 1.08, .55, .9], [3, .49, 1.6, .75, .6], [2, 1.3, 1.6, 1.4, 1]],
 };
 const SOFT = { lapa: .4, canon: .5, sierra: .75, granada: .8 }; // las que suenan sin parar, más bajas
 const DRAWS = { // sacar cada cuchillo: [toma, desde, hasta, cuándo, volumen]; el golpe cae cuando se abre o se agarra (public/js/knives.js)

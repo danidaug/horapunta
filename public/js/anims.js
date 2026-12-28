@@ -153,6 +153,10 @@ export const ANIMS = {
     cycle: { gun: [[0, -.02, .05, -.16, -.55, .12], [.08, -.03, .03, -.18, -.72, .16], [.24, .02, -.02, .03, .22, -.1], [.45, 0, .02, .05, .34, 0, .12], [.72, 0, .01, .01, .08, 0, -.08], [1, 0, 0, 0]], hide: { glow: [[0, .55]] } },
     load: { gun: [[0, 0, 0, 0], [.2, -.05, .06, .04, .5, .1, .3], [.35, -.04, .08, .04, .6, .1, -.25], [.5, -.05, .06, .04, .5, .1, .3], [.65, -.04, .1, .04, .65, .1, -.2], [.85, -.01, .02, .0, .1], [1, 0, 0, 0]], hide: { glow: [[0, .6]] } },
   },
+  cubo: { // mete la mano, saca uno por el pescuezo, coge impulso y lo lanza; el cubo se encoge, se balancea y al momento se asoma otro
+    fire: { gun: [[0, 0, 0, 0], [.08, -.012, -.035, .01, -.06, .03, .1], [.17, -.03, .02, .02, .1, .02, -.12], [.23, -.035, .025, .03, .14, .03, -.14], [.31, -.01, -.03, -.02, -.1, -.03, .1], [.42, 0, .022, 0, .06, 0, -.06], [.54, 0, -.008, 0, -.03, 0, .03], [.7, 0, 0, 0]], right: [[0, ''], [.08, 'gun', .07, .07, .03], [.11, 'gun', .07, .05, .03], [.18, 'gun', .12, .2, .02], [.23, 'gun', .13, .25, .06], [.3, 'gun', .04, .3, -.3], [.37, 'gun', -.05, .12, -.36], [.62, '']] },
+    load: { gun: [[0, 0, 0, 0], [.18, .02, -.34, .06, -.35], [.3, .05, -.3, .04, -.3, 0, .16], [.4, -.02, -.33, .06, -.3, 0, -.16], [.5, .04, -.3, .04, -.3, 0, .14], [.68, 0, .03, 0, .14], [.78, 0, -.012, 0, -.05], [.88, 0, .006, 0, .02], [1, 0, 0, 0]], right: [[0, ''], [.2, 'gun', .1, .16, .02], [.3, 'gun', .06, .02, .02], [.4, 'gun', .1, .16, .02], [.5, 'gun', .06, .02, .02], [.66, '']] },
+  },
 };
 
 function at(l, t, n) { // valor de una pista en t, con n números por fotograma
@@ -162,7 +166,7 @@ const over = l => l?.length ? l.at(-1)[0] : 0, add = (a, b, s = 1) => a.forEach(
 const SPENT = { rocket: ['warhead'], arpon: ['warhead'], ballesta: ['warhead'], sierra: ['disc'], bengala: ['glow'], mina: ['body', 'glow'], lapa: ['body', 'glow'], molotov: ['body', 'glow'], shuriken: ['body'], cegadora: ['body', 'anilla'], baston: ['glow'] }; // lo que falta cuando no queda munición
 /** Estado del arma: shot, segundos desde el último tiro; load, de 0 a 1 o -1; cd, su cadencia; loaded, si le queda munición; odd, tiro impar. */
 export function act(id, { shot, load, cd, loaded, odd }) {
-  const A = ANIMS[id]; if (!A) return null; const on = load >= 0 ? [[A.load, load]] : [[A.fire, shot], [loaded && A.cycle, shot / cd]], first = A.load?.hide, S = { gun: [0, 0, 0, 0, 0, 0], parts: {}, gone: new Set(), nock: loaded && (load >= 0 || shot > cd) ? 1 : 0, hand: null, right: null, loaded };
+  const A = ANIMS[id]; if (!A) return null; const on = load >= 0 ? [[A.load, load]] : [[A.fire, shot], [loaded && A.cycle, shot / cd]], first = A.load?.hide, S = { gun: [0, 0, 0, 0, 0, 0], parts: {}, gone: new Set(), nock: loaded && (load >= 0 || shot > cd) ? 1 : 0, hand: null, right: null, loaded, load };
   if (!loaded) for (const k of SPENT[id] || []) if (load < 0 || load < (first?.[k]?.[0][0] ?? 0)) S.gone.add(k);
   for (const [c, t] of on) {
     if (!c) continue; const s = c.flip && odd ? -1 : 1, end = Math.max(over(c.gun), over(c.hand), over(c.right)); if (t <= over(c.gun)) add(S.gun, at(c.gun, t, 6), s);

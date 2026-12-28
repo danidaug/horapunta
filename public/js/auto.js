@@ -1,5 +1,5 @@
 // Disparo automático en móvil y tableta: desde qué distancia y hasta cuál dispara sola cada arma cuando la mira está sobre un rival.
-const HAND = new Set(['mina', 'lapa', 'cegadora', 'gancho', 'portales']), NEAR = { rocket: 5.5, gra: 5.5, botella: 4.5, disco: 3 }, FAR = { gra: 16, botella: 12, orbe: 35, luz: 25, disco: 30 }; // HAND: estas se tiran siempre a mano. NEAR: más cerca, te darías tú
+const HAND = new Set(['mina', 'lapa', 'cegadora', 'gancho', 'portales']), NEAR = { rocket: 5.5, gra: 5.5, botella: 4.5, disco: 3 }, FAR = { gra: 16, botella: 12, orbe: 35, luz: 25, disco: 30, goblin: 18 }; // HAND: estas se tiran siempre a mano. NEAR: más cerca, te darías tú
 export const REACT = .08; // s con la mira encima antes de disparar: si no, se gastarían balas solo con pasar por delante
 export function reach(W) { return HAND.has(W.id) ? null : [NEAR[W.shell] || 0, FAR[W.shell] || (W.pellets > 1 && W.far ? Math.min(W.range, (W.near + W.far) / 2) : Math.min(W.range, W.scope ? 110 : 60))]; }
 // Qué hacer con un arma sin balas: 'carga', 'cambia' (no le queda munición) o 'lanza' (las del suelo no se recargan). Vacío si aún dispara. Las minas las retira el servidor.

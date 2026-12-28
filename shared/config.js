@@ -63,11 +63,12 @@ export const WEAPONS = [
   { id: 'cegadora', name: 'Granada cegadora', con: 'con una granada cegadora', found: true, quiet: true, dmg: 0, cd: .8, range: 40, pellets: 1, spread: 0, mag: 3, shell: 'destello', speed: 17, up: 2.6, g: 15.5, blind: { fuse: 1.4, r: 30, time: 4.2, view: .62 } },
   { id: 'rayos', name: 'Pistola de rayos', con: 'con la pistola de rayos', found: true, auto: true, ray: true, dmg: 4, head: 1.35, cd: .06, range: 30, pellets: 1, spread: 0, mag: 130, knock: .12, loop: 'rayos' },
   { id: 'baston', name: 'Bastón mágico', con: 'con el bastón mágico', found: true, dmg: 15, head: 1, cd: 1, range: 70, pellets: 1, spread: 0, mag: 5, knock: 1, shell: 'orbe', speed: 24, up: 0, g: 0, hen: 6 },
+  { id: 'cubo', name: 'Cubo de goblins', con: 'a mordisquitos', found: true, quiet: true, dmg: 5, head: 1, cd: 1, range: 24, pellets: 1, spread: 0, mag: 4, shell: 'goblin', wait: .3 /* lo que tarda en sacarlo del cubo y soltarlo */, speed: 13, up: 3, g: 15.5, odds: 2 },
 ];
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 24;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 25;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
@@ -78,6 +79,8 @@ export const BARREL = { hp: 30, r: .3, h: .92, respawn: 26, chain: .16 };
 // Armas por el suelo: some es cuántas hay a la vez respecto a los sitios de cada mapa (RACKS); cuáles y dónde se sortea cada vez (server/spots.js). Lanzar un arma hace daño; las minas esperan a que alguien las pise.
 export const FLOOR = { some: .5, bareSome: 1, respawn: 20, bare: 9, drop: 18, reach: 1.7, throw: { dmg: 35, speed: 17, up: 2.2, knock: 5 } };
 export const MINE = { arm: 1, r: 1.15, max: 4, size: .12 };
+// goblins sueltos: alto y ancho (m), vida, velocidad, cuánto corretean sin pillar a nadie, cuánto aguantan agarrados y cada cuánto muerden (s), en qué momento del mordisco cierran la boca, a qué distancia se agarran y huelen a la gente, cuántos caben en una persona y cuántos sueltos por jugador, y lo que pasa a veces al sacarlos del cubo: [probabilidad, daño, a los cuántos segundos]
+export const GOBLIN = { h: .46, w: .24, hp: 22, speed: 6.7, life: 14, grip: 5.5, every: .55, dmg: 5, snap: .59, reach: .72, hug: .3, see: 40, riders: 4, max: 6, nip: [.18, 8, .14] };
 export const LAPA = { arm: .3, max: 4, orphan: 1.5 }; // orphan: lo que tardan en estallar solas si quien las puso suelta el arma
 // Gancho: velocidad, lo que aguanta enganchado, a qué distancia se suelta, impulso final para subir a la cornisa y cuánto espera si algo lo frena.
 export const HOOK = { speed: 19, time: 2.6, reach: .6, hop: 7.2, stop: .16, keep: 11 };
@@ -105,11 +108,11 @@ export const MODES = {
 // Por equipos: el 0 es no tener. Entre los del mismo equipo no hay daño y las balas pasan de largo.
 export const TEAMS = [null, { id: 'azul', name: 'Azul', all: 'los azules', win: 'Ganan los azules', color: [.6, .87, 1.6] }, { id: 'rojo', name: 'Rojo', all: 'los rojos', win: 'Ganan los rojos', color: [1.65, .66, .58] }];
 // Ruleta de armas: gira cada every segundos (la primera vez, a los first), tarda spin en pararse y no gira si quedan menos de last. No repite arma hasta que hayan salido todas.
-export const WHEEL = { every: 30, first: 1.5, spin: 4.5, last: 12, guns: ['revolver', 'shotgun', 'smg', 'trabuco', 'minigun', 'canon', 'rocket', 'katana', 'taser', 'fusil', 'franco', 'granada', 'bate', 'llamas', 'ballesta', 'deagle', 'caza', 'sierra', 'arpon', 'bengala', 'lapa', 'molotov', 'shuriken', 'rayos', 'baston'] };
+export const WHEEL = { every: 30, first: 1.5, spin: 4.5, last: 12, guns: ['revolver', 'shotgun', 'smg', 'trabuco', 'minigun', 'canon', 'rocket', 'katana', 'taser', 'fusil', 'franco', 'granada', 'bate', 'llamas', 'ballesta', 'deagle', 'caza', 'sierra', 'arpon', 'bengala', 'lapa', 'molotov', 'shuriken', 'rayos', 'baston', 'cubo'] };
 // Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima; morir por culpa propia, también. En cada mapa se saltan las que no caben (ban).
 // En cada partida salen RACE, contando el cuchillo: se sortean y las que se quedan fuera entran seguro en la siguiente. No hay límite de tiempo, salvo que alguien se quede sin rivales: entonces acaba a los ALONE segundos.
 export const RACE = 15, ALONE = 120;
-export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'caza', 'revolver', 'llamas', 'rayos', 'deagle', 'granada', 'sierra', 'ballesta', 'trabuco', 'bengala', 'franco', 'canon', 'shuriken', 'molotov', 'katana', 'bate', 'cuchillo'];
+export const LADDER = ['fusil', 'minigun', 'smg', 'shotgun', 'rocket', 'caza', 'revolver', 'llamas', 'rayos', 'deagle', 'granada', 'sierra', 'ballesta', 'trabuco', 'cubo', 'bengala', 'franco', 'canon', 'shuriken', 'molotov', 'katana', 'bate', 'cuchillo'];
 export const RELOAD = 2; // lo que tardan en recargarse, solo en la carrera y en la ruleta, las armas que en los demás modos no se recargan
 
 // Bots: cuántos se pueden votar y con qué dificultad. Cómo se porta cada una está en server/bots.js.

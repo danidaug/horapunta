@@ -200,6 +200,7 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Granada cegadora | Rebota y estalla: a quien la tenga delante se le queda la pantalla en blanco y con un pitido unos cuatro segundos. También a ti |
 | Pistola de rayos | Rayo rojo continuo mientras mantengas pulsado, a 30 metros como mucho. Cada chispazo quita poco, pero da 16 por segundo |
 | Bastón mágico | Convierte en gallina durante seis segundos a quien le des: es más pequeña y aletea, pero no puede disparar |
+| Cubo de goblins | Lleva cuatro. Los lanzas, caen chillando y corren hacia el rival más cercano; al alcanzarlo se le agarran y le muerden durante cinco segundos y medio. Pueden ir hasta cuatro encima de la misma persona. Se les puede disparar mientras corren, y una patada se quita de encima al que más lleva. A veces, al sacarlo, el goblin te muerde a ti: quita 8 de vida, pero nunca te mata |
 
 - E cambia tu arma por la que tienes al lado. La 4 o la rueda la sacan.
 - X la lanza y hace daño. Cuando se vacía, basta con hacer clic.
@@ -228,7 +229,7 @@ Además del normal («Todos contra todos») hay diez. «Sorpresa» elige uno de 
 En la «Carrera de armas»:
 
 - Salen 15 armas en cada partida (`RACE`), contando el cuchillo, que es siempre la última. Se sortean, y las que se quedan fuera entran seguro en la siguiente.
-- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, pistola de rayos, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
+- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, pistola de rayos, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, cubo de goblins, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
 - Matar a cuchillo o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior. Para ganar, en la última, solo vale el cuchillo.
 - Morir por tu propia culpa también te hace volver al arma anterior: con tu fuego, tu explosión, un barril que has reventado, o si te caes, te quemas en la lava o te pilla el metro sin que nadie te empuje. No avanza nadie.
 - Que te maten de otra forma no quita nada.
