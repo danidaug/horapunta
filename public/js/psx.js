@@ -27,7 +27,7 @@ void main() {
   vec4 wp = modelMatrix * vec4(transformed, 1.); vec3 n = normalize(mat3(modelMatrix) * objectNormal); vec4 mv = viewMatrix * wp; vec4 p = projectionMatrix * mv;
   if (p.w > .02) { vec2 g = uRes * .5; vec2 q = floor(p.xy / p.w * g + .5) / g; p.xy = q * p.w;
     // al mover el vértice en pantalla, su profundidad pasa a ser la del plano de la cara en ese punto: si no, dos capas a un centímetro se cruzan y parpadean
-    vec3 N = mat3(viewMatrix) * n, r = vec3(q.x / projectionMatrix[0][0], q.y / projectionMatrix[1][1], -1.); float c = dot(N, r); if (p.w > .2 && abs(c) > 1e-4 && dot(objectNormal, objectNormal) > .5) { float d = clamp(dot(N, mv.xyz) / c, p.w * .93, p.w * 1.07); p.z = (projectionMatrix[3][2] / d - projectionMatrix[2][2] + projectionMatrix[0][2] * r.x + projectionMatrix[1][2] * r.y) * p.w; } }
+    vec3 N = mat3(viewMatrix) * n, r = vec3((q.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (q.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.); /* [2]: con el encuadre desplazado de los menús */ float c = dot(N, r); if (p.w > .2 && abs(c) > 1e-4 && dot(objectNormal, objectNormal) > .5) { float d = clamp(dot(N, mv.xyz) / c, p.w * .93, p.w * 1.07); p.z = (projectionMatrix[3][2] / d - projectionMatrix[2][2] + projectionMatrix[0][2] * r.x + projectionMatrix[1][2] * r.y) * p.w; } }
   gl_Position = p; vUv = uv; float w = max(p.w, .12); vUvw = vec3(uv * w, w);
   #ifdef BAKED
   vL = (aCol + aFli * uFlick) * uDim + aOn;

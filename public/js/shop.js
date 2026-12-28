@@ -9,6 +9,7 @@ async function ask(a, more) { // habla con el servidor y se queda con lo que dig
   try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, s: S.seal, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); Object.assign(BAG, { pts: m.me.pts, own: m.me.own, on: true }); S.char = m.me.skin; S.dance = m.me.dance; S.knife = m.me.knife || 0; if (m.seal) S.seal = m.seal; save(); return m; } catch { return null; }
 }
 export function face(g) { const i = el('i', 'face'), n = g.n + (g.kind === 'skin' ? 0 : SKINS.length + (g.kind === 'knife' ? DANCES.length : 0)); i.style.backgroundPosition = `${(n % 8) / 7 * 100}% ${Math.floor(n / 8) / 7 * 100}%`; return i; }
+const TINTS = { comun: [.56, .94, .8], raro: [.3, .66, 1], epico: [.85, .42, 1], legendario: [1, .66, .16], unico: [1, .22, .2] };
 export const SHOP = {
   open: false, tab: 'skin',
   // look(skin, baile, cuchillo): enseña algo en el personaje del fondo; sound(nombre, opciones); done(): al cerrar
@@ -21,6 +22,7 @@ export const SHOP = {
     if (await Promise.race([awake, new Promise(r => setTimeout(r, 2500, false))])) await ask('get'); else awake.then(ok => ok && this.sync()); if (!BAG.on || !has('n' + S.char)) S.char = BAG.on ? FREE[0] : S.char ?? FREE[0]; this.paint(); look(S.char, null);
   },
   pose(g = GOOD.get({ skin: 'n' + S.char, dance: 'd' + S.dance, knife: 'k' + S.knife }[this.tab])) { this.look(g.kind === 'skin' ? g.n : S.char, g.kind === 'dance' ? g.n : null, g.kind === 'knife' ? g.n : null); },
+  tint() { const g = this.open && GOOD.get(this.see || { skin: 'n' + S.char, dance: 'd' + S.dance, knife: 'k' + S.knife }[this.tab]); return g ? TINTS[g.rar] : null; }, // el color de la rareza, para el podio
   turn(d) { const l = mine(SKINS), i = l.findIndex(g => g.n === S.char); this.wear(l[(i + d + l.length) % l.length]); },
   async show() { this.from = document.activeElement; this.open = true; this.see = null; $('#result').replaceChildren(); $('#roll').hidden = true; $('#shop').hidden = false; $('#shop').scrollTop = 0; this.paint(); this.pose(); $('#openbox').focus({ preventScroll: true }); await ask('get'); if (this.open) this.paint(); },
   hide() { if (!this.open) return; this.skip?.(true); this.open = false; $('#shop').hidden = true; this.paint(); this.done(); this.from?.focus?.({ preventScroll: true }); },
