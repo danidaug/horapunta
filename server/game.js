@@ -140,9 +140,9 @@ export class Game {
     const solo = this.players.size < 2; if (solo === Number.isFinite(this.endsAt)) return; this.endsAt = solo ? t + ALONE : Infinity; this.warned = solo; this.cast({ t: 'limit', endsAt: this.endsAt });
   }
   issue(p) { return this.steps ? this.steps[p.rung] ?? 0 : this.wheel ? this.wheel.w : this.rules.choose ? p.choice : 0; } // el arma que le toca en la carrera o en la ruleta, o la que ha elegido
-  arrive(p) { if (!this.rules.choose || p.bot || this.phase !== 'play') return this.spawn(p); p.dead = true; p.fell = -Infinity; p.respawnAt = this.now() + CHOOSE.time; } // al empezar: a jugar o, en el sandbox, a elegir arma
+  arrive(p) { if (!this.rules.choose || p.bot || this.phase !== 'play') return this.spawn(p); p.dead = true; p.fell = -Infinity; p.respawnAt = this.now() + CHOOSE.time + CHOOSE.load; } // al empezar: a jugar o, en el sandbox, a elegir arma
   choose(p, m) { // sandbox: el arma con la que saldrá. Se puede cambiar hasta que sale
-    if (!this.rules.choose || this.phase !== 'play' || !p.dead || !Number.isInteger(m.w) || !WEAPONS[m.w]) return; p.choice = m.w; p.respawnAt = Math.min(p.respawnAt, Math.max(this.now(), p.fell + CHOOSE.quick));
+    if (!this.rules.choose || this.phase !== 'play' || !p.dead) return; if (m.on) { p.respawnAt = Math.min(p.respawnAt, this.now() + CHOOSE.time); return; } /* ya ve el menú: empieza la cuenta */ if (!Number.isInteger(m.w) || !WEAPONS[m.w]) return; p.choice = m.w; p.respawnAt = Math.min(p.respawnAt, Math.max(this.now(), p.fell + CHOOSE.quick));
   }
   arm(p) { // le da la suya, cargada y con balas de sobra; además, siempre tiene el cuchillo
     const w = this.issue(p), A = WEAPONS[w]; p.weapon = w; p.gun = A.found ? w : 0; p.two = p.charge = p.reloadEnd = 0; p.lunge = p.stab = null; p.mag = WEAPONS.map((_, i) => i === w ? A.mag || 0 : 0); p.res = WEAPONS.map((_, i) => i === w && A.mag ? 999 : 0); p.dyn = 0; p.cool = this.now() + .15;

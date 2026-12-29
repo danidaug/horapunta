@@ -70,10 +70,10 @@ export class Builder {
 export function bake(B, T, cut, L) {
   B.layers(cut); const group = new THREE.Group(), out = new Float32Array(12), OFF = .045; let verts = 0;
   for (const [key, g] of B.g) {
-    const n = g.p.length / 3, col = new Float32Array(n * 3), fli = new Float32Array(n * 3), on = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); verts += n;
+    const n = g.p.length / 3, near = g.coarse && new Map(), col = new Float32Array(n * 3), fli = new Float32Array(n * 3), on = new Float32Array(n * 3), geo = new THREE.BufferGeometry(); verts += n;
     L.key = key; for (let i = 0; i < n; i++) { // key: por si el cielo del mapa quiere saber qué se está iluminando
       const e = g.e[i], j = i * 3; if (e) { (e[1] === 2 ? on : e[1] ? fli : col).set(e[0], j); continue; }
-      const nn = [g.n[j], g.n[j + 1], g.n[j + 2]]; L.shade(g.p[j] + nn[0] * OFF, g.p[j + 1] + nn[1] * OFF, g.p[j + 2] + nn[2] * OFF, nn, out); col.set(out.subarray(0, 3), j); fli.set(out.subarray(3, 6), j); on.set(out.subarray(9, 12), j);
+      const nn = [g.n[j], g.n[j + 1], g.n[j + 2]]; let l = out, id; if (near) { id = [0, 1, 2].map(q => Math.round(g.p[j + q] / g.coarse) + ',' + Math.round(nn[q] * 1.6)).join(); l = near.get(id); } if (!l || !near) { L.shade(g.p[j] + nn[0] * OFF, g.p[j + 1] + nn[1] * OFF, g.p[j + 2] + nn[2] * OFF, nn, out); l = out; if (near) near.set(id, l = out.slice()); } /* coarse: las piezas esculpidas ya traen su sombra en la textura; basta con una medida por palmo */ col.set(l.subarray(0, 3), j); fli.set(l.subarray(3, 6), j); on.set(l.subarray(9, 12), j);
     }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.t, 2)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aFli', new THREE.BufferAttribute(fli, 3)); geo.setAttribute('aOn', new THREE.BufferAttribute(on, 3)); geo.setIndex(g.i);
     const m = new THREE.Mesh(geo, baked(cut[key] || T[key], cut[key] ? { cutout: true, offset: 1, side: cut[key].both ? THREE.DoubleSide : THREE.FrontSide, sky: cut[key].sky } : { flat: key === 'white' || T[key].sky, sky: T[key].sky })); m.matrixAutoUpdate = false; m.userData.key = key; group.add(m);

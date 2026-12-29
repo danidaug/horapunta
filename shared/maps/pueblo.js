@@ -100,7 +100,7 @@ export const ARCHES = [ // arcos bajo un dintel recto: [eje del muro, plano 0, p
 ];
 
 // ---------- fuente, pretiles y muretes ----------
-export const FOUNTAIN = [0, .6]; { const [x, z] = FOUNTAIN, r = 1.7, t = .3; for (const b of [[-r, -r, r, -r + t], [-r, r - t, r, r], [-r, -r + t, -r + t, r - t], [r - t, -r + t, r, r - t]]) add('m', x + b[0], MID, z + b[1], x + b[2], MID + .62, z + b[3]); add('', x - r + t, MID, z - r + t, x + r - t, MID + .4, z + r - t); add('m', x - .35, MID + .4, z - .35, x + .35, MID + 1.5, z + .35); add('m', x - .7, MID + 1.5, z - .7, x + .7, MID + 1.7, z + .7); add('m', x - .16, MID + 1.7, z - .16, x + .16, MID + 2.5, z + .16); }
+export const FOUNTAIN = [0, .6]; { const [x, z] = FOUNTAIN, r = 1.7, t = .3; for (const b of [[-r, -r, r, -r + t], [-r, r - t, r, r], [-r, -r + t, -r + t, r - t], [r - t, -r + t, r, r - t]]) add('m', x + b[0], MID, z + b[1], x + b[2], MID + .62, z + b[3]); add('', x - r + t, MID, z - r + t, x + r - t, MID + .4, z + r - t); add('', x - .35, MID + .4, z - .35, x + .35, MID + 1.5, z + .35); add('', x - .7, MID + 1.5, z - .7, x + .7, MID + 1.7, z + .7); add('', x - .16, MID + 1.7, z - .16, x + .16, MID + 2.5, z + .16); }
 for (const b of [[-7, HIGH, -13.35, 1, HIGH + .55, -13], [6.5, HIGH, -13.35, 8, HIGH + .55, -13], [-24.75, HIGH, -14.35, -24.4, HIGH + .55, -14], [-21.5, LOW, 17.8, -21.1, 1.1, 20.4]]) add('k', ...b);
 
 // ---------- balcones y toldos de adorno: [eje de la fachada, plano, hacia fuera, desde, hasta, alto] ----------
