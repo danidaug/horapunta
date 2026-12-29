@@ -83,7 +83,8 @@ export const TEAM = {
 
 // ---------- menú y ajustes ----------
 const KEY = 'ultimo-metro'; // el nombre antiguo del juego: si cambia, cada navegador pierde su colección y sus ajustes
-export const S = { name: '', char: 0, dance: 0, knife: 0, sens: 1, vol: .8, voz: 1, lines: 288, fov: 72, tiro: true, ...(() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })() }; if (!CHARACTERS[S.char]) S.char = 0;
+const kept = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } })(); // nada guardado: es la primera visita, y hi pide el nombre hasta que se diga uno
+export const S = { hi: !kept, name: '', char: 0, dance: 0, knife: 0, sens: 1, vol: .8, voz: 1, lines: 288, fov: 72, tiro: true, ...kept }; if (!CHARACTERS[S.char]) S.char = 0;
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 const OPTS = [['sens', 'Ratón', .2, 3, .05, v => v.toFixed(2)], ['vol', 'Volumen', 0, 1, .05, v => Math.round(v * 100) + ' %'], ['voz', 'Voces', 0, 1.5, .05, v => v ? Math.round(v * 100) + ' %' : 'No'], ['fov', 'Visión', 55, 95, 1, v => v + '°']], RES = [[216, '216 líneas'], [288, '288 líneas'], [400, '400 líneas'], [560, '560 líneas']];
 export function options(root, change) {

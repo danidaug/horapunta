@@ -61,6 +61,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 
 Al pulsar «Jugar» se elige entre crear una sala o unirse a otra. Cada sala es una partida aparte, con su votación, su mapa y sus bots.
 
+- La primera vez que se entra desde un navegador, la portada pide el nombre antes de nada. Después se cambia en la ficha del menú.
 - **Crear**: nombre y, si se quiere privada, contraseña. Sale un mensaje con el enlace para invitar (y la contraseña, si la hay); con «Listo» se entra. El mensaje se puede volver a copiar en la votación y en la pausa.
 - **Unirse**: la lista enseña todas las salas, qué se está jugando y cuánta gente hay. Las privadas piden la contraseña. Quien abre un enlace (`?sala=CÓDIGO`) va directamente a su sala.
 - Caben 16 personas por sala. Al vaciarse, la sala dura 90 segundos; si nadie llega a entrar, 15 minutos. Todo vive en la memoria del servidor: si se reinicia o se duerme, las salas se pierden.
