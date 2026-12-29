@@ -7,7 +7,7 @@ from multiprocessing import Pool
 import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SRC = os.path.join(ROOT, 'source-models', 'cuerpos'); OUT = os.path.join(ROOT, 'public', 'assets', 'models')
 # id: su número, en orden; file: la lámina. Para las ropas: near, de qué columnas de la vista de lado sale el costado; sleeve, hem y cuff: a qué altura acaban la manga,
-# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; wrapside: solo por ese lado; asym: cada brazo, de su contorno; tucked: hasta dónde van por dentro las piernas; under: de lado, qué trozo se tapa con el de más abajo; box: recortes de más; metal: manos que no son de piel; robe: anillos del faldón largo; mask: la mascarilla de los filtros; panel: filas de la pieza que cuelga por delante; arm, torso, leg: anillos a mano donde la lámina no deja medir.
+# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; wrapside: solo por ese lado; asym: cada brazo, de su contorno; tucked: hasta dónde van por dentro las piernas; under: de lado, qué trozo se tapa con el de más abajo; box: recortes de más; metal: manos que no son de piel; robe: anillos del faldón largo; mask: la mascarilla de los filtros; spine: las vértebras de fuera; panel: filas de la pieza que cuelga por delante; arm, torso, leg: anillos a mano donde la lámina no deja medir.
 BODIES = [
     dict(id=0, file='narciso.jpg', name='Narciso'),
     dict(id=1, file='oficina.jpg', name='Lunes', wear=True, near=(500, 18), cuff=922, collar='shirt', bare=True),
@@ -58,6 +58,7 @@ BODIES = [
          robe=[(494, 494, 80, 464, 586), (530, 530, 86, 465, 589), (565, 565, 90, 467, 592), (600, 600, 94, 469, 594), (640, 645, 97, 472, 597), (675, 695, 100, 474, 600), (695, 742, 102, 476, 603)],
          panel=[(500, 48, 457), (560, 48, 456), (640, 48, 456), (720, 49, 457), (775, 49, 458), (806, 48, 459)]),
     dict(id=30, file='toxico.jpg', name='Cuarentena', wear=True, near=(502, 20), collar='down', nape=True, mask=True, boots=3, rings=[498, 512, 548], ankles=[812, 834, 850, 860, 884]),
+    dict(id=31, file='vertebra.jpg', name='Vértebra', wear=True, near=(478, 30), spine=True, boots=1, rings=[432, 452, 470], ankles=[], front={246: 495, 266: 490, 300: 471, 345: 458, 385: 460, 425: 465, 494: 465, 555: 465, 581: 471}, back={262: 592, 300: 596, 345: 593, 385: 588, 425: 584, 494: 584, 530: 591, 555: 590, 581: 582}),
 ]
 TOP, SOLE, HEIGHT = 38, 1000, 1.82; K = HEIGHT / (SOLE - TOP); CF, CS, CB = 192.5, 532, 835.5  # escala y eje del cuerpo en cada vista
 BONES = ['hips', 'spine', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingL', 'fingR']; B = {n: i for i, n in enumerate(BONES)}
@@ -96,6 +97,7 @@ class Sheet:
         if o.get('wear'):  # con ropa oscura no se puede saber por el color: se mete un poco más hacia dentro
             skin = np.zeros_like(sil, bool); skin[112:236] = True; skin[570:682, :90] = skin[570:682, 300:360] = skin[570:682, 670:725] = skin[570:682, 945:1000] = skin[570:682, 486:566] = bool(o.get('bare')); bad &= skin; ok = np.where(skin, ok, thin(5)).astype(np.uint8)
             if o.get('mask'): bad[:240] = False
+            if o.get('spine'): bad[186:240] = False
             if o.get('hat'): bad[:152] = False; bad[118:152, 145:240] = (dark < 45)[118:152, 145:240]
             if o.get('collar') in ('high', 'stand', 'gorget'): bad[182:236, 100:150] = bad[182:236, 236:290] = bad[182:236, 500:600] = bad[182:236, 750:930] = False
         ok[bad] = 0
@@ -112,6 +114,7 @@ class Sheet:
         if o.get('stripe'): g[570:682, 480:590] = g[682:794, 480:590][::-1]; ok[570:682, 480:590] = ok[682:794, 480:590][::-1]  # y la franja del costado
         if o.get('under'): a, b = o['under']; g[a:b, 480:606] = g[b:2 * b - a, 480:606][::-1]; ok[a:b, 480:606] = ok[b:2 * b - a, 480:606][::-1]
         g = fill(g, ok)
+        if o.get('spine'): g[246:] = np.clip(g[246:] * 1.35, 0, 255); palm = np.clip(palm * 1.35, 0, 255).astype(np.uint8)  # traje casi negro: que se distinga en lo oscuro
         s.tex = np.full((s.SIZE, s.SIZE, 3), 150, np.uint8)
         for k, (u, v, w, h, z) in s.BOX.items(): r = cv2.resize((palm if k == 'mS' else g)[v:v + h, u:u + w], (round(w * z), round(h * z)), interpolation=cv2.INTER_AREA); x, y = s.AT[k]; h2 = min(r.shape[0], s.SIZE - y); s.tex[y:y + h2, x:x + r.shape[1]] = r[:h2]
     def uv(s, view, u, v): x, y, w, h, z = s.BOX[view]; a, b = s.AT[view]; return ((a + min(max(u - x, 1), w - 1) * z) / s.SIZE, (b + min(max(v - y, 1), h - 1) * z) / s.SIZE)
@@ -410,6 +413,14 @@ def knight(body):
     rod(body, [(-62, 436, 462), (-66, 446, 462), (-72, 486, 466), (-86, 540, 474), (-96, 590, 484), (-120, 700, 500), (-142, 818, 516), (-149, 850, 520)], [7, 5, 5, 8, 8, 7, 6, 1], [(256, 442), (260, 456), (268, 490), (287, 566), (294, 600), (313, 700), (335, 818), (340, 838)], hip, 'F', 6)
     rod(body, [(-52, 550, 466), (-80, 534, 470), (-108, 519, 474)], [4, 5, 4], [(250, 547), (272, 534), (294, 522)], hip, 'F', 4)
 
+def spine(body):
+    """Las vértebras, que asoman por la espalda desde la nuca hasta los riñones."""
+    back = {190: 563, 215: 567, 232: 575, 246: 583, 262: 592, 300: 596, 345: 593, 385: 588, 425: 584, 494: 584}; HC = lambda k: {'head': 1 - k, 'chest': k}
+    for v, wide, out in ((199, 11, 11), (215, 12, 14), (230, 13, 17), (246, 20, 20), (264, 23, 23), (287, 23, 24), (311, 23, 24), (335, 23, 24), (360, 22, 23), (386, 21, 21), (409, 21, 17), (432, 20, 13), (456, 19, 10), (475, 19, 8), (493, 18, 6)):
+        w = HC(min(1, max(0, (v - 195) / 45))) if v < 246 else {'chest': 1} if v < 370 else {'chest': .5, 'spine': .5} if v < 400 else {'spine': 1} if v < 450 else {'spine': .5, 'hips': .5} if v < 480 else {'hips': 1}; b = table(back, v)[0]; h = 7 if v < 240 else 9
+        block(body, -wide, wide, v - h * .55, v + h * .55, b - 14, b + min(6, out * .4), 'B', w, 1)  # los lados
+        q = [(np.array([pos(d * k, y, s) for d, s, y in ((-7, b - 10, v0), (7, b - 10, v0), (7, b + out, v1), (-7, b + out, v1))]), [(d * .7 * k, min(max(y, v - h + 2), v + h - 2)) for d, y in ((-7, v0), (7, v0), (7, v1), (-7, v1))], w) for v0, v1, k in ((v - h, v - h * .2, .8), (v + h, v + h * 1.15, 1))]
+        body.tube(q, '', 4, lambda d, view, at: 'B' if d is None else body.t.uv('B', CB + d[0], d[1]))
 def ruff(body, n=36):
     """La gola del payaso: un disco inclinado de pliegues."""
     t, c, R = body.t, circle(n, 2, 0), []
@@ -423,7 +434,7 @@ def ruff(body, n=36):
 def dressed(o):
     sheet = Sheet(o); b = Body(sheet); rows, arms, legs = fit(o, sheet, Sheet(BODIES[0])); u, w = o['near']; col = o.get('collar'); chest = {'chest': 1}
     near = lambda v, z, y: u + (1 - abs(2 * y - 1)) * w if v > 240 else z
-    hug = lambda x, m: max(-m, min(m, x)); top = o.get('top', 0); nape = o.get('nape'); skin = lambda x, v, view: (nape, 186) if v < 235 and view == 'B' and nape and nape is not True else (x * .25, 222) if v < 235 and view == 'F' and col == 'tall' else (x * .55, (186 if nape else 206) if view == 'B' else 240) if v < 235 else (x, top) if v < top else (hug(x, 62), max(v, 300)) if o.get('stripe') and (v < 292 or v > 480) else (hug(x, 76) if v > 535 and v > o.get('hem', 0) + 1 else x, v)
+    hug = lambda x, m: max(-m, min(m, x)); top = o.get('top', 0); nape = o.get('nape'); skin = lambda x, v, view: (x, max(v, 212 if view == 'B' else 240)) if v < 246 and o.get('spine') else (nape, 186) if v < 235 and view == 'B' and nape and nape is not True else (x * .25, 222) if v < 235 and view == 'F' and col == 'tall' else (x * .55, (186 if nape else 206) if view == 'B' else 240) if v < 235 else (x, top) if v < top else (hug(x, 62), max(v, 300)) if o.get('stripe') and (v < 292 or v > 480) else (hug(x, 76) if v > 535 and v > o.get('hem', 0) + 1 else x, v)
     limb(b, [(v, -h, h, f, k, q) for v, h, f, k, q in rows], '', 10, 2.7, near, turn=0, tidy=skin, flat=lambda v: v < (380 if o.get('mask') else 280) or v > (o.get('hem', 600) if o.get('wrap') and not o.get('wrapside') else 480), wrap=o.get('wrap'), wrapin=o.get('wrapin', (0, 2000)), wrapside=o.get('wrapside', 0), drape=o.get('hem', 0) > 590); head(b, o.get('hat') or o.get('cap'), o.get('clown') or o.get('mask') and 'mask', o.get('cap'), 113 if o.get('dive') else 0, o.get('hood'), o.get('laurel'))
     for side in 'LR':
         limb(b, o['_left'] if side == 'L' and o.get('asym') else arms, side, 7, 2.3, wrap=bool(o.get('odd')) and side == 'R', tidy=lambda x, v, view: (math.copysign(max(abs(x), 84), x), max(v, 288, top)) if v < max(300, top) else (x, min(v, 622) if o.get('mask') else v), flat=lambda v, side=side: bool(o.get('watch')) and side == 'R' and v > 528); hand(b, side, o.get('metal') == 'L' and side == 'R')
@@ -432,7 +443,7 @@ def dressed(o):
     if o.get('cap'): cap(b, o['cap'])
     if o.get('robe'): robe(b, o['robe'], o.get('robenear', (482, 2000)))
     if o.get('panel'): panel(b, o['panel'])
-    for k, piece in (('pauldron', pauldron), ('laurel', laurel), ('wizard', wizard), ('cyber', cyber), ('knight', knight), ('mask', mask)):
+    for k, piece in (('pauldron', pauldron), ('laurel', laurel), ('wizard', wizard), ('cyber', cyber), ('knight', knight), ('mask', mask), ('spine', spine)):
         if o.get(k): piece(b)
     for k, piece in (('beard', beard), ('apron', apron), ('dive', dive)):
         if o.get(k): piece(b)

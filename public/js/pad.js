@@ -1,6 +1,6 @@
 // Los menús se manejan como los de una consola: un solo cursor, con flechas, Intro y Escape. El ratón mueve ese mismo cursor.
 import { $ } from './hud.js';
-const PANELS = ['#shop', '#rooms', '#pause', '#vote', '#teams', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const PANELS = ['#shop', '#rooms', '#pause', '#arsenal', '#vote', '#teams', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const panel = () => PANELS.map($).find(p => !p.hidden), writing = e => e?.tagName === 'INPUT' && e.type !== 'range';
 const items = p => [...p.querySelectorAll(ITEMS)].filter(e => !e.disabled && !e.matches('fieldset:disabled *') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
 function near(from, list, [dx, dy]) { // el más cercano en esa dirección; cuenta más lo que está en la misma fila o columna

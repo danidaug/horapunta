@@ -68,7 +68,7 @@ export const WEAPONS = [
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 25;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 26;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
@@ -104,11 +104,14 @@ export const MODES = {
   suelo: { name: 'Desarmados', text: 'Sin nada: coge armas del suelo', bare: true },
   carrera: { name: 'Carrera de armas', text: 'Quince armas al azar, sin límite de tiempo. Gana quien mate a cuchillo en la última', ladder: true, given: true, pa: 'none' },
   ruleta: { name: 'Ruleta de armas', text: 'Cada 30 segundos gira la ruleta y a todo el mundo le toca la misma arma', wheel: true, given: true, pa: 'none' },
+  sandbox: { name: 'Sandbox', text: 'Elige el arma que quieras, de todas las que hay. Cada vez que mueres, la puedes cambiar', choose: true, given: true, pa: 'none' },
 }; // given: el arma te la da el modo, siempre con munición
 // Por equipos: el 0 es no tener. Entre los del mismo equipo no hay daño y las balas pasan de largo.
 export const TEAMS = [null, { id: 'azul', name: 'Azul', all: 'los azules', win: 'Ganan los azules', color: [.6, .87, 1.6] }, { id: 'rojo', name: 'Rojo', all: 'los rojos', win: 'Ganan los rojos', color: [1.65, .66, .58] }];
 // Ruleta de armas: gira cada every segundos (la primera vez, a los first), tarda spin en pararse y no gira si quedan menos de last. No repite arma hasta que hayan salido todas.
 export const WHEEL = { every: 30, first: 1.5, spin: 4.5, last: 12, guns: ['revolver', 'shotgun', 'smg', 'trabuco', 'minigun', 'canon', 'rocket', 'katana', 'taser', 'fusil', 'franco', 'granada', 'bate', 'llamas', 'ballesta', 'deagle', 'caza', 'sierra', 'arpon', 'bengala', 'lapa', 'molotov', 'shuriken', 'rayos', 'baston', 'cubo'] };
+// Sandbox: segundos para elegir arma al empezar y al morir. Quien elige antes sale antes, pero no hasta que pasan quick desde la baja.
+export const CHOOSE = { time: 5, quick: 1.5 };
 // Carrera de armas: de la más fácil a la más difícil. La última baja es siempre a cuchillo, y matar con él hace retroceder un arma a la víctima; morir por culpa propia, también. En cada mapa se saltan las que no caben (ban).
 // En cada partida salen RACE, contando el cuchillo: se sortean y las que se quedan fuera entran seguro en la siguiente. No hay límite de tiempo, salvo que alguien se quede sin rivales: entonces acaba a los ALONE segundos.
 export const RACE = 15, ALONE = 120;

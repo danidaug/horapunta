@@ -1,6 +1,6 @@
 # GIBBED
 
-FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio, en un pueblo del desierto, en un puente cortado sobre un río, en un templo o en una central nuclear: doce mapas en total. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
+FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio, en un pueblo del desierto, en un puente cortado sobre un río, en un templo, en una central nuclear o en un santuario de hueso y tubos: trece mapas en total. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
 ## Jugar
 
@@ -46,7 +46,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro`, `pueblo`, `rio`, `callejones`, `templo` o `central` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro`, `pueblo`, `rio`, `callejones`, `templo`, `central` o `santuario` | se vota |
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
 | `ROUND` | Fija los segundos por ronda, menos en la carrera, que no tiene límite | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
@@ -89,7 +89,7 @@ Sale al entrar en una sala vacía y después de cada ronda. Hay 25 segundos para
 
 ## Cajas, skins, bailes y cuchillos
 
-Las 31 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+Las 32 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
 
 | Puntos por ronda | |
 | --- | --- |
@@ -134,6 +134,7 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 - **Callejones**: ladrillo rojo, ventanas rotas, grafitis y un cielo de sangre. Tres callejones largos y cuatro que los cruzan, un pasadizo, una casa de dos pisos con portales y escalera de incendios, un taller con un coche a medio arreglar y azotea, un muelle de carga, una ruina sin techo y un solar con alambradas.
 - **El templo**: la explanada de losas con sus calderos de bronce, la escalinata con la rampa del dragón, el pórtico rojo y el dojo, de tatami y paneles de papel, con una galería alrededor. Al oeste, un jardín zen de arena rastrillada, rocas y un pino retorcido; al este, unas ruinas con musgo, arcos y un altar en alto.
 - **La central**: una central nuclear a cubierto. En el centro, cuatro cubas de ácido verde entre pasarelas de rejilla, con un foso debajo y dos balcones encima; al oeste, la piscina, con cajas a flote sobre las que se puede saltar; al norte, el laboratorio y, encima, la sala de control; al sur, las turbinas, y al este, un búnker con luces naranjas. El ácido abrasa: se puede salir vivo, si se sale enseguida.
+- **El santuario**: un templo biomecánico, de costillas, vértebras, tendones y tubos anillados. En el centro, la nave a cielo abierto con el trono en lo alto de las gradas; al este, una galería sobre pilares de vértebras y la cámara del corazón, que late; al oeste, un túnel de carne que lleva al osario, a las cápsulas, al nido de capullos y, encima, al coro. Un espinazo cruza la nave por arriba y otro hace de puente sobre la fosa del sur, a la que se puede bajar. En «Aliento helado» la niebla se cierra una y otra vez.
 
 ## Movimiento
 
@@ -220,11 +221,12 @@ Además del normal («Todos contra todos») hay diez. «Sorpresa» elige uno de 
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A cuchillo | Sin armas ni dinamita: cuchilladas y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle; en el río, Bruma de río; en los callejones, Barrio sin luz; en el templo, Bruma sagrada; en la central, Fallo del reactor) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle; en el río, Bruma de río; en los callejones, Barrio sin luz; en el templo, Bruma sagrada; en la central, Fallo del reactor; en el santuario, Aliento helado) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con el cuchillo y solo valen las armas del suelo |
 | Carrera de armas | Quince armas que cambian en cada partida. Cada baja te da la siguiente, más difícil; la última es a cuchillo y hasta que alguien la consigue no acaba la ronda |
 | Ruleta de armas | Cada 30 segundos gira una ruleta y a todo el mundo le toca la misma arma |
+| Sandbox | Eliges el arma que quieras entre todas, al empezar y cada vez que mueres |
 
 En la «Carrera de armas»:
 
@@ -250,6 +252,13 @@ En la «Ruleta de armas»:
 - Al reaparecer o al entrar tarde llevas la que toque en ese momento, además del cuchillo.
 - La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar.
 - Las fotos de las armas están en `public/assets/ui/armas.png`: con `npm run build:portraits`, en `/armas`, se rehacen.
+
+En el «Sandbox»:
+
+- Al empezar, al entrar y al morir se abre un menú con todas las armas y hay 5 segundos para elegir (`CHOOSE`, en `shared/config.js`). En cuanto eliges, sales, aunque nunca antes de segundo y medio desde la baja. Si no eliges, sigues con la última; la primera vez, con el revólver.
+- Salen todas, también las que no aparecen en la carrera ni en la ruleta y las que un mapa no pone por el suelo. Además del arma, siempre llevas el cuchillo.
+- La munición no se acaba: se recarga con R. No hay dinamita ni armas por el suelo, y la tuya no se puede lanzar. Los bots cambian de arma al azar cada vez que salen.
+- El menú (`public/js/elige.js`) se maneja sin soltar el ratón, con las flechas e Intro o tocando.
 
 ## Menús
 

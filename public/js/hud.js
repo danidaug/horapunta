@@ -102,4 +102,4 @@ function invite(url) { lanUrl = url; // dirección para los demás equipos; el p
 }
 export async function top() { try { const { top, online, lan } = await (await fetch(api('/api/leaderboard'))).json(), t = $('#tab-top'); invite(lan); t.querySelector('.empty').hidden = top.length > 0; t.querySelector('table').hidden = !top.length; t.querySelector('tbody').replaceChildren(...top.map((p, i) => { const tr = el('tr'); tr.append(...[i + 1, p.name, p.wins, p.kills, p.best].map(v => el('td', '', v))); return tr; })); return online; } catch { return null; } }
 export const status = (t, bad) => { for (const e of [$('#status'), $('#roomsnote')]) { e.textContent = t; e.classList.toggle('bad', !!bad); } };
-export { $ };
+export { $, el };
