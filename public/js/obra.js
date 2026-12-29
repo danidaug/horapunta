@@ -1,5 +1,5 @@
 // Con qué se dibujan los mapas nuevos: caras sueltas, discos, barandillas, árboles, vehículos y líquidos, y el remate (luz, cielo y sonda) que comparten todos.
-import * as THREE from 'three'; import { Builder, lighting, bake, probe } from './bake.js'; import { openSky, seeded } from './kit.js'; import { dynamic, tex, U } from './psx.js'; import { draw, dirty, paint, hash, fbm, mix3, sat } from './textures.js';
+import * as THREE from 'three'; import { Builder, lighting, bake, probe } from './bake.js'; import { openSky, seeded } from './kit.js'; import { agua } from './agua.js'; import { dynamic, tex, U } from './psx.js'; import { draw, dirty, paint, hash, fbm, mix3, sat } from './textures.js';
 export const ALL = [0, 0, 1, 1], ON = 2, NO = { repeat: false }, mul = (c, k) => c.map(q => q * k);
 
 export function site({ BOXES, KIND, T, DC, dark = [] }) { // dark: tipos que dan sombra pero se dibujan aparte
@@ -27,8 +27,8 @@ export function site({ BOXES, KIND, T, DC, dark = [] }) { // dark: tipos que dan
   function finish(scene, { lights = [], amb = [.16, .16, .17], sky, more, dome, spin = 0, opaque = SOLID, pools = [], cell = 1.1, low = -10, live = () => { } }) {
     const open = sky && openSky({ boxes: opaque, ...sky }), L = lighting(opaque, lights, amb, open || more ? (x, y, z, n, out) => { open?.(x, y, z, n, out); more?.(x, y, z, n, out, L); } : undefined), { group, verts } = bake(B, T, cut, L); scene.add(group); let vault;
     if (dome) { vault = new THREE.Mesh(new THREE.SphereGeometry(158, 28, 14, 0, Math.PI * 2, 0, Math.PI * .56), dynamic(dome, { flat: true, sky: true, side: THREE.BackSide })); vault.material.depthWrite = false; vault.frustumCulled = false; vault.renderOrder = -10; group.add(vault); }
-    const flow = pools.map(p => liquid(group, p)), at = v => Math.round(v / cell), inside = (x, y, z) => opaque.some(b => x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5]);
-    return { group, verts, tubes: lights.filter(l => l.fl), update: cam => { const t = U.uTime.value; group.userData.update(cam); if (vault) { vault.position.copy(cam.position); vault.rotation.y = t * spin; } for (const f of flow) f(t); live(t, cam, group); },
+    const flow = pools.map(p => p.water ? agua(group, p, L) : liquid(group, p)), at = v => Math.round(v / cell), inside = (x, y, z) => opaque.some(b => x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5]);
+    return { group, verts, tubes: lights.filter(l => l.fl), update: (cam, screen) => { const t = U.uTime.value; group.userData.update(cam); if (vault) { vault.position.copy(cam.position); vault.rotation.y = t * spin; } for (const f of flow) f(t, cam, screen, scene); live(t, cam, group); },
       light: probe(L, (x, y, z) => { const i = at(x), j = Math.floor((y - low) / 1.2), k = at(z), q = [i * cell, low + j * 1.2 + .9, k * cell]; return inside(...q) ? ['p' + Math.round(x * 3) + ',' + j + ',' + Math.round(z * 3), x, y + .6, z] : [(i + 64) * 65536 + (j + 8) * 256 + k + 64, ...q]; }) };
   }
   return { B, T, cut, D, HARD, SOLID, plate, hang, sheet, face, lathe, disc, rails, beam, bare, tuft, heart, finish };

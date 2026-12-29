@@ -1,5 +1,5 @@
 // Chat de voz por cercanía: se habla mientras se mantiene la V. El sonido va comprimido (Opus) por el servidor, que solo lo reparte a quien está cerca; aquí se coloca donde está cada persona.
-import { VOICE } from '/shared/config.js';
+import { tl } from './idioma.js'; import { VOICE } from '/shared/config.js';
 const RATE = 48000, IDLE = 60, LAG = .12, LATE = .6; // IDLE: segundos sin hablar hasta soltar el micrófono; LAG: colchón contra tirones; LATE: lo que se retrasa como mucho
 // Se ejecuta en el hilo de sonido: pasa el micrófono a 48 kHz y lo entrega en trozos de 20 ms.
 const WORKLET = `registerProcessor('micro', class extends AudioWorkletProcessor {
@@ -15,8 +15,8 @@ export class Voice {
   // ---------- hablar
   async talk() {
     if (this.want) return; this.want = true; clearTimeout(this.tail); if (this.on) return; this.audio.start();
-    if (!isSecureContext) { this.want = false; this.say('El micrófono solo funciona en la página de internet (https)'); return; } if (!this.can || !this.ctx) { this.want = false; this.say('Este navegador no permite hablar. Actualízalo o prueba con otro'); return; }
-    if (!this.mic) { try { await this.open(); } catch (e) { this.want = false; this.free(); this.say(e.name === 'NotAllowedError' ? 'Micrófono bloqueado: actívalo junto a la dirección de la página' : e.name === 'NotFoundError' ? 'No se encuentra ningún micrófono' : 'No se puede usar el micrófono'); return; } }
+    if (!isSecureContext) { this.want = false; this.say(tl('El micrófono solo funciona en la página de internet (https)')); return; } if (!this.can || !this.ctx) { this.want = false; this.say(tl('Este navegador no permite hablar. Actualízalo o prueba con otro')); return; }
+    if (!this.mic) { try { await this.open(); } catch (e) { this.want = false; this.free(); this.say(e.name === 'NotAllowedError' ? tl('Micrófono bloqueado: actívalo junto a la dirección de la página') : e.name === 'NotFoundError' ? tl('No se encuentra ningún micrófono') : tl('No se puede usar el micrófono')); return; } }
     if (this.want && this.mic) this.go();
   }
   go() { this.on = true; this.first = true; this.mic.getAudioTracks()[0].enabled = true; }
@@ -26,7 +26,7 @@ export class Voice {
       let ok = false; try { ok = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch { /* no lo dice */ } if (!ok) this.ask(); // el navegador va a preguntar: hay que soltar el ratón
       this.audio.mic = true; this.audio.session('play-and-record'); const n = this.wake, mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }), drop = () => mic.getTracks().forEach(t => t.stop()); if (n !== this.wake) { drop(); return; } mic.getAudioTracks()[0].enabled = false;
       const c = this.ctx; if (!this.mod) { const u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); this.mod = c.audioWorklet.addModule(u).finally(() => URL.revokeObjectURL(u)); } try { await this.mod; await this.coder(); } catch (e) { drop(); throw e; } if (n !== this.wake) { drop(); return; }
-      this.mic = mic; const s = this.src = c.createMediaStreamSource(mic), w = this.node = new AudioWorkletNode(c, 'micro', { channelCount: 1, channelCountMode: 'explicit' }), z = c.createGain(); z.gain.value = 0; s.connect(w).connect(z).connect(c.destination); w.port.onmessage = e => this.chunk(e.data); mic.getAudioTracks()[0].onended = () => { this.hush(true); this.free(); }; this.used = performance.now(); if (!ok) this.say('Micrófono listo. Mantén pulsado para hablar');
+      this.mic = mic; const s = this.src = c.createMediaStreamSource(mic), w = this.node = new AudioWorkletNode(c, 'micro', { channelCount: 1, channelCountMode: 'explicit' }), z = c.createGain(); z.gain.value = 0; s.connect(w).connect(z).connect(c.destination); w.port.onmessage = e => this.chunk(e.data); mic.getAudioTracks()[0].onended = () => { this.hush(true); this.free(); }; this.used = performance.now(); if (!ok) this.say(tl('Micrófono listo. Mantén pulsado para hablar'));
     }; this.busy = run(); try { await this.busy; } finally { this.busy = null; }
   }
   async coder() {

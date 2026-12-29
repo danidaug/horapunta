@@ -1,5 +1,5 @@
 // Chat escrito (T) y a quién se silencia. Sirve jugando, votando y al ver el resultado.
-import { $ } from './hud.js'; import { CHAT } from '/shared/config.js';
+import { tl } from './idioma.js'; import { $ } from './hud.js'; import { CHAT } from '/shared/config.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, KEEP = 40, SHOW = 10; // líneas guardadas; segundos que se ve cada una
 export const CHATTER = {
   open: false, muted: new Set(),
@@ -14,6 +14,6 @@ export const CHATTER = {
   line(name, x, kind) { const l = $('#chatlog'), li = el('li', kind); if (name) li.append(el('b', '', name), ' '); li.append(x); l.append(li); while (l.children.length > KEEP) l.firstChild.remove(); setTimeout(() => li.classList.add('old'), SHOW * 1000); this.end(); },
   clear() { this.hide(); $('#sayin').value = ''; $('#chatlog').replaceChildren(); this.muted.clear(); },
   people(l) { // en la pausa: silenciar a alguien, voz y chat
-    const box = $('#pausepeople'); box.hidden = !l.length; box.querySelector('ul').replaceChildren(...l.map(([id, name]) => { const li = el('li'), b = el('button', '', ''), paint = () => { const m = this.muted.has(id); b.textContent = m ? 'Volver a oír' : 'Silenciar'; b.setAttribute('aria-label', `${b.textContent} a ${name}`); li.classList.toggle('off', m); }; b.type = 'button'; b.onclick = () => { this.muted.has(id) ? this.muted.delete(id) : this.muted.add(id); paint(); }; paint(); li.append(el('span', '', name), b); return li; }));
+    const box = $('#pausepeople'); box.hidden = !l.length; box.querySelector('ul').replaceChildren(...l.map(([id, name]) => { const li = el('li'), b = el('button', '', ''), paint = () => { const m = this.muted.has(id); b.textContent = m ? tl('Volver a oír') : tl('Silenciar'); b.setAttribute('aria-label', `${b.textContent} a ${name}`); li.classList.toggle('off', m); }; b.type = 'button'; b.onclick = () => { this.muted.has(id) ? this.muted.delete(id) : this.muted.add(id); paint(); }; paint(); li.append(el('span', '', name), b); return li; }));
   },
 };

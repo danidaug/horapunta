@@ -41,9 +41,16 @@ void main() {
 }`;
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform float uAffine, uOpacity, uGhost, uHaze; uniform vec3 uFog, uTint;
+#ifdef WAVE
+uniform float uTime;
+#endif
 varying vec2 vUv; varying vec3 vUvw; varying vec3 vL; varying float vF;
 void main() {
-  vec4 t = texture2D(map, mix(vUv, vUvw.xy / vUvw.z, uAffine));
+  vec2 q = mix(vUv, vUvw.xy / vUvw.z, uAffine);
+  #ifdef WAVE
+  q += vec2(sin(q.y * 9.4 + uTime * 1.3) + .6 * sin(q.x * 14. - uTime * .9 + q.y * 5.), sin(q.x * 8.2 - uTime * 1.1) + .6 * sin(q.y * 13. + uTime * .8 + q.x * 6.)) * .014; // el fondo visto a través del agua
+  #endif
+  vec4 t = texture2D(map, q);
   #ifdef CUTOUT
   if (t.a < .5) discard; if (uGhost > 0. && fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) < uGhost) discard; // uGhost: deshace la figura en puntos
   #endif
@@ -59,8 +66,8 @@ void main() {
   gl_FragColor = vec4(mix(c, uFog, fog), t.a * uOpacity);
   #endif
 }`;
-function material(map, { baked, flat, cutout, add, blend, sky, side = THREE.FrontSide, offset } = {}) {
-  const defines = {}; if (baked) defines.BAKED = 1; if (flat) defines.FLAT = 1; if (cutout) defines.CUTOUT = 1; if (add) defines.ADD = 1; if (sky) defines.SKY = 1;
+function material(map, { baked, flat, cutout, add, blend, sky, wave, side = THREE.FrontSide, offset } = {}) {
+  const defines = {}; if (baked) defines.BAKED = 1; if (flat) defines.FLAT = 1; if (cutout) defines.CUTOUT = 1; if (add) defines.ADD = 1; if (sky) defines.SKY = 1; if (wave) defines.WAVE = 1;
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, side, uniforms: { ...U, map: { value: map }, uOpacity: { value: 1 }, uGhost: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uDirC: { value: new THREE.Vector3() } } });
   if (add) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.transparent = true; m.depthWrite = false; } else if (blend) { m.transparent = true; m.depthWrite = false; }
   if (offset) { m.polygonOffset = true; m.polygonOffsetFactor = -offset; m.polygonOffsetUnits = -offset * 2; } return m;

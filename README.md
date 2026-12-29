@@ -1,6 +1,6 @@
 # GIBBED
 
-FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio, en un pueblo del desierto, en un puente cortado sobre un río, en un templo, en una central nuclear, en un santuario de hueso y tubos o en unas oficinas vacías que no se acaban nunca: catorce mapas en total. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
+FPS multijugador en el navegador, con aspecto de PlayStation 1. Todos contra todos, en un andén abandonado, en la oficina, en un barrio de bloques entre la niebla, en un castillo sobre un precipicio, en un pueblo del desierto, en un puente cortado sobre un río, en un templo, en una central nuclear, en un santuario de hueso y tubos en unas oficinas vacías que no se acaban nunca, en unas piscinas de noche o en un bosque con niebla: dieciséis mapas en total. Antes de cada ronda se vota el mapa, el modo, la duración y si hay bots.
 
 ## Jugar
 
@@ -46,7 +46,7 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 | `PORT` | Puerto | 3000 |
 | `BOTS` | Rellena la sala con bots hasta ese número de jugadores (12 como mucho); ceden su sitio a las personas. Con `0` no hay bots | se vota |
 | `LEVEL` | Fija la dificultad de los bots: `facil`, `normal`, `dificil` o `pesadilla` | se vota |
-| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro`, `pueblo`, `rio`, `callejones`, `templo`, `central`, `santuario` o `backrooms` | se vota |
+| `MAP` | Fija el mapa: `metro`, `oficina`, `barrio`, `castillo`, `dunas`, `hormigon`, `centro`, `pueblo`, `rio`, `callejones`, `templo`, `central`, `santuario`, `backrooms`, `piscinas` o `bosque` | se vota |
 | `MODE` | Fija el modo: `normal`, `luna`, `cabezones`, `punos`, `dinamita`, `punta`, `tiro`, `suelo` o `carrera` | se vota |
 | `ROUND` | Fija los segundos por ronda, menos en la carrera, que no tiene límite | se vota |
 | `VOTE` | Con `0` no hay votación: mapas y modos se van turnando | 1 |
@@ -137,6 +137,8 @@ La dificultad solo cambia cómo juegan: tienen la misma vida, las mismas armas y
 - **La central**: una central nuclear a cubierto. En el centro, cuatro cubas de ácido verde entre pasarelas de rejilla, con un foso debajo y dos balcones encima; al oeste, la piscina, con cajas a flote sobre las que se puede saltar; al norte, el laboratorio y, encima, la sala de control; al sur, las turbinas, y al este, un búnker con luces naranjas. El ácido abrasa: se puede salir vivo, si se sale enseguida.
 - **El santuario**: un templo biomecánico, de costillas, vértebras, tendones y tubos anillados. En el centro, la nave a cielo abierto con el trono en lo alto de las gradas; al este, una galería sobre pilares de vértebras y la cámara del corazón, que late; al oeste, un túnel de carne que lleva al osario, a las cápsulas, al nido de capullos y, encima, al coro. Un espinazo cruza la nave por arriba y otro hace de puente sobre la fosa del sur, a la que se puede bajar. En «Aliento helado» la niebla se cierra una y otra vez.
 - **El nivel cero**: al estilo de los *backrooms*. Al oeste, un laberinto de papel pintado y moqueta húmeda con gateras para deslizarse; al noreste, un salón enorme de dos pisos con su escalera, columnas y ventiladores; al sur, la sala de la galería curva, con ventanas que no dan a ningún sitio; y arriba, oficinas vacías y una sala de estar. A veces, al fondo de un pasillo, se asoma alguien que ya no está cuando te acercas. En «Se acaba la luz» los fluorescentes se apagan una y otra vez.
+- **Las piscinas**: al estilo de las *poolrooms*, de noche. En medio, una escalera de caracol que sale del agua y sube por un hueco redondo del techo; al sur, la nave de los arcos; al noroeste, un pozo sin fondo (si te caes, te mueres); al norte, las pozas; al este, las columnas; al oeste, el túnel de anillos. Arriba, un solárium inundado bajo la luna, vestuarios y una galería. El agua refleja la sala y al pisarla se chapotea, así que se oye a quien se acerca. En «Agua negra» los focos del agua se apagan una y otra vez.
+- **El bosque**: pinos, lluvia y niebla. Dos trincheras de tablones en zigzag con un refugio cubierto, montículos, cráteres, rocas, un tronco hueco, un cementerio, un puesto de caza en alto y una cabaña encendida. Dentro de un arbusto, agachado o sin asomar por arriba, no se te ve a más de cuatro metros: ni los bots ni la ayuda de disparo del móvil te apuntan hasta que disparas (`INFO.bushes`, `veiled()` en `shared/map.js`). En «Niebla cerrada» la niebla baja una y otra vez.
 
 ## Movimiento
 
@@ -223,7 +225,7 @@ Además del normal («Todos contra todos») hay diez. «Sorpresa» elige uno de 
 | Cabezones | Cabezas enormes, más fáciles de acertar |
 | A cuchillo | Sin armas ni dinamita: cuchilladas y patadas |
 | Lluvia de dinamita | La dinamita se repone sola |
-| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle; en el río, Bruma de río; en los callejones, Barrio sin luz; en el templo, Bruma sagrada; en la central, Fallo del reactor; en el santuario, Aliento helado; en el nivel cero, Se acaba la luz) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
+| Hora punta (en la oficina, Cortes de luz; en el barrio, Niebla cerrada; en el castillo, Noche cerrada; en las dunas, Tormenta de arena; en el hormigón, Polvo de cemento; en el centro comercial, Hora de cierre; en el pueblo, Niebla del valle; en el río, Bruma de río; en los callejones, Barrio sin luz; en el templo, Bruma sagrada; en la central, Fallo del reactor; en el santuario, Aliento helado; en el nivel cero, Se acaba la luz; en las piscinas, Agua negra; en el bosque, Niebla cerrada) | Pasan metros sin parar, la luz se va una y otra vez, o la niebla vuelve sin descanso. Es el único modo con apagones, niebla o tormentas |
 | Un solo tiro | Cualquier bala mata |
 | Desarmados | Se empieza con el cuchillo y solo valen las armas del suelo |
 | Carrera de armas | Quince armas que cambian en cada partida. Cada baja te da la siguiente, más difícil; la última es a cuchillo y hasta que alguien la consigue no acaba la ronda |
@@ -268,6 +270,12 @@ Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonc
 
 - El rótulo, los marcos, los fondos y las letras salen de `tools/build-ui.py`: `pip install fonttools brotli pillow numpy` y `npm run build:ui`. El nombre del rótulo está en la función `logo`.
 
+## Idiomas
+
+El juego está en español y en inglés. Sale el del navegador (español, catalán, gallego, euskera, asturiano o aragonés: español; los demás, inglés) y se cambia con el botón «English» del menú, que se recuerda. La página `/en/` sale siempre en inglés: es la que se enseña a los buscadores.
+
+Todo se escribe en español. En el navegador, los textos pasan por `tl('…')`, o por `` tl`Ronda ${n}` `` si llevan huecos (`public/js/idioma.js`), y la traducción está en `shared/en.js`, con el texto en español como clave. Las armas, los mapas, los personajes y demás datos compartidos se traducen al cargar, y los textos de `index.html` también. El servidor habla siempre en español y quien juega en inglés lo ve traducido, incluidos los nombres de los bots, así que en una sala puede haber gente en los dos idiomas. `npm test` avisa si falta algún texto. Los carteles pintados en los mapas siguen en español, y la megafonía solo suena en español: en inglés queda el aviso escrito.
+
 ## Cómo está hecho
 
 - `shared/`: reglas, mapas (`shared/maps/`) y colisiones, comunes al servidor y al navegador.
@@ -279,6 +287,7 @@ Van a la escala de una consola de 32 bits: 1 rem son 8 píxeles de los de entonc
 - `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las armas de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
 - `tools/build-piezas.py` (`python tools/build-piezas.py [pieza…]`, con Blender y Python con numpy y opencv-python): esculpe las figuras y los muebles de los mapas (guardianes, vértebras, leones, la fuente, butacas…) descritos en `tools/piezas/`, les hornea la textura y los guarda en `public/assets/models/piezas/`. Con nombres detrás solo rehace esos.
 - `tools/build-bodies.py` (`npm run build:bodies`, con Python, numpy, opencv-python y pillow): modela los personajes a partir de sus láminas de `source-models/cuerpos/`, con las vistas de frente, de lado y de espaldas, y les pone el esqueleto. Una ropa nueva es otra lámina del mismo muñeco en la misma postura, apuntada en `BODIES`. Después hay que rehacer las fotos con `npm run build:portraits`. Con números detrás (`python tools/build-bodies.py 45 46`) solo rehace esos. Lo que tiene volumen propio (pelucas, gorras, volantes, plumas, mochilas) es una función de «piezas con volumen propio», que la ficha llama con `extra`.
+- `tools/build-ambientes.py` (`python tools/build-ambientes.py`, con numpy y ffmpeg): hace por código el ambiente de las piscinas y del bosque, el chapoteo y el roce de hojas. Si se rehacen todas las tomas con `process-sounds.mjs`, hay que lanzarlo después, porque la lista de sonidos se escribe de cero.
 - `tools/process-sounds.mjs`: recorta y normaliza las tomas de `source-sounds/`. Con nombres detrás (`node tools/process-sounds.mjs deagle caza`) solo rehace esos.
 - `npm test`: pruebas de reglas, armas, mapas y votación, y una ronda corta con dos clientes por red.
 

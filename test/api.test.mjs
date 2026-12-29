@@ -1,6 +1,7 @@
 // Despertar el servidor: qué se le dice a quien espera cuando está dormido y cuando su dispositivo no llega hasta él.
 import test from 'node:test'; import assert from 'node:assert/strict';
-globalThis.document = { querySelector: () => ({ content: 'https://juego.example' }) }; globalThis.location = { origin: 'https://pagina.example' }; const real = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => real(f, ms / 100, ...a); // el tiempo, cien veces más deprisa
+import './web.mjs';
+globalThis.document = { documentElement: { lang: 'es' }, querySelector: () => ({ content: 'https://juego.example' }) }; globalThis.location = { origin: 'https://pagina.example' }; const real = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => real(f, ms / 100, ...a); // el tiempo, cien veces más deprisa
 let answer = async () => ({ ok: true }); globalThis.fetch = (...a) => answer(...a); const { wake, limit } = await import('../public/js/api.js');
 const fail = async () => { throw new TypeError('Failed to fetch'); }, rest = ms => new Promise(r => real(r, ms));
 test('si contesta, no dice nada', async () => { const said = []; answer = async () => ({ ok: true }); assert.equal(await wake(t => said.push(t)), true); assert.deepEqual(said, []); });

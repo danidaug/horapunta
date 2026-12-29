@@ -1,6 +1,6 @@
 // Piezas esculpidas en Blender (tools/build-piezas.py) que los mapas colocan como si fueran suyas: entran en su geometría y reciben su misma luz.
 import * as THREE from 'three'; import { tex } from './psx.js';
-export const PIEZAS = ['guardian', 'vertebra', 'capullo', 'corazon', 'pilar', 'basa', 'trono', 'basa_capsula', 'tapa_capsula', 'lampara', 'bulbo', 'leon', 'muneco', 'monje', 'traje', 'sofa', 'sillon', 'silla', 'silla_pelu', 'pie_lampara', 'pantalla', 'bulto', 'sabana', 'fuente', 'ventilador', 'pilarote'];
+export const PIEZAS = ['guardian', 'vertebra', 'capullo', 'corazon', 'pilar', 'basa', 'trono', 'basa_capsula', 'tapa_capsula', 'lampara', 'bulbo', 'leon', 'muneco', 'monje', 'traje', 'sofa', 'sillon', 'silla', 'silla_pelu', 'pie_lampara', 'pantalla', 'bulto', 'sabana', 'fuente', 'ventilador', 'pilarote', 'roca_a', 'roca_b', 'roca_c', 'sacos', 'raigon', 'tocon', 'tronco', 'farol', 'craneo', 'efigie', 'lapida', 'cruz', 'estufa'];
 const DIBUJOS = ['cana', 'embrion']; // de estas solo se usa la textura
 const M = {}, DIR = '/assets/models/piezas/';
 async function load(n) {

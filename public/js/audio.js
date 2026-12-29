@@ -1,7 +1,8 @@
 // Sonido: efectos creados con ElevenLabs, colocados en 3D y con el eco de la estación.
+import { en } from './idioma.js';
 export class Audio3D {
   constructor() { this.b = {}; this.raw = {}; this.vol = .8; this.loops = {}; }
-  async preload() { try { this.man = await (await fetch('/assets/sfx/manifest.json')).json(); await Promise.all(Object.entries(this.man).map(async ([k, l]) => { this.raw[k] = await Promise.all(l.map(async f => (await fetch('/assets/sfx/' + f)).arrayBuffer())); })); } catch (e) { console.warn('Sin sonido:', e.message); this.raw = {}; } if (this.ctx) await this.decode(); }
+  async preload() { try { this.man = await (await fetch('/assets/sfx/manifest.json')).json(); await Promise.all(Object.entries(this.man).filter(([k]) => !(en && k.startsWith('pa_'))).map(async ([k, l]) => { this.raw[k] = await Promise.all(l.map(async f => (await fetch('/assets/sfx/' + f)).arrayBuffer())); })); } catch (e) { console.warn('Sin sonido:', e.message); this.raw = {}; } if (this.ctx) await this.decode(); }
   start() { // hace falta un gesto de la persona para poder sonar
     this.session('playback');
     if (this.ctx) { this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.master = c.createGain(); this.master.gain.value = this.vol; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; this.master.connect(comp).connect(c.destination);

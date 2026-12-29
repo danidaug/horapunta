@@ -1,6 +1,6 @@
 // Sandbox: el menú para elegir arma. Se abre al empezar y cada vez que mueres, sin soltar el ratón: con él capturado, la flecha la lleva este archivo.
-import { $, HUD, el, gunpic } from './hud.js'; import { face } from './shop.js';
-const cut = n => n.replace(/^(Lanza|Atravie|Ametra|Franco)(?=.)/, '$1\u00ad'); // por dónde se parten los nombres largos
+import { en } from './idioma.js'; import { $, HUD, el, gunpic } from './hud.js'; import { face } from './shop.js';
+const cut = n => n.replace(en ? /^(Flame|Blunder|Flash)(?=.)/ : /^(Lanza|Atravie|Ametra|Franco)(?=.)/, '$1\u00ad'); // por dónde se parten los nombres largos
 const CALM = 350; // ms tras abrirse en los que no se hace caso: quien muere disparando no elige sin querer
 export const ARSENAL = {
   on: false, at: 0, x: 0, y: 0, b: [],

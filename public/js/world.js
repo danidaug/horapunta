@@ -1,11 +1,11 @@
 // Los mapas, que se construyen la primera vez que se usan, y el ambiente de cada uno: niebla, color, eco y apagones.
-import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js'; import { buildCentro, LOOK as CENTRO } from './centro.js'; import { buildPueblo, LOOK as PUEBLO } from './pueblo.js'; import { buildRio, LOOK as RIO } from './rio.js'; import { buildCallejones, LOOK as CALLEJONES } from './callejones.js'; import { buildTemplo, LOOK as TEMPLO } from './templo.js'; import { buildCentral, LOOK as CENTRAL } from './central.js'; import { buildSantuario, LOOK as SANTUARIO } from './santuario.js'; import { buildBackrooms, LOOK as BACKROOMS } from './backrooms.js';
-const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon, centro: buildCentro, pueblo: buildPueblo, rio: buildRio, callejones: buildCallejones, templo: buildTemplo, central: buildCentral, santuario: buildSantuario, backrooms: buildBackrooms };
+import { U } from './psx.js'; import { buildStation } from './station.js'; import { buildOffice } from './office.js'; import { buildBarrio, FOG } from './barrio.js'; import { buildCastillo, LOOK as CASTILLO } from './castillo.js'; import { buildDunas, LOOK as DUNAS } from './dunas.js'; import { buildHormigon, LOOK as HORMIGON } from './hormigon.js'; import { buildCentro, LOOK as CENTRO } from './centro.js'; import { buildPueblo, LOOK as PUEBLO } from './pueblo.js'; import { buildRio, LOOK as RIO } from './rio.js'; import { buildCallejones, LOOK as CALLEJONES } from './callejones.js'; import { buildTemplo, LOOK as TEMPLO } from './templo.js'; import { buildCentral, LOOK as CENTRAL } from './central.js'; import { buildSantuario, LOOK as SANTUARIO } from './santuario.js'; import { buildBackrooms, LOOK as BACKROOMS } from './backrooms.js'; import { buildPiscinas, LOOK as PISCINAS } from './piscinas.js'; import { buildBosque, LOOK as BOSQUE } from './bosque.js';
+const BUILD = { metro: buildStation, oficina: buildOffice, barrio: buildBarrio, castillo: buildCastillo, dunas: buildDunas, hormigon: buildHormigon, centro: buildCentro, pueblo: buildPueblo, rio: buildRio, callejones: buildCallejones, templo: buildTemplo, central: buildCentral, santuario: buildSantuario, backrooms: buildBackrooms, piscinas: buildPiscinas, bosque: buildBosque };
 const LOOK = {
   metro: { fog: [.035, .055, .038], far: [10, 78], tint: [.94, 1.04, .81], lift: [.008, .017, .01], back: [.02, .031, .024], amb: 'ambience', ambVol: .42, echo: .85, buzz: .16 },
   oficina: { fog: [.085, .08, .07], far: [9, 48], tint: [1, 1, .96], lift: [.008, .01, .011], back: [.27, .255, .23], amb: 'office', ambVol: .5, echo: .3, buzz: .07 },
   barrio: { fog: FOG, far: [10, 92], thick: [1, 15], tint: [.95, 1, .95], lift: [.012, .018, .016], back: FOG, amb: 'wind', ambVol: .5, echo: .16, buzz: .05 },
-  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON, centro: CENTRO, pueblo: PUEBLO, rio: RIO, callejones: CALLEJONES, templo: TEMPLO, central: CENTRAL, santuario: SANTUARIO, backrooms: BACKROOMS,
+  castillo: CASTILLO, dunas: DUNAS, hormigon: HORMIGON, centro: CENTRO, pueblo: PUEBLO, rio: RIO, callejones: CALLEJONES, templo: TEMPLO, central: CENTRAL, santuario: SANTUARIO, backrooms: BACKROOMS, piscinas: PISCINAS, bosque: BOSQUE,
 };
 const NIGHT = [.05, .055, .08]; // lo que queda de luz en un apagón
 export class World {
@@ -22,5 +22,5 @@ export class World {
     const k = 1 - this.on; if (k > .02 && cam) { const p = cam.position, e = cam.matrixWorld.elements; U.uPL.value[1].set(p.x - e[8] * 1.6, p.y - .15, p.z - e[10] * 1.6, 7.5); U.uPC.value[1].set(.5, .47, .38).multiplyScalar(k); } // linterna de cada cual
   }
   get tubes() { return this.cur.tubes; } // las luces que zumban; puede no haber ninguna
-  light(...a) { this.cur.light(...a); } update(cam) { this.cur.update(cam); }
+  light(...a) { this.cur.light(...a); } update(cam) { this.cur.update(cam, this.screen); }
 }

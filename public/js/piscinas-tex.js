@@ -1,0 +1,21 @@
+// Texturas de las piscinas, generadas por código: azulejo con su junta, fondo verde, peldaños lisos, luna, estrellas y focos.
+import { tex } from './psx.js'; import { draw, paint, fbm, hash, mix3, sat } from './textures.js'; import { NO, mul } from './obra.js';
+export const TILE = 2.4; // metros que ocupa cada textura: ocho azulejos por lado
+const tiles = (s, A, B, joint, { gloss = .12, dirt = .12, n = 16 } = {}) => paint(128, 128, (u, v, x, y) => { const X = x % n, Y = y % n, i = Math.floor(x / n), j = Math.floor(y / n), a = fbm(u, v, 3, 3, s, 4), h = hash(i, j, s + 1); if (X < 1 || Y < 1) return mul(joint, .86 + .24 * hash(x, y, s + 2)); return mul(mix3(A, B, sat(a * 1.5 - .4 + (h - .5) * .4)), (.94 + .08 * hash(x, y, s + 3)) * (1 - dirt * sat((a - .55) * 5)) * (X < 2 || Y < 2 ? 1 + gloss : X > n - 2 || Y > n - 2 ? 1 - gloss : 1) * (.96 + .08 * h)); });
+export function surfaces() {
+  const T = {}; T.azulejo = tex(tiles(9101, [232, 230, 214], [206, 208, 192], [58, 70, 66])); T.suelo = tex(tiles(9111, [226, 222, 202], [196, 196, 176], [62, 70, 62], { dirt: .2 })); T.fondo = Object.assign(tex(tiles(9121, [152, 214, 196], [112, 186, 170], [26, 78, 74], { gloss: .06 })), { wave: true }); T.hondo = tex(tiles(9131, [92, 160, 146], [60, 120, 112], [10, 40, 40]));
+  T.liso = tex(paint(64, 64, (u, v, x, y) => mul(mix3([224, 222, 206], [198, 200, 186], sat(fbm(u, v, 4, 4, 9141, 4) * 1.6 - .3)), .95 + .08 * hash(x, y, 9143)))); T.blanco = tex(paint(64, 64, (u, v, x, y) => mul([236, 234, 222], (.93 + .1 * hash(x, y, 9151)) * (.9 + .16 * fbm(u, v, 5, 5, 9153, 3)) * (y < 2 ? 1.1 : y > 61 ? .8 : 1))));
+  T.acero = tex(paint(16, 32, (u, v, x, y) => mul([170, 178, 182], .6 + .7 * Math.abs(Math.sin(u * 3.14 + .5)) + .1 * hash(x, y, 9161)))); T.rosa = tex(paint(64, 16, (u, v, x, y) => mul((x >> 3) % 2 ? [238, 236, 224] : [214, 92, 84], .9 + .14 * hash(x, y, 9163)))); T.balon = tex(paint(48, 24, (u, v, x, y) => mul([[222, 70, 62], [238, 234, 220], [66, 120, 190], [238, 234, 220], [232, 190, 72], [238, 234, 220]][Math.floor(u * 6) % 6], (v < .1 || v > .9 ? .9 : 1) * (.92 + .1 * hash(x, y, 9165)))));
+  T.negro = tex(paint(4, 4, () => [2, 5, 6]), NO); return T;
+}
+const moonAt = (x, y, cx, cy, r, s) => { const d = Math.hypot(x - cx, y - cy) / r; if (d > 1) return null; const a = fbm(x / 64, y / 64, 7, 7, s, 4), c = sat((a - .5) * 6); return mul(mix3([238, 242, 246], [168, 182, 198], c), 1 - .35 * Math.pow(d, 5)); };
+export function decals() {
+  const C = {}, one = (w, h, f, o) => Object.assign(tex(draw(w, h, f), NO), o);
+  C.foco = one(24, 24, g => { g.fillStyle = '#8d9a96'; g.beginPath(); g.arc(12, 12, 12, 0, 7); g.fill(); g.fillStyle = '#effffa'; g.beginPath(); g.arc(12, 12, 9, 0, 7); g.fill(); g.fillStyle = '#9fe9d6'; g.beginPath(); g.arc(12, 12, 9, .4, 2.6); g.lineTo(12, 12); g.fill(); });
+  C.ventanal = tex(paint(128, 128, (u, v, x, y) => { const d = Math.hypot(x - 63.5, y - 63.5); if (d > 63.5) return [0, 0, 0, 0]; if (d > 59 || Math.abs(x - 63.5) < 1.6 || Math.abs(y - 63.5) < 1.6) return [16, 24, 30]; const m = moonAt(x, y, 84, 42, 24, 9171); if (m) return m; const h = Math.hypot(x - 84, y - 42); if (hash(x, y, 9173) > .988) return [210, 220, 236]; return mul(mix3([34, 56, 84], [10, 18, 34], sat(h / 80)), .92 + .16 * fbm(u, v, 5, 3, 9175, 3)); }), NO);
+  C.almendra = tex(paint(32, 128, (u, v, x, y) => { const w = Math.sin(v * Math.PI) ** .8 * 15.5, d = Math.abs(x - 15.5); if (d > w) return [0, 0, 0, 0]; return d > w - 1.5 ? [120, 140, 150] : mul([206, 226, 244], .92 + .1 * v); }), NO);
+  C.sumidero = one(24, 24, g => { g.fillStyle = '#55625f'; g.beginPath(); g.arc(12, 12, 11, 0, 7); g.fill(); g.fillStyle = '#0a1413'; for (let y = 5; y < 20; y += 3) g.fillRect(5, y, 14, 1); }); return C;
+}
+export const noche = () => Object.assign(tex(paint(512, 256, (u, v, x, y) => { // cielo de los lucernarios: v 0, el cenit
+  const m = moonAt(x, y, 150, 34, 13, 9191); if (m) return m; const h = Math.hypot((x - 150) * .8, y - 34), c = fbm(u, v, 6, 4, 9193, 4); if (hash(x, y, 9195) > .9935) return mul([220, 228, 244], .5 + .5 * hash(y, x, 9197)); return mix3(mix3([30, 48, 76], [9, 15, 30], sat(h / 120)), [44, 58, 78], sat((c - .52) * 3) * .7);
+})), { sky: true });

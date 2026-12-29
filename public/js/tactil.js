@@ -1,5 +1,5 @@
 // Móvil y tableta: palanca para moverse a la izquierda, arrastrar para mirar a la derecha y botones. Convierte los dedos en las mismas teclas y ratón que usa el resto del juego.
-import { $ } from './hud.js';
+import { tl } from './idioma.js'; import { $ } from './hud.js';
 const root = document.documentElement, R = 52, RUN = 1.2, LOOK = 2.5; // R: radio de la palanca; RUN: a partir de cuánto se corre; LOOK: giro por píxel, frente al ratón
 export const isTouch = () => root.classList.contains('touch');
 const ART = { // iconos de 12×12
@@ -17,7 +17,7 @@ const ART = { // iconos de 12×12
   chat: '.##########.|############|##........##|##.##.##.###|##.##.##.###|##........##|############|.##########.|..###.......|..##........|..#.........|............',
   list: '............|##..########|##..########|............|............|##..########|##..########|............|............|##..########|##..########|............',
   pause: '............|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|.####..####.|............',
-}, NAME = { fire: 'Disparar', aim: 'Apuntar', jump: 'Saltar', low: 'Agacharse o deslizarse', reload: 'Recargar', dyn: 'Lanzar dinamita', kick: 'Patada', drop: 'Lanzar el arma', dance: 'Bailar', mic: 'Mantener para hablar', chat: 'Escribir en el chat', list: 'Marcador', pause: 'Pausa' };
+}, NAME = { fire: tl('Disparar'), aim: tl('Apuntar'), jump: tl('Saltar'), low: tl('Agacharse o deslizarse'), reload: tl('Recargar'), dyn: tl('Lanzar dinamita'), kick: tl('Patada'), drop: tl('Lanzar el arma'), dance: tl('Bailar'), mic: tl('Mantener para hablar'), chat: tl('Escribir en el chat'), list: tl('Marcador'), pause: tl('Pausa') };
 const icon = k => `<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${ART[k].split('|').map((r, y) => [...r.matchAll(/#+/g)].map(m => `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1"/>`).join('')).join('')}</svg>`;
 export const TOUCH = {
   f: 0, s: 0, run: false, zoom: false, low: 0, // f y s: avance y lado, de -1 a 1; low: 1, agachado hasta que se diga; 2, solo lo que dure el deslizamiento
@@ -54,7 +54,7 @@ export const TOUCH = {
   clear() { if (!this.mouse) return; this.drop(); this.f = this.s = 0; this.run = this.zoom = false; this.mouse.l = this.mouse.r = false; this.keys.delete('Space'); this.stand(); this.act.mic(false); }, // al morir, pausar o votar
   frame({ aims, slide, dyn, gun, mag, race }) { // cada imagen: qué botones hacen falta
     if (this.low === 2 && !slide && performance.now() - this.since > 250) this.stand(); if (aims !== this.aims) { this.aims = aims; this.zoom = this.mouse.r = false; } const id = [aims, this.zoom, !!this.low, dyn, gun, mag, race].join(); if (id === this.id) return; this.id = id;
-    const b = k => $(`#pads [data-k=${k}]`), a = $('#pads .aim'); a.hidden = !aims; if (aims) { const art = aims === 'aim' ? 'aim' : 'heavy'; if (a.art !== art) { a.art = art; a.innerHTML = icon(art); } a.setAttribute('aria-label', aims === 'aim' ? 'Apuntar' : aims); } a.classList.toggle('on', this.zoom); b('low').classList.toggle('on', !!this.low); b('dyn').hidden = race; b('dyn').lastChild.textContent = dyn; b('dyn').classList.toggle('none', !dyn); b('drop').hidden = !gun; b('reload').hidden = !mag; b('reload').classList.toggle('none', mag === 'no');
+    const b = k => $(`#pads [data-k=${k}]`), a = $('#pads .aim'); a.hidden = !aims; if (aims) { const art = aims === 'aim' ? 'aim' : 'heavy'; if (a.art !== art) { a.art = art; a.innerHTML = icon(art); } a.setAttribute('aria-label', aims === 'aim' ? tl('Apuntar') : aims); } a.classList.toggle('on', this.zoom); b('low').classList.toggle('on', !!this.low); b('dyn').hidden = race; b('dyn').lastChild.textContent = dyn; b('dyn').classList.toggle('none', !dyn); b('drop').hidden = !gun; b('reload').hidden = !mag; b('reload').classList.toggle('none', mag === 'no');
   },
 };
 // En Android, a pantalla completa y tumbado. iPhone no lo permite desde una página: allí se consigue añadiendo el juego a la pantalla de inicio.
