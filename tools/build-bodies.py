@@ -1,8 +1,8 @@
 # Modela en 3D los personajes a partir de sus láminas (de frente, de lado y de espaldas).
-#   python tools/build-bodies.py            (necesita numpy, opencv-python y pillow)
+#   python tools/build-bodies.py [número…]            (necesita numpy, opencv-python y pillow)
 # Cada parte es un tubo de anillos medidos en píxeles sobre la lámina, y la propia lámina hace de textura. Una ropa nueva es otra lámina del mismo
 # muñeco en la misma postura: se apunta en BODIES y los anillos se ajustan solos a su contorno; lo que sobresale (cuello, gorro) se pide aparte.
-import json, math, os, struct
+import json, math, os, struct, sys
 from multiprocessing import Pool
 import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SRC = os.path.join(ROOT, 'source-models', 'cuerpos'); OUT = os.path.join(ROOT, 'public', 'assets', 'models')
@@ -59,6 +59,28 @@ BODIES = [
          panel=[(500, 48, 457), (560, 48, 456), (640, 48, 456), (720, 49, 457), (775, 49, 458), (806, 48, 459)]),
     dict(id=30, file='toxico.jpg', name='Cuarentena', wear=True, near=(502, 20), collar='down', nape=True, mask=True, boots=3, rings=[498, 512, 548], ankles=[812, 834, 850, 860, 884]),
     dict(id=31, file='vertebra.jpg', name='Vértebra', wear=True, near=(478, 30), spine=True, boots=1, rings=[432, 452, 470], ankles=[], front={246: 495, 266: 490, 300: 471, 345: 458, 385: 460, 425: 465, 494: 465, 555: 465, 581: 471}, back={262: 592, 300: 596, 345: 593, 385: 588, 425: 584, 494: 584, 530: 591, 555: 590, 581: 582}),
+    dict(id=32, file='reina.jpg', name='Lentejuela', wear=True, extra='queen', near=(500, 22), wrap=95, sleeve=395, arm={300: (62, 125), 345: (70, 126), 395: (85, 134)}, tucked=934, under=(640, 672), robenear=(0, 575), boots=0,
+         box={'xS': (424, 14, 238, 258, .55, 354, 186), 'xB': (694, 14, 282, 290, .54, 354, 334), 'xF': (84, 14, 222, 110, .38, 426, 96)}, keep=[(424, 14, 90, 82), (520, 14, 142, 280), (90, 14, 55, 250), (240, 14, 100, 250), (694, 14, 282, 292)],
+         torso={266: 76, 300: 79, 345: 84, 385: 78, 425: 67, 465: 70, 494: 75, 581: 80}, front={246: 495, 266: 488, 300: 464, 340: 440, 370: 452, 392: 462, 440: 466, 494: 466, 581: 468}, back={262: 594, 300: 597, 345: 594, 385: 588, 440: 582, 494: 582, 581: 588},
+         robe=[(494, 494, 77, 463, 584), (530, 530, 86, 464, 591), (565, 565, 90, 465, 591), (600, 600, 89, 466, 584), (640, 640, 85, 470, 577), (680, 680, 79, 475, 572), (712, 722, 77, 479, 574), (724, 756, 76, 481, 577)],
+         shoe=[(574, 32, 60, 926, 956), (555, 30, 62, 928, 966), (530, 28, 68, 946, 978), (505, 28, 80, 960, 1002), (480, 32, 92, 965, 1003), (464, 42, 86, 972, 1000)]),
+    dict(id=33, file='hippie.jpg', name='Incienso', wear=True, nape=31, extra='hippie', near=(478, 34), hem=530, bare=True, boots=0, ankles=[868, 890, 904, 916], keep=[(150, 134, 86, 36)]),
+    dict(id=34, file='rasta.jpg', name='Sosiego', wear=True, extra='rasta', near=(486, 26), hem=566, collar='shirt', cuff=948, bare=True, back={262: 590, 300: 594, 385: 586, 440: 586, 494: 590, 566: 597}, box={'xS': (430, 28, 246, 200, .62, 354, 186)}, keep=[(430, 28, 246, 200)]),
+    dict(id=35, file='pollo.jpg', name='Corral', wear=True, extra='chicken', near=(470, 40), hood=True, ankles=[800, 814, 826], dab=[(126, 68, 40, 38, 163, 72), (220, 68, 40, 38, 218, 72)], box={'hF': (118, 10, 150, 230, .77, 2, 2), 'hS': (410, 10, 196, 230, .77, 134, 2), 'hB': (760, 10, 150, 230, .77, 290, 2)},
+         back={262: 592, 300: 598, 345: 597, 385: 588, 425: 585, 465: 588, 494: 592, 540: 592, 581: 584}, shoe=[(577, 30, 62, 950, 992), (560, 28, 68, 934, 996), (530, 28, 70, 936, 997), (505, 32, 70, 950, 997), (490, 38, 68, 962, 994)]),
+    dict(id=36, file='futbol.jpg', name='Penalti', wear=True, nape=True, near=(504, 10), sleeve=386, hem=494, shorts=True, bare=True, boots=1),
+    dict(id=37, file='kawaii.jpg', name='Peluche', wear=True, extra='kawaii', near=(481, 17), nape=True, plain=True, hem=486, shorts=True, bare=True, boots=4, rings=[556, 580], back={262: 592, 300: 598, 345: 598, 385: 597, 440: 592, 486: 584, 581: 582}, box={'xS': (594, 262, 82, 204, .7, 354, 186), 'xB': (755, 272, 160, 214, .8, 354, 332)}),
+    dict(id=38, file='baloncesto.jpg', name='Rebote', wear=True, nape=True, near=(478, 34), hem=505, odd=True, asym=True, bare=True, boots=4, ankles=[868, 888, 900]),
+    dict(id=39, file='quimico.jpg', name='Alambique', wear=True, nape=True, extra='specs', near=(478, 34), collar='shirt', cuff=942, bare=True),
+    dict(id=40, file='capucha.jpg', name='Bostezo', wear=True, nape=True, near=(510, 7), hem=588, collar='down', low=238, bare=True, boots=4),
+    dict(id=41, file='crupier.jpg', name='Farol', wear=True, nape=True, extra='dealer', near=(508, 8), collar='shirt', cuff=942, bare=True),
+    dict(id=42, file='rapero.jpg', name='Quilates', wear=True, extra='rapper', near=(506, 12), hem=600, collar='puffer', bare=True, boots=5, box={'xS': (580, 122, 56, 34, .9, 354, 186)}),
+    dict(id=43, file='culturista.jpg', name='Tableta', wear=True, nape=True, near=(476, 26), bare=True, boots=0),
+    dict(id=44, file='luchador.jpg', name='Asalto', wear=True, nape=True, near=(476, 26), wrap=45, shorts=True, odd=True, asym=True, boots=0),
+    dict(id=45, file='bailarina.jpg', name='Puntillas', wear=True, nape=True, extra='tutu', near=(478, 26), bare=True, boots=0, sleeve=2000, arm={300: (62, 125), 345: (70, 126), 400: (87, 134), 428: (95, 138), 452: (99, 146), 484: (102, 150), 530: (117, 152), 566: (127, 154)}, box={'tF': (8, 470, 370, 156, .42, 354, 186), 'tB': (658, 470, 356, 156, .43, 354, 254)}, patch=[(8, 472, 104, 154), (274, 472, 104, 154), (658, 472, 98, 154), (914, 472, 98, 154), (100, 582, 184, 46), (744, 586, 180, 42)], dab=[(108, 562, 168, 58, 192, 440), (752, 566, 168, 56, 836, 460), (456, 570, 42, 50, 480, 440)],
+         torso={470: 74, 494: 78, 540: 86, 581: 80}, front={246: 495, 300: 474, 345: 462, 385: 465, 465: 466, 494: 465, 581: 470}, back={262: 592, 300: 596, 385: 587, 465: 581, 494: 582, 540: 590, 581: 582}),
+    dict(id=46, file='camionero.jpg', name='Gasoil', wear=True, nape=True, extra='trucker', near=(478, 34), collar='shirt', odd=True, asym=True, bare=True, boots=4, ankles=[868, 886, 900], dab=[(210, 197, 20, 14, 222, 214)], box={'xS': (382, 94, 100, 40, .9, 354, 186)}, keep=[(382, 94, 100, 40)]),
+    dict(id=47, file='granjero.jpg', name='Barbecho', wear=True, nape=True, extra='straw', near=(508, 14), bare=True, boots=0, ankles=[868, 890, 904, 914], dab=[(548, 118, 60, 50, 556, 172)], patch=[(252, 360, 86, 28), (270, 386, 68, 28)], box={'xF': (52, 28, 266, 142, .56, 354, 186), 'xS': (440, 18, 160, 130, .56, 354, 268), 'xB': (698, 28, 272, 146, .56, 354, 344)}),
 ]
 TOP, SOLE, HEIGHT = 38, 1000, 1.82; K = HEIGHT / (SOLE - TOP); CF, CS, CB = 192.5, 532, 835.5  # escala y eje del cuerpo en cada vista
 BONES = ['hips', 'spine', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingL', 'fingR']; B = {n: i for i, n in enumerate(BONES)}
@@ -86,12 +108,13 @@ class Sheet:
     def front(s, v, left=False): d = np.flatnonzero(np.diff(np.r_[0, s.sil[int(v), 192:385][::-1] if left else s.sil[int(v), :193], 0])); return list(zip(d[::2], d[1::2]))
     def side(s, v): z = np.flatnonzero(s.sil[int(v), 410:640]) + 410; return int(z[0]), int(z[-1])
     def __init__(s, o):
-        g = cv2.imread(os.path.join(SRC, o['file'])); box = np.ones((3, 3), np.uint8); s.sil = sil = s.outline(g); dark = g.max(2); more = o.get('box', {}); s.BOX, s.AT = {**s.BOX, **{k: b[:5] for k, b in more.items()}}, {**s.AT, **{k: b[5:] for k, b in more.items()}}
+        g = cv2.imread(os.path.join(SRC, o['file'])); box = np.ones((3, 3), np.uint8); s.sil = sil = s.outline(g); dark = g.max(2); first = g.copy() if any(k[0] == 't' for k in o.get('box', {})) else None; more = o.get('box', {}); s.BOX, s.AT = {**s.BOX, **{k: b[:5] for k, b in more.items()}}, {**s.AT, **{k: b[5:] for k, b in more.items()}}
         if o.get('patch'):
             clean = cv2.imread(os.path.join(SRC, BODIES[0]['file']))
             for u, v, w, h in o['patch']: g[v:v + h, u:u + w] = clean[v:v + h, u:u + w]
             dark = g.max(2)
         for u, v, w, h, u0 in o.get('copy', []): g[v:v + h, u:u + w] = g[v:v + h, u0:u0 + w].copy(); dark = g.max(2)
+        for u, v, w, h, u1, v1 in o.get('dab', []): cv2.ellipse(g, (u + w // 2, v + h // 2), (w // 2, h // 2), 0, 0, 360, [int(x) for x in g[v1, u1]], -1); dark = g.max(2)
         def thin(n): return cv2.erode(sil, box, iterations=n)
         rim = thin(9) == 0; bad = (rim & (dark < 118)) | (dark < 45); ok = thin(3)  # fuera el contorno negro
         if o.get('wear'):  # con ropa oscura no se puede saber por el color: se mete un poco más hacia dentro
@@ -100,11 +123,13 @@ class Sheet:
             if o.get('spine'): bad[186:240] = False
             if o.get('hat'): bad[:152] = False; bad[118:152, 145:240] = (dark < 45)[118:152, 145:240]
             if o.get('collar') in ('high', 'stand', 'gorget'): bad[182:236, 100:150] = bad[182:236, 236:290] = bad[182:236, 500:600] = bad[182:236, 750:930] = False
+        for u, v, w, h in o.get('keep', []): bad[v:v + h, u:u + w] = False
         ok[bad] = 0
         for u, v, w, h in ((142, 118, 100, 42), (162, 180, 68, 26), (450, 122, 45, 34), (451, 186, 34, 20)): ok[v:v + h, u:u + w] |= thin(2)[v:v + h, u:u + w]  # los ojos y la boca sí llevan negro
         def fill(g, ok):  # cada hueco, del color bueno más cercano; y más oscura y con más color: a pleno sol, la piel tan clara se quema
             _, l2 = cv2.distanceTransformWithLabels(1 - ok, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ids = np.zeros(l2.max() + 1, np.int64); ys, xs = np.where(ok > 0); ids[l2[ys, xs]] = ys * g.shape[1] + xs; far = cv2.distanceTransform(1 - ok, cv2.DIST_L2, 5) > 16; g = g.reshape(-1, 3)[ids[l2]].reshape(g.shape); g[far] = 150
             grey = g.mean(2, keepdims=True); return np.clip((grey + (g - grey) * 1.45) * .76, 0, 255).astype(np.uint8)
+        if first is not None: first = fill(first, thin(3))
         palm, ok2 = g.copy(), ok.copy(); z = palm[570:682, 480:572].astype(int)
         if o.get('bare'): ok2[570:682, 480:572] &= ((z.max(2) > 125) & (z[..., 2] > z[..., 0] - 8)).astype(np.uint8)  # la mano, sin el pantalón que tiene detrás
         if o.get('metal'): ok2[570:682, 480:572] = ok[570:682, 480:572] & ((z.max(2) > 88) & (z.max(2) - z.min(2) < 42)).astype(np.uint8)
@@ -116,11 +141,11 @@ class Sheet:
         g = fill(g, ok)
         if o.get('spine'): g[246:] = np.clip(g[246:] * 1.35, 0, 255); palm = np.clip(palm * 1.35, 0, 255).astype(np.uint8)  # traje casi negro: que se distinga en lo oscuro
         s.tex = np.full((s.SIZE, s.SIZE, 3), 150, np.uint8)
-        for k, (u, v, w, h, z) in s.BOX.items(): r = cv2.resize((palm if k == 'mS' else g)[v:v + h, u:u + w], (round(w * z), round(h * z)), interpolation=cv2.INTER_AREA); x, y = s.AT[k]; h2 = min(r.shape[0], s.SIZE - y); s.tex[y:y + h2, x:x + r.shape[1]] = r[:h2]
+        for k, (u, v, w, h, z) in s.BOX.items(): r = cv2.resize((palm if k == 'mS' else first if k[0] == 't' else g)[v:v + h, u:u + w], (round(w * z), round(h * z)), interpolation=cv2.INTER_AREA); x, y = s.AT[k]; h2 = min(r.shape[0], s.SIZE - y); s.tex[y:y + h2, x:x + r.shape[1]] = r[:h2]
     def uv(s, view, u, v): x, y, w, h, z = s.BOX[view]; a, b = s.AT[view]; return ((a + min(max(u - x, 1), w - 1) * z) / s.SIZE, (b + min(max(v - y, 1), h - 1) * z) / s.SIZE)
 
 class Body:
-    def __init__(s, sheet): s.t = sheet; s.V, s.N, s.UV, s.WT, s.I = [], [], [], [], []
+    def __init__(s, sheet, ears=False): s.t = sheet; s.ears = ears; s.V, s.N, s.UV, s.WT, s.I = [], [], [], [], []
     def face(s, pts, nrm, uvs, wts, out):
         a, b, c = pts; n = np.cross(b - a, c - a)
         if np.linalg.norm(n) < 1e-10: return
@@ -174,7 +199,7 @@ def fit(o, sheet, base):
         return (v, h, f, k, q[4])
     def arm(v, left=False):
         q = at(ARM, v); a, b, f, k = q[1:5]; l, m = sheet.front(v, left), base.front(v, left); a0, b0 = a, b
-        if 'arm' in o and (o.get('collar') == 'high' or v < o['sleeve']): a, b = table(o['arm'], max(v, 300) if v < 300 and o['collar'] != 'high' else v) if v > 290 or o['collar'] == 'high' else (a, b)
+        if 'arm' in o and (o.get('collar') == 'high' or v < o['sleeve']): a, b = table(o['arm'], max(v, 300) if v < 300 and o.get('collar') != 'high' else v) if v > 290 or o.get('collar') == 'high' else (a, b)
         elif v > 262: b += m[0][0] - l[0][0]; a += m[0][1] - l[0][1] if v >= 392 and len(l) > 1 and len(m) > 1 else 0
         g = ((b - b0) + (a0 - a)) / 2; return (v, a, b, f - g, k + g, q[5])
     def leg(v):
@@ -193,7 +218,7 @@ def fit(o, sheet, base):
     if hem and hem < 570: rows = [(v, h + 3, f - 2, k + 2, w) if v == hem else (v, h, f, k, w) for v, h, f, k, w in rows]  # el bajo, un poco por fuera
     A = [254, 268, 298, 345, 400, 428, 452, 484, 530, 566, 588, 628]
     if o.get('rings'): A = sorted([v for v in A if all(abs(v - q) > 9 for q in o['rings'])] + o['rings'])
-    if sl: A = sorted([v for v in A if abs(v - sl) > 9] + [sl - 8, sl + 5])
+    if sl and sl < 600: A = sorted([v for v in A if abs(v - sl) > 9] + [sl - 8, sl + 5])
     if o.get('arm') and o.get('collar') == 'high': A = [254, 268, 300, 345, 400, 428, 452, 484, 530, 560, 584, 588, 628]
     L = [530, 578, 600, 634, 660, 695, 738, 762, 792, 828, 868, 904, 934, 962]
     if cuff: L = [v for v in L if v < cuff - 8] + [cuff - 2]
@@ -256,7 +281,7 @@ def head(body, hat=False, clown=False, tail=False, brow=0, hood=False, bald=Fals
         rim = [(57, 133, 526), (66, 131, 541), (70, 136, 547), (69, 158, 546), (62, 176, 536), (52, 175, 524)]; mid = (60, 153, 531)
         for i in range(6):
             tri = (mid, rim[i], rim[(i + 1) % 6]); q = [pos(g * p[0], p[1], p[2]) for p in tri]
-            for o, m in ((np.array([g, 0, -.8]), lambda p: D(min(max(p[2], 526), 544), min(max(p[1], 134), 173))), (np.array([-g, 0, .8]), lambda p: t.uv('hB', CB + g * min(p[0], 65), min(max(p[1], 136), 172)))): body.face(q, [o / np.linalg.norm(o)] * 3, [m(p) for p in tri], [H] * 3, o)
+            for o, m in ((np.array([g, 0, -.8]), lambda p: D(min(max(p[2], 526), 544), min(max(p[1], 134), 173))), (np.array([-g, 0, .8]), (lambda p: D(530, 170)) if body.ears else lambda p: t.uv('hB', CB + g * min(p[0], 65), min(max(p[1], 136), 172)))): body.face(q, [o / np.linalg.norm(o)] * 3, [m(p) for p in tri], [H] * 3, o)
 
 def hand(body, side, own=False):  # own: es distinta de la que se ve de lado
     """Cuatro dedos y el pulgar; la palma mira al cuerpo."""
@@ -297,11 +322,11 @@ def rod(body, path, size, uvs, w, view='F', n=0):
     """Barra de cuatro caras (o de n) por una serie de puntos (d, v, s)."""
     P = [pos(*p) for p in path]; R = []
     for i, p in enumerate(P):
-        a = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; a /= np.linalg.norm(a); b = np.array([1., 0, 0]); e = np.cross(a, b); e /= np.linalg.norm(e); b = np.cross(e, a); r = size[i] * K
+        a = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; a /= np.linalg.norm(a); b = np.array([1., 0, 0] if abs(a[0]) < .98 else [0, 1., 0]); e = np.cross(a, b); e /= np.linalg.norm(e); b = np.cross(e, a); r = size[i] * K
         if n: R.append((np.array([p + (b * math.cos(2 * math.pi * j / n) + e * math.sin(2 * math.pi * j / n)) * r for j in range(n)]), [uvs[i]] * n, w[i] if isinstance(w, list) else w)); continue
         R.append((np.array([p + b * r + e * r, p + b * r - e * r, p - b * r - e * r, p - b * r + e * r]), [uvs[i]] * 4, w))
     body.tube(R, '', n or 4, lambda d, w, h: 'F' if d is None else body.t.uv(view, *d))
-COLLARS = {'down': [(262, 212, 46, 486, 580), (252, 200, 58, 482, 598), (268, 218, 74, 476, 603), (288, 252, 78, 474, 599)], 'gorget': [(230, 187, 46, 489, 579), (252, 214, 55, 481, 588), (278, 244, 64, 474, 592)], 'tall': [(233, 205, 42, 497, 571), (241, 214, 46, 493, 576), (256, 238, 57, 489, 586)], 'fur': [(240, 208, 46, 490, 580), (254, 220, 61, 480, 593), (274, 244, 66, 476, 594)], 'wide': [(236, 204, 44, 494, 575), (254, 216, 56, 487, 580), (282, 230, 72, 482, 585)], 'stand': [(235, 194, 46, 480, 574), (256, 214, 60, 470, 583), (285, 250, 69, 466, 591)], 'shirt': [(238, 211, 43, 495, 577), (252, 226, 52, 488, 584), (268, 243, 60, 485, 588)], 'high': [(226, 181, 62, 478, 590), (246, 205, 74, 458, 594), (282, 250, 74, 462, 594)]}
+COLLARS = {'puffer': [(236, 186, 60, 478, 590), (232, 180, 72, 462, 602), (246, 206, 98, 446, 612), (272, 248, 94, 452, 606)], 'down': [(262, 212, 46, 486, 580), (252, 200, 58, 482, 598), (268, 218, 74, 476, 603), (288, 252, 78, 474, 599)], 'gorget': [(230, 187, 46, 489, 579), (252, 214, 55, 481, 588), (278, 244, 64, 474, 592)], 'tall': [(233, 205, 42, 497, 571), (241, 214, 46, 493, 576), (256, 238, 57, 489, 586)], 'fur': [(240, 208, 46, 490, 580), (254, 220, 61, 480, 593), (274, 244, 66, 476, 594)], 'wide': [(236, 204, 44, 494, 575), (254, 216, 56, 487, 580), (282, 230, 72, 482, 585)], 'stand': [(235, 194, 46, 480, 574), (256, 214, 60, 470, 583), (285, 250, 69, 466, 591)], 'shirt': [(238, 211, 43, 495, 577), (252, 226, 52, 488, 584), (268, 243, 60, 485, 588)], 'high': [(226, 181, 62, 478, 590), (246, 205, 74, 458, 594), (282, 250, 74, 462, 594)]}
 HAT = [(40, 40, 14, 502, 538), (49, 51, 38, 474, 564), (64, 70, 53, 451, 581), (77, 108, 59, 440, 587), (75, 111, 65, 434, 591), (110, 150, 66, 434, 591), (111, 151, 56, 444, 582)]
 
 CAPS = {'gorro': [(30, 32, 16, 506, 566), (42, 42, 37, 480, 590), (62, 70, 52, 454, 593), (84, 112, 61, 438, 593), (104, 158, 64, 437, 591), (106, 160, 54, 450, 580)],
@@ -344,14 +369,14 @@ def cling(x, v):
     """Pesos de una tela larga: abajo del todo sigue también a las espinillas."""
     if v <= 762: return sway(x, min(.95, max(0, (v - 515) / 110)))
     t, q = min(1, max(0, .5 + x * .8)), min(.55, (v - 762) / 160); return {'thighR': t * (1 - q), 'thighL': (1 - t) * (1 - q), 'shinR': t * q, 'shinL': (1 - t) * q}
-def robe(body, rows, near=(482, 2000), n=18):  # near: de qué columna sale el costado, y hasta qué altura, donde lo tapan el brazo y la mano
+def robe(body, rows, near=(482, 2000), n=18):  # near: (0, …), la tela de delante sigue por el costado; si no, de qué columna sale el costado, y hasta qué altura, donde lo tapan el brazo y la mano
     """Faldón cerrado. rows: altura delante y detrás, medio ancho, delante y detrás de lado, y cuánto tienen los picos."""
     t, c, R = body.t, circle(n, 2.3, 0), []
     for v0, v1, h, f, k, *jag in rows:
         P = [(h * x, v0 + (v1 - v0) * (y + 1) / 2 + (jag[0] * (-1) ** j if jag else 0), (f + k) / 2 + (k - f) / 2 * y, x) for j, (x, y) in enumerate(c)]; R.append((np.array([pos(*p[:3]) for p in P]), P, [cling(p[3], p[1]) for p in P]))
     def uvmap(d, view, h):
         if d is None: return ('S' if h >= 638 else 'N') if abs(view[0]) > .72 else 'F' if view[2] < 0 else 'B'
-        x, v, z, _ = d; return t.uv('S', min(max(z, 466), 600), v) if view == 'S' else t.uv('S', near[0] + (z - 460) * .05, min(v, near[1])) if view == 'N' else t.uv('F', CF - x * .95, v) if view == 'F' else t.uv('B', CB + x * .95, v)
+        x, v, z, _ = d; return t.uv('S', min(max(z, 466), 600), v) if view == 'S' else t.uv('F', CF - math.copysign(18 + (z - 460) * .45, x), v) if view == 'N' and not near[0] else t.uv('S', near[0] + (z - 460) * .05, min(v, near[1])) if view == 'N' else t.uv('F', CF - x * .95, v) if view == 'F' else t.uv('B', CB + x * .95, v)
     body.tube(R, '', n, uvmap, cap=(False, False))
 def sheet3(body, rows, uv, front=True):
     """Tela suelta. rows: filas de puntos (d, v, s, pesos)."""
@@ -431,20 +456,167 @@ def ruff(body, n=36):
         x, v, z, y = d; return t.uv('F', CF - x * .93, min(max(v, 240), 304)) if view == 'F' else t.uv('B', CB + x * .93, min(max(v + 6, 226), 268))
     body.tube(R, '', n, uvmap, cap=(False, False))
 
+# --- piezas con volumen propio: cada una es una lista de anillos de puntos de la lámina, pintados con lo que tienen delante en la vista a la que miran
+def oval(v0, v1, h, f, k, n, power=2.4): return [(h * x, v0 + (v1 - v0) * (y + 1) / 2, (f + k) / 2 + (k - f) / 2 * y) for x, y in circle(n, power, 0)]  # anillo tumbado, más alto o más bajo por delante
+def disc(s, h, v0, v1, n, droop=0, d=0, power=2.4): return [(d + h * x, (v0 + v1) / 2 - (v1 - v0) / 2 * y + droop * x * x, s) for x, y in circle(n, power, 0)]  # anillo de pie
+def globe(d, v, s, rd, rv, rs, n=7, m=4): return [[(d + rd * math.sin(a) * math.sin(2 * math.pi * j / n), v - rv * math.cos(a), s - rs * math.sin(a) * math.cos(2 * math.pi * j / n)) for j in range(n)] for a in [math.pi * (i + .5) / m for i in range(m)]]
+def hull(body, rings, w, fam='', cap=(True, True), shrink=.92, side=.62, top='F', views=None, at=None, lim=None, rear=0):
+    """fam: de qué recortes sale cada vista; views: las que se usan; at: de qué punto de la lámina sale el centro, si no es del suyo; lim: hasta dónde vale cada vista (u0, u1, v0, v1)."""
+    t, R = body.t, []; fam = fam if isinstance(fam, dict) else {q: fam + q for q in 'FSB'}; allp = np.array([p for r in rings for p in r], float); mid = (allp.max(0) + allp.min(0)) / 2
+    for i, r in enumerate(rings): c = np.mean(r, 0); R.append((np.array([pos(*p) for p in r]), [tuple(q) for q in c + (np.array(r, float) - c) * shrink], w[i] if isinstance(w, list) else w))
+    def uvmap(d, view, h):
+        if d is None: q = 'S' if abs(view[0]) > side else top if abs(view[1]) > .8 else 'F' if view[2] < 0 else 'B' if view[2] > rear else 'S'; return q if not views or q in views else views[0]
+        x, v, s = d; u = s if view == 'S' else CF - x if view == 'F' else CB + x
+        if at and view in at: a = at[view]; u, v = a[0] + (u - (mid[2] if view == 'S' else CF - mid[0] if view == 'F' else CB + mid[0])) * a[2], a[1] + (v - mid[1]) * a[2]
+        if lim and view in lim: a = lim[view]; u, v = a(u, v) if callable(a) else (min(max(u, a[0]), a[1]), min(max(v, a[2]), a[3]))
+        return t.uv(fam[view], u, v)
+    body.tube(R, '', len(rings[0]), uvmap, cap=cap)
+def leaf(body, a, b, half, out, uva, uvb, w, view, bow=0):
+    """Pluma o tira en punta, de a hasta b. out: hacia dónde mira; bow: lo que se comba."""
+    a, b, out = np.array(a, float), np.array(b, float), np.array(out, float); q = np.cross(b - a, out); q *= half / (np.linalg.norm(q) + 1e-9); m = a + (b - a) * .45 + out * bow; P = [pos(*p) for p in (a, m + q, m - q, b)]; ua, ub = np.array(uva, float), np.array(uvb, float); um = ua + (ub - ua) * .45; uq = np.array([-(ub - ua)[1], (ub - ua)[0]]); uq *= 5 / (np.linalg.norm(uq) + 1e-9); T = [body.t.uv(view, *p) for p in (ua, um + uq, um - uq, ub)]; o = pos(*out) - pos(0, 0, 0)
+    n = o / (np.linalg.norm(o) + 1e-9); ws = w if isinstance(w, list) else [w, w, w, w]
+    for tri in ((0, 1, 2), (1, 3, 2)): body.face([P[i] for i in tri], [n] * 3, [T[i] for i in tri], [ws[i] for i in tri], n)
+def fin(body, pairs, half, w, view, d=0):
+    """Pieza plana recortada de la vista de lado: parejas de puntos (u, v) del borde de dentro y del de fuera."""
+    t = body.t; ins = lambda p, q, k: (p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k)
+    for g in (1, -1):
+        for (a, b), (e, f) in zip(pairs, pairs[1:]):
+            for tri in ((a, b, f), (a, f, e)): body.face([pos(d + g * half * (1 if p in (a, e) else .6), p[1], p[0]) for p in tri], [np.array([g * 1., 0, 0])] * 3, [t.uv(view, *(ins(a, b, .85) if p is b else ins(e, f, .85) if p is f else p)) for p in tri], [w] * 3, np.array([g * 1., 0, 0]))
+    for (a, b), (e, f) in zip(pairs, pairs[1:]):
+        p = [pos(d + half * .6, b[1], b[0]), pos(d - half * .6, b[1], b[0]), pos(d - half * .6, f[1], f[0]), pos(d + half * .6, f[1], f[0])]; o = p[0] - pos(d, a[1], a[0]); n = np.cross(p[1] - p[0], p[3] - p[0]); n = n if n @ o > 0 else -n; n /= np.linalg.norm(n) + 1e-9; u = [t.uv(view, *ins(a, b, .75))] * 2 + [t.uv(view, *ins(e, f, .75))] * 2
+        for tri in ((0, 1, 2), (0, 2, 3)): body.face([p[i] for i in tri], [n] * 3, [u[i] for i in tri], [w] * 3, n)
+def flounce(body, rows, fam, n=28, pleat=.035, wt=None, open_=0, back=None):
+    """Volante. rows: altura delante, de lado y detrás, medio ancho, delante y detrás de lado; el dibujo se desenrolla a lo ancho. back: alturas de la vista de atrás, si no son las suyas; open_: caras que faltan por delante a cada lado."""
+    t, R = body.t, []; ang = [2 * math.pi * j / n for j in range(n)]
+    curve = lambda a, b, c, q: b + (a - c) / 2 * q + ((a + c) / 2 - b) * q * q
+    for i, (v0, v1, v2, h, f, k) in enumerate(rows):
+        p, data, w = [], [], []; bv = back[i] if back else (v2, v1)
+        for j, a in enumerate(ang):
+            g = 1 + (pleat if j % 2 else -pleat) * (i / max(1, len(rows) - 1)); x, c = math.sin(a), math.cos(a); v = curve(v0, v1, v2, c); y = (f + k) / 2 - (k - f) / 2 * c * g; p.append(pos(h * x * g, v, y)); z = math.atan2(abs(x), abs(c)) / (math.pi / 2); data.append((h * .95 * math.copysign(z, x), v, bv[1] + (bv[0] - bv[1]) * max(0, 1 - z) ** .7)); w.append(wt(x, v) if wt else {'hips': 1})
+        R.append((np.array(p), data, w))
+    m = len(body.I); body.tube(R, '', n, lambda d, view, h: ('F' if view[2] < 0 else 'B') if d is None else t.uv(fam + 'F', CF - d[0], d[1]) if view == 'F' else t.uv(fam + 'B', CB + d[0], d[2]), cap=(False, False))
+    if open_: body.I[m:] = [q for i, q in enumerate(body.I[m:]) if open_ <= i // 2 % n < n - open_]
+HD, CH, HC = {'head': 1}, {'chest': 1}, lambda k: {'head': 1 - k, 'chest': k}
+def lens(body, d, v, s, r, n=10, h=None):
+    """Un cristal de las gafas, con su montura."""
+    t = body.t; ring = lambda s, k: [(d + r * k * math.sin(2 * math.pi * j / n), v - (h or r) * k * math.cos(2 * math.pi * j / n), s) for j in range(n)]; hull(body, [ring(s, .8), ring(s - 2, 1), ring(s + 4, 1)], HD, 'h', shrink=1, views='F', cap=(True, False))
+
+def queen(body):
+    """La peluca, la diadema, los pendientes, las plumas de los hombros, los volantes y los tacones."""
+    X = {'F': 'xF', 'S': 'xS', 'B': 'xB'}; t = body.t
+    hull(body, [oval(18, 13, 24, 515, 575, 14), oval(22, 18, 56, 474, 606, 14), oval(34, 34, 84, 446, 626, 14), oval(60, 66, 102, 433, 640, 14), oval(84, 112, 109, 434, 648, 14), oval(96, 160, 106, 446, 648, 14), oval(97, 205, 88, 462, 630, 14), oval(94, 200, 62, 470, 590, 14)], HD, X, cap=(True, False), top='B', lim={'F': (104, 288, 30, 86), 'S': lambda u, v: (min(max(u, 446), 640), max(26, min(v, 78 + max(0, u - 455) * .9, 150))), 'B': (740, 930, 40, 140)})
+    hull(body, [oval(120, 150, 70, 512, 606, 10), oval(170, 180, 92, 516, 622, 10), oval(215, 225, 96, 520, 624, 10), oval(248, 268, 84, 530, 618, 10), oval(262, 290, 50, 550, 606, 10)], [HD, HD, {'head': .8, 'chest': .2}, HC(.5), HC(.6)], X, views='SB', lim={'S': (540, 640, 130, 262), 'B': (712, 958, 140, 290)})
+    S1, S2, S3, S4 = (577, 163), (636, 170), (576, 214), (628, 232)
+    for g in (1, -1):
+        for d, v, s, r, sv, bv, w in ((96, 112, 520, 27, S1, (788, 178), HD), (106, 160, 545, 33, S1, (726, 156), HD), (88, 176, 606, 31, S2, (786, 180), HD), (98, 214, 552, 30, S3, (738, 212), HC(.2)), (60, 232, 616, 33, S4, (770, 250), HC(.4)), (78, 248, 580, 26, S4, (770, 252), HC(.4))):
+            hull(body, globe(g * d, v, s, r, r, r), w, X, views='SB', side=.45, shrink=.9, at={'S': (*sv, .8), 'B': (bv[0] if g < 0 else 2 * CB - bv[0], bv[1], .8)})
+    hull(body, globe(0, 205, 632, 34, 36, 26), HC(.2), X, views='B', at={'B': (836, 206, .85)}); hull(body, globe(0, 262, 610, 36, 36, 26), HC(.5), X, views='B', at={'B': (836, 268, .85)})
+    for i, a in enumerate((-60, -40, -20, 0, 20, 40, 60)): x = math.sin(math.radians(a)); h = 32 - abs(a) * .28; v = 20 + 30 * x * x; leaf(body, (66 * x, v + 8, 482 + 16 * x * x), (72 * x, v - h, 478 + 18 * x * x), 10, (x * .3, 0, -1), (497, 46), (495, 36), HD, 'xS')
+    for g in (1, -1):
+        rod(body, [(g * 58, 174, 522), (g * 58, 186, 521), (g * 58, 206, 520), (g * 58, 228, 520)], [3, 3, 8, 1.5], [(244, 178), (244, 186), (246, 206), (245, 220)] if g < 0 else [(140, 178), (140, 186), (139, 206), (139, 220)], HD, 'hF', 4)
+        W = {'chest': .5, 'uarm' + ('R' if g > 0 else 'L'): .5}
+        for d, v, s, D, V, Z in ((70, 246, 540, 122, 236, 520), (74, 248, 556, 142, 246, 548), (76, 254, 566, 146, 260, 580), (80, 262, 536, 152, 284, 520), (82, 264, 552, 160, 286, 548), (82, 266, 568, 156, 292, 584), (80, 272, 530, 146, 312, 508), (84, 276, 550, 158, 318, 548), (82, 276, 572, 148, 324, 598), (70, 270, 578, 118, 330, 622), (76, 284, 526, 132, 334, 506), (78, 292, 560, 142, 340, 566)): leaf(body, (g * d, v, s), (g * D, V, Z), 19, (g * .75, -.6, (s - 552) / 60), (CF + 100, 270), (CF + 146, 285), W, 'F', 12)
+    leg = lambda x, v: cling(x, v); flounce(body, [(700, 722, 748, 73, 480, 574), (735, 775, 800, 104, 456, 606), (768, 820, 866, 137, 440, 642)], '', 24, .05, leg); flounce(body, [(748, 770, 800, 98, 466, 600), (782, 830, 880, 128, 448, 632), (806, 882, 950, 149, 442, 654)], '', 24, .05, leg, open_=1); flounce(body, [(830, 850, 880, 112, 470, 610), (880, 926, 952, 136, 462, 642)], '', 20, .05, leg, open_=3)
+    for g, n in ((1, 'R'), (-1, 'L')): rod(body, [(g * 46, 940, 560), (g * 46, 968, 558), (g * 46, 1000, 556)], [11, 7, 6], [(555, 962), (555, 975), (555, 990)], {'foot' + n: 1}, 'S', 5)
+def hippie(body):
+    """La cinta del pelo con su nudo, las gafas redondas, los pitillos, los flecos y la cuerda."""
+    hull(body, [oval(64, 96, 57, 442, 584, 14), oval(66, 99, 62, 437, 589, 14), oval(101, 135, 64, 436, 590, 14), oval(102, 137, 58, 442, 584, 14)], HD, 'h', cap=(False, False), side=.7); hull(body, globe(1, 128, 591, 10, 10, 7, 6, 3), HD, 'h', views='B')
+    for a, m, b, uv in (((2, 130, 592), (-14, 165, 600), (-14, 210, 596), ((834, 134), (822, 165), (820, 200))), ((2, 130, 592), (18, 160, 602), (22, 198, 600), ((836, 134), (850, 165), (853, 190)))): rod(body, [a, m, b], [5, 9, 5], list(uv), HD, 'hB', 4)
+    for g, u in ((1, 165), (-1, 219)): lens(body, CF - u, 152, 444, 15.5); rod(body, [(g * 40, 148, 446), (g * 56, 143, 470), (g * 66, 138, 522)], [1.8] * 3, [(480, 143)] * 3, HD, 'hS', 3); rod(body, [(g * 63, 119, 500), (g * 69, 130, 530), (g * 67, 143, 566)], [4, 4.5, 4.5], [(515, 125), (525, 130), (557, 141)], HD, 'hS', 5)
+    rod(body, [(9, 147, 441), (0, 144, 437), (-9, 147, 441)], [2] * 3, [(480, 143)] * 3, HD, 'hS', 3)
+    t = body.t; c = circle(28, 2.7, 0); ring = lambda v, h, f, k, j: [(h * x, v + j * (i % 2), (f + k) / 2 + (k - f) / 2 * y) for i, (x, y) in enumerate(c)]; m = len(body.I); hull(body, [ring(440, 86, 452, 588, 0), ring(470, 92, 446, 594, 0), ring(478, 93, 445, 595, 28)], {'spine': .5, 'hips': .5}, cap=(False, False), side=.7, lim={'S': (470, 512, 400, 505)}); body.I[m:] = [q for i, q in enumerate(body.I[m:]) if 3 <= i // 2 % 28 < 25]
+    hull(body, [disc(452, 15, 367, 397, 10), disc(449, 17, 364, 400, 10), disc(458, 17, 364, 400, 10)], CH, views='F', shrink=1, cap=(True, False), at={'F': (192.5, 381, 1)})
+    rod(body, [(-28, 514, 460), (-34, 560, 457), (-36, 650, 466)], [3, 3.5, 3], [(229, 530), (231, 570), (230, 630)], [{'hips': 1}, {'hips': .8, 'thighL': .2}, {'hips': .4, 'thighL': .6}], 'F', 4)
+def rasta(body):
+    """El gorro caído hacia atrás, las rastas y la perilla."""
+    hull(body, [oval(108, 200, 60, 446, 576, 14), oval(106, 206, 68, 439, 584, 14), oval(68, 213, 82, 446, 596, 14), oval(45, 217, 90, 478, 606, 14), oval(37, 218, 92, 520, 618, 14), oval(48, 218, 91, 565, 628, 14), oval(70, 216, 85, 598, 641, 14), oval(82, 204, 72, 624, 655, 14), oval(104, 182, 46, 643, 663, 14)], HD, {'F': 'xS', 'S': 'xS', 'B': 'hB'}, cap=(False, True), views='SB', shrink=.94, rear=.8, at={'B': (836, 125, .8)})
+    D = []; w = [HD, HD, HC(.45), HC(.8), HC(.8)]
+    for g in (1, -1):
+        k = g * 3
+        for q in ([(56, 128, 500), (66, 190, 500), (74, 246, 486), (68, 296, 462), (66 + k, 338, 455)], [(60, 140, 516), (78, 205, 512), (92, 252, 496), (92, 285, 474), (90 - k, 312, 468)], [(62, 150, 530), (86, 215, 528), (106, 246, 530), (118, 262, 506), (122, 296, 496)], [(64, 160, 548), (90, 215, 562), (112, 244, 578), (122, 270, 598), (122 + k, 310, 606)], [(62, 170, 560), (78, 225, 592), (92, 268, 612), (94, 320, 615), (92, 352 + k, 611)], [(46, 180, 572), (60, 230, 606), (68, 280, 618), (72, 330, 616), (72, 368 - k, 610)], [(30, 185, 580), (38, 232, 610), (44, 290, 622), (46, 345, 618), (48 + k, 380, 611)], [(12, 188, 582), (14, 235, 614), (17, 290, 624), (18, 350, 619), (19, 372 + 4 * k, 612)]): D.append([(g * a, b, c) for a, b, c in q])
+    for i, q in enumerate(D): rod(body, q, [8, 8, 8, 7, 4], [(504 + i % 3 * 4, 226), (504 + i % 3 * 4, 240), (502 + i % 4 * 2, 262), (500 + i % 3 * 3, 290), (494, 325)], w, 'S', 4)
+    hull(body, [oval(130, 140, 62, 512, 588, 10), oval(200, 205, 61, 514, 590, 10), oval(244, 238, 48, 530, 584, 10)], HD, views='S', at={'S': (507, 258, .06)})
+    beard(body, 10, ((203, 27, 446, 494), (222, 29, 438, 492), (242, 22, 437, 482), (262, 5, 450, 462)))
+def chicken(body):
+    """La cresta, los ojos, el pico, el cuello de la capucha, las plumas y los dedos."""
+    fin(body, [((470, 78), (456, 70)), ((474, 70), (451, 42)), ((478, 66), (462, 25)), ((486, 62), (480, 24)), ((492, 60), (494, 44)), ((500, 58), (503, 20)), ((516, 56), (522, 15)), ((530, 57), (540, 22)), ((536, 58), (543, 46)), ((544, 60), (560, 34)), ((556, 64), (584, 38)), ((566, 72), (584, 58)), ((572, 80), (578, 74)), ((576, 88), (600, 78)), ((580, 100), (602, 98)), ((580, 112), (586, 110))], 9, HD, 'hS')
+    for g in (1, -1): hull(body, globe(g * 57, 86, 500, 14, 18, 18, 8, 4), HD, 'h', views='S', shrink=.95, at={'S': (503, 87, 1)})
+    hull(body, [disc(480, 40, 78, 121, 10, 6), disc(458, 33, 79, 119, 10, 4), disc(438, 22, 90, 118, 10, 2), disc(420, 10, 106, 119, 10), disc(411, 3, 114, 119, 10)], HD, 'h', cap=(False, True), shrink=.86, side=.5, lim={'F': (166, 219, 84, 114), 'S': (418, 470, 80, 116)})
+    hull(body, [oval(140, 140, 65, 506, 592, 14), oval(178, 178, 73, 499, 597, 14), oval(206, 202, 81, 495, 601, 14), oval(230, 222, 84, 493, 599, 14), oval(250, 238, 78, 490, 590, 14), oval(268, 250, 66, 486, 584, 14)], [HD, HD, HD, HC(.4), HC(.8), CH], cap=(False, False), side=.7, shrink=.95)
+    for d, v, s in ((26, 452, 636), (48, 482, 642), (48, 515, 634), (-8, 470, 644), (-34, 490, 636), (-30, 530, 628), (14, 545, 622)): leaf(body, (d * .2, 530, 584), (d, v, s), 13, (.15 * np.sign(d), 0, 1), (838, 540), (850, 466), {'hips': 1}, 'B', 5); leaf(body, (d * .2, 530, 584), (d, v, s), 9, (np.sign(d) or 1, 0, .2), (838, 540), (850, 466), {'hips': 1}, 'B', 2)
+    for g, n in ((1, 'R'), (-1, 'L')):
+        for i, v in enumerate((408, 438, 468, 498, 528)): d = 116 + i * 5; w = {'farm' + n: 1}; leaf(body, (g * d, v - 6, 580 - i * 2), (g * (d + 4), v + 34, 610 - i * 4), 11, (g, 0, .5), (572, 440 + i * 18), (584, 470 + i * 18), w, 'S', 4); leaf(body, (g * (d - 9), v, 580 - i * 2), (g * (d - 4), v + 38, 604 - i * 4), 11, (-g, 0, .5), (572, 440 + i * 18), (584, 470 + i * 18), w, 'S', 3)
+        for q in ([(56, 958, 512), (82, 972, 476), (100, 984, 452), (110, 995, 438)], [(48, 958, 508), (64, 974, 468), (76, 985, 444), (82, 997, 430)], [(38, 960, 508), (44, 976, 470), (50, 986, 446), (54, 998, 432)], [(46, 972, 562), (46, 980, 582), (46, 986, 594), (46, 994, 602)]): rod(body, [(g * a, b, c) for a, b, c in q], [14, 11, 9, 1.5], [(545, 940), (545, 960), (535, 972), (530, 984)], {'foot' + n: 1}, 'S', 6)
+def kawaii(body):
+    """El gorro con orejas, el cascabel, la mochila de conejo y las alas de las zapatillas."""
+    hull(body, [oval(38, 38, 16, 505, 545, 14), oval(47, 50, 40, 472, 566, 14), oval(66, 76, 57, 450, 583, 14), oval(76, 120, 63, 440, 589, 14), oval(74, 120, 67, 435, 592, 14), oval(104, 166, 68, 434, 592, 14), oval(105, 167, 57, 446, 580, 14)], HD, 'h', cap=(True, False))
+    for g in (1, -1): hull(body, [[(g * (52 + 15 * math.sin(a) * k + sh), v + 5 * math.sin(a) * g, 553 - 11 * math.cos(a) * k) for a in [2 * math.pi * j / 6 for j in range(6)]] for v, k, sh in ((82, 1.35, -4), (60, 1.1, 2), (44, .7, 7), (36, .2, 9))], HD, 'h', views='F', shrink=.8)
+    hull(body, globe(0, 262, 486, 12, 12, 12, 8, 4), CH, views='F', shrink=.85); X = {'F': 'xB', 'S': 'xS', 'B': 'xB'}
+    bag = lambda s, k: [((68 - 16 * max(0, y)) * k * x, 390 - 91 * k * y, s) for x, y in circle(14, 2.2, 0)]
+    hull(body, [bag(596, .9), bag(604, 1), bag(630, 1), bag(646, .88), bag(656, .6)], CH, X, cap=(False, True), side=.72, top='S', shrink=.88, lim={'S': (608, 662, 296, 462)})
+    for g in (1, -1):
+        hull(body, [[(g * d + (w * x), v + 5 * y * e, s + 8 * y) for x, y in circle(6, 2.4, 0)] for d, v, s, w, e in ((24, 308, 644, 13, 1), (46, 332, 662, 17, 1), (58, 370, 668, 18, 0), (58, 402, 664, 15, 0), (54, 424, 660, 6, 0))], CH, X, views='B', shrink=.8, lim={'B': (764, 907, 310, 420)})
+        hull(body, globe(g * 30, 464, 654, 16, 18, 14, 7, 4), {'chest': .5, 'spine': .5}, X, views='B', shrink=.8)
+        for n, w0 in (('R', 1), ('L', -1)):
+            if n == ('R' if g > 0 else 'L'):
+                for b, e in (((78, 946, 548), (90, 916, 590)), ((78, 948, 550), (88, 932, 588)), ((78, 950, 552), (86, 946, 582))): leaf(body, (g * b[0], *b[1:]), (g * e[0], *e[1:]), 7, (g, 0, 0), (560, 942), (578, 926), {'foot' + n: 1}, 'S')
+    hull(body, [[(16 * k * math.sin(a), 294 - 15 * k * math.cos(a) * c, 610) for a in [math.pi * (j / 7 * 2 - 1) for j in range(7)]] for k, c in ((1, 1), (.6, .8))], CH, X, cap=(False, False), views='B', shrink=1)
+def specs(body):
+    """Las gafas de montura fina."""
+    for g, u in ((1, 165), (-1, 219)): hull(body, [[(CF - u + 23 * x * k, 145 + 15 * y * k, s) for x, y in circle(8, 3.2)] for s, k in ((447, .8), (444, 1), (448, 1))], HD, 'h', shrink=1, views='F', cap=(True, False)); rod(body, [(g * 48, 138, 447), (g * 60, 137, 480), (g * 66, 138, 524)], [1.8] * 3, [(490, 138)] * 3, HD, 'hS', 3)
+def peak(body, rows, fam, droop, w=HD, **k):
+    """La visera de una gorra. rows: columna de lado, medio ancho y alturas de encima y de debajo."""
+    hull(body, [disc(s, h, a, b, 10, droop * q, power=3) for s, h, a, b, q in rows], w, fam, cap=(False, True), side=.9, shrink=.9, **k)
+def dealer(body):
+    """La visera verde de crupier."""
+    hull(body, [oval(47, 98, 55, 449, 590, 14), oval(46, 98, 58, 446, 594, 14), oval(82, 112, 64, 437, 592, 14)], HD, 'h', cap=(False, False), side=.7); m = len(body.I); body.I = body.I[:m]
+    hull(body, [oval(82, 104, 64, 436, 591, 14), oval(96, 122, 65, 435, 592, 14), oval(97, 123, 58, 442, 584, 14)], HD, 'h', cap=(False, False), side=.7); peak(body, [(462, 62, 94, 102, 1), (440, 63, 95, 103, 1), (414, 54, 103, 110, .8), (394, 34, 111, 116, .4)], {'F': 'hF', 'S': 'hF', 'B': 'hF'}, 14, lim={'F': (140, 245, 102, 116)})
+def rapper(body):
+    """La gorra del revés, los pendientes, las letras, el reloj y las tiras del pantalón."""
+    hull(body, [oval(38, 38, 14, 506, 546, 14), oval(46, 48, 40, 474, 570, 14), oval(62, 70, 57, 450, 586, 14), oval(84, 104, 64, 438, 592, 14), oval(106, 136, 65, 435, 593, 14), oval(107, 137, 56, 446, 582, 14)], HD, 'h', cap=(True, False)); peak(body, [(560, 60, 122, 130, 1), (590, 60, 126, 134, 1), (614, 50, 134, 142, .7), (631, 32, 142, 148, .4)], {'F': 'xS', 'S': 'xS', 'B': 'xS'}, 6, views='S', lim={'S': (586, 624, 131, 146)})
+    for g in (1, -1): hull(body, globe(g * 60, 176, 526, 5, 6, 6, 6, 3), HD, 'h', views='F', at={'F': (137, 176, .7)})
+    block(body, -38, 38, 357, 411, 449, 466, 'F', CH, 1)
+    for g, n in ((1, 'R'), (-1, 'L')): rod(body, [(g * 98, 686, 541), (g * 106, 735, 543), (g * 113, 790, 546)], [5, 5, 5], [(538, 700), (541, 735), (546, 775)], [{'thigh' + n: 1}, {'thigh' + n: 1}, {'thigh' + n: .8, 'shin' + n: .2}], 'S', 4)
+    rod(body, [(-50, 600, 456), (-50, 655, 458), (-51, 712, 466)], [8, 8, 8], [(242, 615), (242, 655), (243, 700)], [{'hips': 1}, {'hips': .5, 'thighL': .5}, {'thighL': 1}], 'F', 4)
+def tutu(body):
+    leg = lambda x, v: {'hips': 1} if v < 520 else {k: q for k, q in sway(x, min(.55, (v - 520) / 60)).items()}
+    flounce(body, [(496, 478, 484, 74, 464, 584), (540, 508, 496, 124, 420, 622), (584, 546, 526, 172, 375, 664)], 't', 36, .04, leg, back=[(490, 482), (536, 512), (592, 556)]); flounce(body, [(520, 495, 492, 84, 455, 592), (606, 580, 566, 166, 382, 656)], 't', 36, .05, leg, back=[(575, 540), (614, 588)])
+def trucker(body):
+    """La gorra de rejilla, el pitillo y la cadena de la cartera."""
+    hull(body, [oval(38, 38, 14, 506, 546, 14), oval(46, 48, 40, 472, 568, 14), oval(60, 70, 56, 450, 585, 14), oval(84, 104, 63, 440, 591, 14), oval(112, 137, 65, 436, 592, 14), oval(113, 138, 56, 446, 582, 14)], HD, 'h', cap=(True, False)); peak(body, [(466, 62, 99, 110, 1), (440, 62, 99, 110, 1), (412, 54, 101, 112, .8), (390, 36, 105, 115, .4)], {'F': 'hF', 'S': 'xS', 'B': 'hF'}, 18, lim={'F': (140, 245, 112, 118)})
+    rod(body, [(-15, 194, 446), (-26, 201, 434), (-37, 209, 424)], [3, 3, 3], [(472, 192), (442, 203), (436, 206)], HD, 'hS', 5); hip = {'hips': 1}
+    rod(body, [(-66, 512, 476), (-92, 560, 484), (-104, 590, 520), (-100, 572, 556), (-84, 520, 586)], [3.5] * 5, [(285, 560), (290, 575), (296, 590), (300, 590), (300, 585)], hip, 'F', 4)
+def straw(body):
+    """El sombrero de paja, los tirantes sueltos y los bajos hechos jirones."""
+    t, n = body.t, 24; X = {'F': 'xF', 'S': 'xS', 'B': 'xB'}; hull(body, [oval(35, 44, 30, 486, 556, 14), oval(38, 58, 48, 472, 580, 14), oval(70, 106, 59, 446, 588, 14), oval(86, 130, 64, 437, 592, 14)], HD, X, cap=(True, False))
+    ang = [2 * math.pi * j / n for j in range(n)]
+    def edge(k, dv, jag=0): return [((60 + 66 * k) * math.sin(a) * (1 + jag * (j % 2)), 84 + dv + (22 - 22 * math.cos(a)) + (34 - 38 * math.cos(a)) * k * .55 + 6 * k * abs(math.sin(a)), 517 - math.cos(a) * (71 + 58 * k) * (1 + jag * (j % 2))) for j, a in enumerate(ang)]
+    for lo in (0, 1):  # el ala: por encima, de la vista de atrás; por debajo, la sombra de la de delante
+        R = [(np.array([pos(*p) for p in e]), [(k, 0, a) for a in ang], HD) for k, e in ((0, edge(0, 6 * lo)), (.55, edge(.55, 5 * lo)), (1, edge(1, 2 * lo, .05)))]
+        def uvmap(d, view, h, lo=lo):
+            if d is None: return 'X'
+            k, _, a = d; c, x = abs(math.cos(a)), math.sin(a); return t.uv('xF', CF - math.copysign(76 + 38 * k, x) * (.75 + .25 * abs(x)), 104 + 26 * k * (1 - .5 * c) + 6 * c) if lo else t.uv('xB', CB + x * (62 + 50 * k), 100 + 28 * c + 26 * k * (.5 + .5 * c))
+        body.tube(R, '', n, uvmap, cap=(False, False))
+    for a, l in ((.3, 20), (1.1, 26), (1.7, 18), (2.4, 24), (3.0, 20), (3.7, 24), (4.4, 26), (5.0, 18), (5.7, 24)): p, q = (np.array([(60 + 66 * k) * math.sin(a), 84 + (22 - 22 * math.cos(a)) + (34 - 38 * math.cos(a)) * k * .55 + 6, 517 - math.cos(a) * (71 + 58 * k)]) for k in (.9, 1)); u = (q - p) / np.linalg.norm(q - p); leaf(body, q - u * 6, q + u * l + np.array([0, 8 * math.sin(a * 7), 0]), 3.5, (0, -1, .2), (760, 130), (740, 128), HD, 'xB')
+    for d, s in ((40, 470), (-52, 520)): leaf(body, (d, 60, s), (d * 1.6, 36, s - 6), 3.5, (0, 0, -1), (800, 70), (800, 60), HD, 'xB')
+    rod(body, [(-46, 372, 458), (-58, 410, 450), (-62, 460, 448), (-56, 505, 456)], [6, 7, 7, 7], [(255, 480), (258, 470), (262, 465), (262, 460)], [CH, CH, {'spine': 1}, {'hips': 1}], 'F', 4); hull(body, globe(-46, 372, 457, 9, 9, 5, 6, 3), CH, views='F', at={'F': (228, 376, .8)}); hull(body, globe(49, 334, 462, 12, 14, 5, 6, 3), CH, views='F')
+    for g, m in ((1, 'R'), (-1, 'L')):
+        ring = lambda v, k, j: [(g * (49 + 35 * k * x), v + j * (i % 2) + j * .5 * (i % 3 == 0), 542 + 42 * k * y) for i, (x, y) in enumerate(circle(14, 2.4, 0))]; hull(body, [ring(840, .94, 0), ring(874, 1.02, 0), ring(884, 1.05, 24)], {'shin' + m: 1}, cap=(False, False), lim={'S': (528, 578, 830, 892), 'F': (112, 274, 830, 884), 'B': (756, 914, 830, 888)})
+
 def dressed(o):
-    sheet = Sheet(o); b = Body(sheet); rows, arms, legs = fit(o, sheet, Sheet(BODIES[0])); u, w = o['near']; col = o.get('collar'); chest = {'chest': 1}
+    sheet = Sheet(o); b = Body(sheet, o.get('extra') == 'straw'); rows, arms, legs = fit(o, sheet, Sheet(BODIES[0])); u, w = o['near']; col = o.get('collar'); chest = {'chest': 1}
     near = lambda v, z, y: u + (1 - abs(2 * y - 1)) * w if v > 240 else z
     hug = lambda x, m: max(-m, min(m, x)); top = o.get('top', 0); nape = o.get('nape'); skin = lambda x, v, view: (x, max(v, 212 if view == 'B' else 240)) if v < 246 and o.get('spine') else (nape, 186) if v < 235 and view == 'B' and nape and nape is not True else (x * .25, 222) if v < 235 and view == 'F' and col == 'tall' else (x * .55, (186 if nape else 206) if view == 'B' else 240) if v < 235 else (x, top) if v < top else (hug(x, 62), max(v, 300)) if o.get('stripe') and (v < 292 or v > 480) else (hug(x, 76) if v > 535 and v > o.get('hem', 0) + 1 else x, v)
-    limb(b, [(v, -h, h, f, k, q) for v, h, f, k, q in rows], '', 10, 2.7, near, turn=0, tidy=skin, flat=lambda v: v < (380 if o.get('mask') else 280) or v > (o.get('hem', 600) if o.get('wrap') and not o.get('wrapside') else 480), wrap=o.get('wrap'), wrapin=o.get('wrapin', (0, 2000)), wrapside=o.get('wrapside', 0), drape=o.get('hem', 0) > 590); head(b, o.get('hat') or o.get('cap'), o.get('clown') or o.get('mask') and 'mask', o.get('cap'), 113 if o.get('dive') else 0, o.get('hood'), o.get('laurel'))
+    limb(b, [(v, -h, h, f, k, q) for v, h, f, k, q in rows], '', 10, 2.7, near, turn=0, tidy=skin, flat=lambda v: bool(o.get('plain')) and v < 480 or v < (380 if o.get('mask') else 280) or v > (o.get('hem', 600) if o.get('wrap') and not o.get('wrapside') else 480), wrap=o.get('wrap'), wrapin=o.get('wrapin', (0, 2000)), wrapside=o.get('wrapside', 0), drape=o.get('hem', 0) > 590); head(b, o.get('hat') or o.get('cap'), o.get('clown') or o.get('mask') and 'mask', o.get('cap'), 113 if o.get('dive') else 0, o.get('hood'), o.get('laurel'))
     for side in 'LR':
         limb(b, o['_left'] if side == 'L' and o.get('asym') else arms, side, 7, 2.3, wrap=bool(o.get('odd')) and side == 'R', tidy=lambda x, v, view: (math.copysign(max(abs(x), 84), x), max(v, 288, top)) if v < max(300, top) else (x, min(v, 622) if o.get('mask') else v), flat=lambda v, side=side: bool(o.get('watch')) and side == 'R' and v > 528); hand(b, side, o.get('metal') == 'L' and side == 'R')
         limb(b, legs, side, 8, 2.4, lambda v, z, y: max(z + 9 * (1 - y), 536 if v < o.get('apron', 0) else 0), behind=o.get('apron', 0), wrap=bool(o.get('odd')) and side == 'R' or bool(o.get('wrapin')), wrapin=(0, o['wrapin'][1]) if o.get('wrapin') else (0, 2000), tidy=lambda x, v, view: (hug(x, 78), v) if v < 640 else (x, min(v, o.get('sock', 2000))), flat=lambda v: v < (570 if o.get('stripe') or o.get('wrapin') else 633.5)); foot(b, side, o.get('boots', 0 if o.get('shoe') else 2), o.get('shoe'))
-    if col: shell(b, COLLARS[col], chest, gap={'shirt': 1, 'wide': 1, 'fur': 1, 'tall': 0}.get(col, 2), plain={'wide': (546, 232), 'down': (556, 234)}.get(col), low=222 if col == 'down' else 0)
+    if col: shell(b, COLLARS[col], chest, gap={'shirt': 1, 'wide': 1, 'fur': 1, 'tall': 0}.get(col, 2), plain={'wide': (546, 232), 'down': (556, 234)}.get(col), low=o.get('low', 222) if col == 'down' else 0)
     if o.get('cap'): cap(b, o['cap'])
     if o.get('robe'): robe(b, o['robe'], o.get('robenear', (482, 2000)))
     if o.get('panel'): panel(b, o['panel'])
-    for k, piece in (('pauldron', pauldron), ('laurel', laurel), ('wizard', wizard), ('cyber', cyber), ('knight', knight), ('mask', mask), ('spine', spine)):
-        if o.get(k): piece(b)
+    for k, piece in (('pauldron', pauldron), ('laurel', laurel), ('wizard', wizard), ('cyber', cyber), ('knight', knight), ('mask', mask), ('spine', spine), ('extra', None)):
+        if o.get(k): (piece or globals()[o[k]])(b)
     for k, piece in (('beard', beard), ('apron', apron), ('dive', dive)):
         if o.get(k): piece(b)
     if o.get('clown'):
@@ -489,6 +661,8 @@ def save(o, sheet, b):
 
 if __name__ == '__main__':
     f = os.path.join(OUT, 'models.json'); m = json.load(open(f, encoding='utf-8')); m['bones'] = BONES; assert [o['id'] for o in BODIES] == list(range(len(BODIES))), 'los números van seguidos'
-    with Pool(6) as p: m['characters'] = p.map(build, BODIES)
+    some = [int(x) for x in sys.argv[1:]]; old = {c['id']: c for c in m['characters']} if some else {}  # con números detrás, solo rehace esos
+    with Pool(6) as p: new = {c['id']: c for c in p.map(build, [o for o in BODIES if not some or o['id'] in some or o['id'] not in old])}
+    m['characters'] = [new.get(o['id']) or old[o['id']] for o in BODIES]
     dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')); open(f, 'w', encoding='utf-8', newline='\n').write(dump(m))
     open(os.path.join(ROOT, 'shared', 'characters.js'), 'w', encoding='utf-8', newline='\n').write('// Generado por tools/build-bodies.py\nexport const CHARACTERS = ' + dump([{'id': o['id'], 'name': o['name'], 'voice': 'm', 'height': HEIGHT} for o in BODIES]) + ';\n')
