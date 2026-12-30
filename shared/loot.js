@@ -24,4 +24,4 @@ export const owns = (own, id) => !!GOOD.get(id)?.free || own.includes(id);
 export function draw(own, pack, random = Math.random) {
   const { odds } = PACKS[pack], kinds = Object.keys(odds); let n = random() * 100; const rar = kinds.find(r => (n -= odds[r]) < 0) || kinds.at(-1), all = GOODS.filter(g => g.rar === rar && !g.free), left = all.filter(g => !owns(own, g.id)), pool = left.length ? left : all; return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 }
-export const KEY = /^[A-HJ-NP-Z2-9]{16}$/; // código de cada colección: sin letras ni números que se confundan
+export const KEY = /^(?:[A-HJ-NP-Z2-9]{16}|[A-HJ-NP-Z2-9]{24})$/; // código de cada colección, de 16 si es de un navegador y de 24 si es de una cuenta: sin letras ni números que se confundan

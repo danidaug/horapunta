@@ -17,5 +17,11 @@ services:
         value: '1'
       - key: SEAL_KEY # firma la copia de la colección que guarda cada navegador; la inventa Render
         generateValue: true
+      - key: GOOGLE_CLIENT_ID # estas tres encienden las cuentas de Google; se escriben a mano en Render y nunca en el repositorio
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
 # Con un plan de pago (starter) no se duerme y admite disco, para conservar también la clasificación:
 #   disk: { name: datos, mountPath: /var/data, sizeGB: 1 }   y la variable BOARD_FILE=/var/data/leaderboard.json

@@ -1,12 +1,14 @@
 // Sobres y colección: puntos, skins, bailes y cuchillos. Las cuentas las lleva el servidor; aquí solo se enseñan.
 import { tl, en } from './idioma.js'; import { api, awake } from './api.js'; import { $, S, save } from './hud.js'; import { RIP, art } from './sobres.js'; import { PACKS, RARITIES, GOODS, GOOD, SKINS, DANCES, KNIVES, FREE, KEY, owns } from '/shared/loot.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-if (!KEY.test(S.key || '')) { S.key = [...crypto.getRandomValues(new Uint8Array(16))].map(v => ABC[v % 32]).join(''); save(); }
+const reset = () => { S.key = [...crypto.getRandomValues(new Uint8Array(16))].map(v => ABC[v % 32]).join(''); delete S.seal; save(); }; if (!KEY.test(S.key || '')) reset();
+export const signed = () => S.key.length > 16; // ha entrado con su cuenta (cuenta.js)
 const KINDS = { skin: { l: SKINS, name: tl('Skins'), set: 'char', on: tl('Puesta'), put: tl('Ponérmela'), got: tl('Nueva skin: ') }, dance: { l: DANCES, name: tl('Bailes'), set: 'dance', on: tl('Puesto'), put: tl('Usar este baile'), got: tl('Baile nuevo: ') }, knife: { l: KNIVES, name: tl('Cuchillos'), set: 'knife', on: tl('Puesto'), put: tl('Usar este cuchillo'), got: tl('Cuchillo nuevo: ') } };
 export const BAG = { pts: 0, own: [], on: false };
 const has = id => owns(BAG.own, id), mine = l => l.filter(g => has(g.id));
+const take = me => { Object.assign(BAG, { pts: me.pts, own: me.own, on: true }); S.char = me.skin; S.dance = me.dance; S.knife = me.knife || 0; };
 async function ask(a, more) { // habla con el servidor y se queda con lo que diga
-  try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, s: S.seal, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); Object.assign(BAG, { pts: m.me.pts, own: m.me.own, on: true }); S.char = m.me.skin; S.dance = m.me.dance; S.knife = m.me.knife || 0; if (m.seal) S.seal = m.seal; save(); return m; } catch { return null; }
+  try { const r = await fetch(api('/api/collection'), { method: 'POST', body: JSON.stringify({ k: S.key, n: S.name, a, s: S.seal, ...more }) }); if (!r.ok) throw new Error(r.status); const m = await r.json(); if (m.gone) { reset(); SHOP.code?.(); return a === 'get' ? ask('get') : null; } /* la cuenta se borró desde otro aparato */ take(m.me); if (m.seal) S.seal = m.seal; save(); return m; } catch { return null; }
 }
 const ROWS = Math.ceil(GOODS.length / 8); // filas de la hoja de fotos, de ocho en ocho
 export function face(g) { const i = el('i', 'face'), n = g.n + (g.kind === 'skin' ? 0 : SKINS.length + (g.kind === 'knife' ? DANCES.length : 0)); i.style.backgroundPosition = `${(n % 8) / 7 * 100}% ${Math.floor(n / 8) / (ROWS - 1) * 100}%`; i.style.backgroundSize = `800% ${ROWS * 100}%`; return i; }
@@ -20,7 +22,7 @@ export const SHOP = {
     for (const b of document.querySelectorAll('#shop nav button')) b.onclick = () => { this.tab = b.dataset.k; this.see = null; this.paint(); this.pose(); };
     $('#shopclose').onclick = () => this.hide(); for (const b of document.querySelectorAll('.toshop')) b.onclick = () => this.show();
     $('#prev').onclick = () => this.turn(-1); $('#next').onclick = () => this.turn(1); addEventListener('keydown', e => { if (this.open && e.code === 'Escape') this.back(); });
-    const code = $('#code'); code.textContent = S.key.match(/.{4}/g).join('-'); $('#usecode').onsubmit = async e => { e.preventDefault(); const i = $('#newcode'), k = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), note = $('#codenote'); if (!KEY.test(k)) { note.textContent = tl('Ese código no vale: son 16 letras y números.'); return; } const old = S.key; S.key = k; if (!await ask('get')) { S.key = old; note.textContent = tl('No se ha podido comprobar. Prueba otra vez.'); return; } save(); code.textContent = k.match(/.{4}/g).join('-'); i.value = ''; note.textContent = tl('Hecho: esta es ahora tu colección.'); this.paint(); look(S.char, null); };
+    const code = $('#code'); this.code = () => { code.textContent = S.key.match(/.{4}/g).join('-'); $('#shop details').hidden = signed(); }; this.code(); $('#usecode').onsubmit = async e => { e.preventDefault(); const i = $('#newcode'), k = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), note = $('#codenote'); if (!KEY.test(k) || k.length > 16) { note.textContent = tl('Ese código no vale: son 16 letras y números.'); return; } const old = S.key; S.key = k; if (!await ask('get')) { S.key = old; note.textContent = tl('No se ha podido comprobar. Prueba otra vez.'); return; } save(); code.textContent = k.match(/.{4}/g).join('-'); i.value = ''; note.textContent = tl('Hecho: esta es ahora tu colección.'); this.paint(); look(S.char, null); };
     if (await Promise.race([awake, new Promise(r => setTimeout(r, 2500, false))])) await ask('get'); else awake.then(ok => ok && this.sync()); if (!BAG.on || !has('n' + S.char)) S.char = BAG.on ? FREE[0] : S.char ?? FREE[0]; this.paint(); look(S.char, null);
   },
   pose(g = GOOD.get({ skin: 'n' + S.char, dance: 'd' + S.dance, knife: 'k' + S.knife }[this.tab])) { this.look(g.kind === 'skin' ? g.n : S.char, g.kind === 'dance' ? g.n : null, g.kind === 'knife' ? g.n : null); },
@@ -49,6 +51,8 @@ export const SHOP = {
     } while (what === 'again' && this.open);
     RIP.close(); this.rolling = this.full = false; if (!this.open) { this.paint(); return; } if (won) { this.pose(won); if (what === 'wear') this.wear(won); } this.paint(); if (bad) deny(tl('No se ha podido abrir. Prueba otra vez.')); btn.focus({ preventScroll: true });
   },
+  adopt(key, me) { S.key = key; delete S.seal; take(me); save(); this.see = null; this.code(); this.paint(); this.done(); }, // ha entrado con su cuenta
+  async leave() { reset(); this.see = null; await ask('get'); this.code(); this.paint(); this.done(); }, // vuelve a una colección nueva de este navegador
   async sync() { if (!await ask('get')) return; this.paint(); if (!this.open) this.done(); }, // al despertar el servidor y al salir de una partida
   got(m) { BAG.pts = m.pts; if (m.seal) { S.seal = m.seal; save(); } this.paint(); }, // puntos al acabar una ronda
   next(n, d) { const l = mine(DANCES), i = l.findIndex(g => g.n === n); return l[(i + d + l.length) % l.length]; },

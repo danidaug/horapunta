@@ -117,6 +117,22 @@ Las 47 skins, los 14 bailes y seis cuchillos se consiguen en sobres, y los sobre
 - Los cuchillos son la rareza más alta («Único»). Todos hacen el mismo daño; cambian el modelo, el sonido y las animaciones.
 - Precios, probabilidades, bailes y cuchillos están en `shared/loot.js`; los movimientos, en `public/js/dances.js` y `public/js/knives.js`. Los dibujos de los sobres están en `source-models/sobres` y `tools/build-sobres.py` saca de ahí las imágenes en español y en inglés. Tras añadir una skin, un baile o un cuchillo, `npm run build:portraits` rehace las fotos.
 
+### Cuentas con Google
+
+Son opcionales: sin cuenta se juega igual. Al entrar con Google, lo que hubiera en ese navegador pasa a la cuenta y se ve en cualquier aparato. El apartado «Cuenta» del menú solo sale si el servidor tiene estas tres variables, que se escriben en Render y nunca en el repositorio:
+
+| Variable | De dónde sale |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Google Cloud › Google Auth Platform › Clients. Acaba en `.apps.googleusercontent.com` |
+| `SUPABASE_URL` | La dirección del proyecto de Supabase: `https://….supabase.co` |
+| `SUPABASE_KEY` | Supabase › Settings › API Keys, la clave secreta (`sb_secret_…`). Da acceso a toda la base de datos |
+
+- También hace falta `SEAL_KEY`, que ya está puesta. La tabla se crea una vez con `tools/cuentas.sql`.
+- El navegador recibe una credencial de Google y el servidor comprueba su firma (`server/cuentas.js`). No se guarda el nombre ni el correo, solo la huella del número de usuario.
+- Cada cuenta tiene un código de 24 letras que funciona como el de los navegadores. Si se entra con otra colección, se juntan las cosas y se queda la cifra de puntos más alta. El sobre de regalo no se suma.
+- Los cambios se guardan a los dos segundos y al apagar el servidor. Si la base de datos no contesta, se reintenta.
+- Lo que se cuenta a la gente está en `public/privacidad.html`. El contacto es el correo del juego.
+
 ## Bots
 
 En la votación se elige cuántos (ninguno, 3, 6 o 10) y su dificultad. Se suman a las personas y solo dejan el sitio si la sala pasa de 16. También sirven para jugar a solas.
