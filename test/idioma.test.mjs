@@ -24,6 +24,6 @@ test('los huecos son los mismos en los dos idiomas y no hay claves de más', () 
   const src = fs.readFileSync(path.join(root, 'shared/en.js'), 'utf8'), keys = [...src.matchAll(/(?:^ {2}|', |, )'((?:[^'\\]|\\.)*)': '/gm)].map(m => m[1]); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], 'claves repetidas');
 });
 test('la página /en/ es la misma, en inglés', () => {
-  const e = english(html), n = (s, x) => s.split(x).length; assert.match(e, /<html lang="en">/); assert.match(e, /<title>GIBBED: free online shooter/); assert.match(e, /rel="canonical" href="https:\/\/gibbed\.vercel\.app\/en\/"/); assert.match(e, /"inLanguage":"en"/); assert.match(e, /hreflang="es" href="https:\/\/gibbed\.vercel\.app\/"/); assert.doesNotMatch(e, />Jugar<|>Ajustes</);
+  const e = english(html), n = (s, x) => s.split(x).length; assert.match(e, /<html lang="en">/); assert.match(e, /<title>GIBBED: free online shooter/); assert.match(e, /rel="canonical" href="https:\/\/gibbed\.io\/en\/"/); assert.match(e, /"inLanguage":"en"/); assert.match(e, /hreflang="es" href="https:\/\/gibbed\.io\/"/); assert.doesNotMatch(e, />Jugar<|>Ajustes</);
   assert.equal(n(e, '<'), n(html, '<')); assert.equal(n(e, 'id="'), n(html, 'id="')); JSON.parse(e.match(/ld\+json">([^]*?)<\/script>/)[1]); assert.deepEqual([...e.matchAll(/<script>[^]*?<\/script>/g)].map(String), [...html.matchAll(/<script>[^]*?<\/script>/g)].map(String));
 });

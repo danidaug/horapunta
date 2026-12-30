@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>GIBBED</title><style>html { background: #020504; }</style>
+<script>
+// Entrega a gibbed.io, y solo a gibbed.io, la colección y los ajustes que este navegador tiene guardados en la dirección antigua. Lo pide el guion «traspaso» de index.html
+(() => {
+  const NEW = 'https://gibbed.io', m = /^#([0-9a-f]{24})\.(.*)$/.exec(location.hash); if (!m || location.origin !== 'https://gibbed.vercel.app') { location.replace('/'); return; }
+  let to = '/', data = ''; try { to = decodeURIComponent(m[2]); } catch { } if (!/^\/(?![\/\\])[^#]*$/.test(to)) to = '/';
+  try { data = localStorage.getItem('ultimo-metro') || ''; localStorage.setItem('gibbed-traspaso', 'ido'); } catch { }
+  location.replace(NEW + to + '#traspaso=' + m[1] + '.' + encodeURIComponent(data));
+})();
+</script></head><body></body></html>
