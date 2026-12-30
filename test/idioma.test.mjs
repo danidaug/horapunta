@@ -1,6 +1,6 @@
 // El inglés: que no falte ningún texto, que cuadren los huecos y que la página /en/ salga bien.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { EN, SAME } from '../shared/en.js'; import { english } from '../server/en.js'; import { WEAPONS, MODES, POWERS, TEAMS, LEVELS } from '../shared/config.js'; import { CHARACTERS } from '../shared/characters.js'; import { RARITIES, GOODS } from '../shared/loot.js'; import { MAPS } from '../shared/map.js'; import { BOT_NAMES } from '../server/bots.js';
+import { EN, SAME } from '../shared/en.js'; import { english } from '../server/en.js'; import { WEAPONS, MODES, POWERS, TEAMS, LEVELS } from '../shared/config.js'; import { CHARACTERS } from '../shared/characters.js'; import { RARITIES, GOODS, PACKS } from '../shared/loot.js'; import { MAPS } from '../shared/map.js'; import { BOT_NAMES } from '../server/bots.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8'), js = fs.readdirSync(path.join(root, 'public/js')).filter(f => f.endsWith('.js') && f !== 'idioma.js').map(f => [f, fs.readFileSync(path.join(root, 'public/js', f), 'utf8')]);
 const missing = l => [...new Set(l)].filter(s => s && /\p{L}{2}/u.test(s) && !(s in EN) && !SAME.has(s)), clean = s => s.replace(/\s+/g, ' ').trim();
 // Lee las plantillas tl`…${…}…`, con otras dentro
@@ -16,7 +16,7 @@ test('no queda ningún texto en español sin pasar por tl', () => {
 });
 test('la página, los datos y lo que manda el servidor están traducidos', () => {
   const body = html.slice(html.indexOf('<body')).replace(/<!--[^]*?-->|<(script|style)\b[^]*?<\/\1>/g, ''); assert.deepEqual(missing([...[...body.matchAll(/>([^<]+)</g)].map(m => clean(m[1])), ...[...body.matchAll(/\b(?:data-help|aria-label|placeholder|title|alt)="([^"]+)"/g)].map(m => clean(m[1]))]), []);
-  const maps = Object.values(MAPS).map(m => m.INFO), l = [WEAPONS, Object.values(MODES), Object.values(POWERS), Object.values(LEVELS), CHARACTERS, Object.values(RARITIES), GOODS, maps, maps.map(m => m.rush || {})].flat(); assert.deepEqual(missing([...l.flatMap(o => [o.name, o.text, o.con, o.say]), ...TEAMS.flatMap(t => t ? [t.name, t.all, t.win] : []), ...maps.flatMap(m => Object.values(m.words || {}).flat()), ...BOT_NAMES]), []);
+  const maps = Object.values(MAPS).map(m => m.INFO), l = [WEAPONS, Object.values(MODES), Object.values(POWERS), Object.values(LEVELS), CHARACTERS, Object.values(RARITIES), Object.values(PACKS), GOODS, maps, maps.map(m => m.rush || {})].flat(); assert.deepEqual(missing([...l.flatMap(o => [o.name, o.text, o.con, o.say]), ...TEAMS.flatMap(t => t ? [t.name, t.all, t.win] : []), ...maps.flatMap(m => Object.values(m.words || {}).flat()), ...BOT_NAMES]), []);
   const game = fs.readFileSync(path.join(root, 'server/game.js'), 'utf8'), prizes = game.match(/this\.awards = \[(.+?)\]\.map/)[1], pay = game.match(/l = \[\['Jugar'.+?l\.push\(.+?\);/)[0]; assert.deepEqual(missing([...prizes.matchAll(/\['([^']+)', '\w+', '([^']+)'\]/g)].flatMap(m => [m[1], m[2]])), []); assert.deepEqual(missing([...pay.matchAll(/\['([^']+)'/g)].map(m => m[1])), []);
 });
 test('los huecos son los mismos en los dos idiomas y no hay claves de más', () => {

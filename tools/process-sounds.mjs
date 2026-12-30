@@ -29,6 +29,8 @@ const PLAN = {
   bate: [[1, 2, 4], { hp: 220, drive: 1.6, gain: .8 }], batazo: [[5, 6, 7, 8], { drive: 2 }], llamas: [[1], { loop: [0, 5], fade: .5, drive: 1.6, gain: .75 }],
   // y lo que hace cada proyectil al llegar
   rebote: [[1, 3, 4], { max: 1 }], disco: [[1], { loop: [0, 3], fade: .4 }], clavar: [[1, 2, 4], { drive: 1.4 }], enganche: [[2, 3], { gain: .8 }], romper: [[2, 3, 4], { drive: 1.8, max: 1.6 }], pegar: [[1, 2], { drive: 1.6 }], fuego: [[3], { loop: [0, 5], fade: .5, level: true }],
+  // los sobres: la carga, el rasgón y lo que sale
+  sobre_carga: [[1], {}], sobre_oro: [[2], {}], sobre_rasga: [[2], { drive: 1.4 }], premio: [[1], { gain: .85 }], premio_epico: [[1], { drive: 1.3 }], premio_legendario: [[1], { drive: 1.3 }],
   // portales, cegadora, rayos y bastón mágico
   portales: [[1, 2, 4], { drive: 1.6, max: 1.5, gain: .85 }], cruce: [[2, 3, 4], { rev: true, drive: 1.3 }], portal: [[1], { loop: [1, 8], fade: 1, level: true }], cegadora: [[1, 2, 3, 4], { max: .4 }], destello: [[1, 2, 3, 4], { drive: 3 }], bote: [[1, 2, 3, 4], { gain: .8 }],
   rayos: [[1], { loop: [1, 8], fade: .6, drive: 1.4, gain: .8 }], baston: [[1, 3, 4], { drive: 1.6 }],

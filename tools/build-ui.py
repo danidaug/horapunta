@@ -140,12 +140,7 @@ def logo(text='GIBBED', k=4, tall=9):  # rótulo cromado, con grosor y goterones
     lip = face & ~np.roll(face, 1, 0); g[lip] = np.where((t[lip] < .5)[:, None], 1, rgb('ffb09a')); g[drip & ~face] = rgb('c41a10'); lay(sh, 1, 1, g)
     ys, xs = np.where(al > 0); a, al = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], al[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; save(a, 'logo.png', al); print('logo', a.shape[1], a.shape[0])
 
-def crate(w=72, h=64):  # caja de madera con precinto amarillo
-    S = 3; y, x = np.mgrid[0:h * S, 0:w * S]; X, Y = (x / S - w / 2) / 25, -(y / S - h / 2 - 1) / 25; a, b = .72, .5; fwd = np.array([np.sin(a) * np.cos(b), -np.sin(b), np.cos(a) * np.cos(b)]); right = np.array([np.cos(a), 0, -np.sin(a)]); up = np.cross(fwd, right); o = X[..., None] * right + Y[..., None] * up - fwd * 6; t0 = (-np.sign(fwd) * 0.82 * np.array([1, .86, 1]) - o) / fwd; ax = t0.argmax(-1); t = t0.max(-1); p = o + fwd * t[..., None]; hit = np.all(np.abs(p) <= .82 * np.array([1, .86, 1]) + 1e-4, -1)
-    uv = np.where((ax == 1)[..., None], p[..., [0, 2]], np.where((ax == 0)[..., None], p[..., [2, 1]], p[..., [0, 1]])); u, v = uv[..., 0] / .82, uv[..., 1] / np.where(ax == 1, .82, .82 * .86); pl = ((v + 1) * 2.5) % 1; wood = .62 + .2 * noise(u * 5, v * 34) - .34 * (pl < .1); edge = (np.abs(u) > .8) | (np.abs(v) > .8); wood = np.where(edge, .8 + .1 * noise(u * 20, v * 20), wood); wood = np.where((np.abs(np.abs(u) - .8) < .035) | (np.abs(np.abs(v) - .8) < .035), .28, wood)
-    c = wood[..., None] * np.array([.78, .52, .26]); tape = (np.abs(u) < .2) & ((ax == 1) | (v > -.8)); c = np.where(tape[..., None], np.where((((u + v) * 5) % 1 < .5)[..., None], rgb('e0b92e'), rgb('17150c')), c); c = c * np.array([.62, 1.25, .95])[ax][..., None]; m = hit.reshape(h, S, w, S).mean((1, 3)) > .5; c = np.where(hit[..., None], c, 0).reshape(h, S, w, S, 3).mean((1, 3)); save(c, 'caja.png', m.astype(float))
-
-terrain(); shutter(); logo(); crate()
+terrain(); shutter(); logo()
 frame('marco.png', '9fd8c2', '4a7f6f', '1b332c', '050d0b', .93); frame('marco-on.png', 'ffe98a', 'c79a1c', '4a3a08', '1a1708', .92); frame('casilla.png', '35584d', '1f3831', '0c1916', '0a1613', .92)
 bar('cursor.png', 'f4cf45', 'a8801a'); bar('cinta.png', '2f6a59', '0d211c')
 for f in ('codec', 'hud', 'ammo'): os.remove(os.path.join(FONTS, f + '.ttf')) if f != 'x' and not os.environ.get('TTF') else None

@@ -1,6 +1,6 @@
 // Los menús se manejan como los de una consola: un solo cursor, con flechas, Intro y Escape. El ratón mueve ese mismo cursor.
 import { $ } from './hud.js';
-const PANELS = ['#shop', '#rooms', '#pause', '#arsenal', '#vote', '#teams', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const PANELS = ['#rip', '#shop', '#rooms', '#pause', '#arsenal', '#vote', '#teams', '#menu'], ITEMS = 'button, input, summary, a[href]', DIR = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const panel = () => PANELS.map($).find(p => !p.hidden), writing = e => e?.tagName === 'INPUT' && e.type !== 'range';
 const items = p => [...p.querySelectorAll(ITEMS)].filter(e => !e.disabled && !e.matches('fieldset:disabled *') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
 function near(from, list, [dx, dy]) { // el más cercano en esa dirección; cuenta más lo que está en la misma fila o columna
@@ -23,5 +23,5 @@ export function pad({ blip, back }) { // blip(sonido): move, ok o back; back(): 
   }, true);
   addEventListener('pointerover', e => { const b = e.target.closest?.('button, summary, input[type=range]'), p = panel(); if (b && p?.contains(b) && !b.disabled && !writing(document.activeElement)) b.focus({ preventScroll: true }); });
   addEventListener('focusin', e => { const t = e.target; $('#help').textContent = t.dataset?.help || ''; const id = t.dataset?.id || t; if (id !== last && t.matches?.(ITEMS)) { if (last) blip('move'); last = id; } });
-  addEventListener('click', e => { const b = e.target.closest?.('button, summary'); if (b && panel()?.contains(b)) blip(['back', 'shopclose', 'roomsback', 'voteleave', 'teamleave', 'leave'].includes(b.id) ? 'back' : 'ok'); }, true);
+  addEventListener('click', e => { const b = e.target.closest?.('button, summary'); if (b && panel()?.contains(b) && !b.matches('.pack.can, .again')) blip(['back', 'shopclose', 'roomsback', 'voteleave', 'teamleave', 'leave'].includes(b.id) ? 'back' : 'ok'); }, true);
 }

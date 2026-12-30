@@ -1,7 +1,13 @@
-// Cosméticos: skins (los personajes), bailes y cuchillos. Salen en cajas que se pagan con los puntos de jugar; no cambian nada de la partida.
+// Cosméticos: skins (los personajes), bailes y cuchillos. Salen en sobres que se pagan con los puntos de jugar; no cambian nada de la partida.
 import { CHARACTERS } from './characters.js';
-export const RARITIES = { comun: { name: 'Común', odds: 59 }, raro: { name: 'Raro', odds: 26 }, epico: { name: 'Épico', odds: 11 }, legendario: { name: 'Legendario', odds: 3 }, unico: { name: 'Único', odds: 1 } }; // odds: de cada 100 cajas
-export const BOX = 250, GIFT = 250; // lo que cuesta una caja y con lo que empieza quien entra por primera vez
+export const RARITIES = { comun: { name: 'Común' }, raro: { name: 'Raro' }, epico: { name: 'Épico' }, legendario: { name: 'Legendario' }, unico: { name: 'Único' } }; // de menos a más
+// Los sobres. price: lo que cuestan; odds: de cada 100, cuántos traen cada rareza. Todos pueden traer cualquiera.
+export const PACKS = {
+  azul: { name: 'Sobre azul', price: 500, odds: { comun: 58, raro: 33, epico: 7, legendario: 1.5, unico: .5 } },
+  morado: { name: 'Sobre morado', price: 1250, odds: { comun: 12, raro: 50, epico: 30, legendario: 6, unico: 2 } },
+  legendario: { name: 'Sobre legendario', price: 2000, odds: { comun: 3, raro: 12, epico: 48, legendario: 32, unico: 5 } },
+};
+export const GIFT = PACKS.azul.price, OLD = 250; // con lo que empieza quien entra por primera vez: un sobre azul. OLD: lo que costaba una caja, que es lo que se devuelve por cada skin retirada
 // Lo que se gana en cada ronda. bot: baja a un bot; kills: tope por bajas en una ronda; podium: segundo y tercer puesto.
 export const POINTS = { minute: 10, kill: 10, bot: 5, kills: 300, win: 60, podium: 25 };
 export const FREE = [0]; // skins que tiene todo el mundo
@@ -14,10 +20,8 @@ export const KNIVES = [['cuchillo', 'Bayoneta'], ['navaja', 'Navaja'], ['bowie',
 export const SKINS = CHARACTERS.map(c => ({ id: 'n' + c.id /* las que empezaban por s eran de los personajes de antes */, kind: 'skin', n: c.id, name: c.name, rar: BY[c.id], free: FREE.includes(c.id) }));
 export const GOODS = [...SKINS, ...DANCES, ...KNIVES], GOOD = new Map(GOODS.map(g => [g.id, g]));
 export const owns = (own, id) => !!GOOD.get(id)?.free || own.includes(id);
-// Abre una caja: primero se sortea la rareza y luego la pieza, siempre entre lo que falta. Los cuchillos no suben de probabilidad cuando se acaban otras rarezas, salvo que ya no quede nada más. null si ya se tiene todo.
-export function draw(own, random = Math.random) {
-  const left = GOODS.filter(g => !owns(own, g.id)), kinds = Object.keys(RARITIES).filter(r => left.some(g => g.rar === r)); if (!left.length) return null;
-  const rest = kinds.reduce((a, r) => a + (r === 'unico' ? 0 : RARITIES[r].odds), 0), w = r => r === 'unico' && rest ? rest * RARITIES.unico.odds / (100 - RARITIES.unico.odds) : RARITIES[r].odds;
-  let n = random() * kinds.reduce((a, r) => a + w(r), 0); const rar = kinds.find(r => (n -= w(r)) < 0) || kinds.at(-1), pool = left.filter(g => g.rar === rar); return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+// Abre un sobre: primero se sortea la rareza, con las probabilidades de ese sobre, que no cambian nunca. Dentro de la rareza sale algo que falte; si ya se tiene entera, sale repetido.
+export function draw(own, pack, random = Math.random) {
+  const { odds } = PACKS[pack], kinds = Object.keys(odds); let n = random() * 100; const rar = kinds.find(r => (n -= odds[r]) < 0) || kinds.at(-1), all = GOODS.filter(g => g.rar === rar && !g.free), left = all.filter(g => !owns(own, g.id)), pool = left.length ? left : all; return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 }
 export const KEY = /^[A-HJ-NP-Z2-9]{16}$/; // código de cada colección: sin letras ni números que se confundan

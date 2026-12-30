@@ -9,7 +9,7 @@ const files = new Files(root, { fixed: PUBLIC }), limits = new Limits({ limits: 
 const mainIp = () => new Promise(ok => { const s = dgram.createSocket('udp4'), end = ip => { try { s.close(); } catch { /* ya cerrado */ } ok(ip); }; s.once('error', () => end(null)); s.connect(53, '1.1.1.1', () => end(s.address().address)); });
 async function lan() { const main = await mainIp(), all = Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal && !i.address.startsWith('169.254.')).map(i => i.address); return all.sort((a, b) => (b === main) - (a === main)).map(ip => `http://${ip}:${PORT}`); }
 const LOCAL = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/; // solo se enseña a quien ya entra por la red local
-// La colección de alguien. Las nuevas van contadas: cada una trae una caja de regalo y ocupa sitio.
+// La colección de alguien. Las nuevas van contadas: cada una trae un sobre de regalo y ocupa sitio.
 const profile = (k, name, ip, seal) => profiles.valid(k) && (seal && profiles.unseal(k, seal), true) && (profiles.has(k) || limits.take('fresh', ip)) ? profiles.get(k) : null;
 const read = (req, f) => { let s = ''; req.setEncoding('utf8'); req.on('error', () => { }); req.on('data', d => { s += d; if (s.length > 4096) req.destroy(); }); req.on('end', () => { let m = null; try { m = JSON.parse(s); } catch { } f(m && typeof m === 'object' ? m : null); }); };
 const json = (res, o) => res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(o));
@@ -18,11 +18,11 @@ function lobby(req, res) {
   if (req.method !== 'POST') { json(res, { l: rooms.list() }); return; }
   read(req, m => { if (!m) { res.writeHead(400).end(); return; } const ip = who(req, PUBLIC); if (!limits.take('room', ip)) { json(res, { no: 'wait' }); return; } const { room, no } = rooms.open({ name: m.n, pass: m.p, by: ip }); json(res, room ? rooms.card(room) : { no }); });
 }
-// Colección: { k: código, n: nombre, a: 'get', 'open' o 'wear' }. Va en el cuerpo, para que el código no quede en ninguna dirección.
+// Colección: { k: código, n: nombre, a: 'get', 'open' (con b: el sobre) o 'wear' }. Va en el cuerpo, para que el código no quede en ninguna dirección.
 function collection(req, res) {
   read(req, m => {
     if (!m || !profiles.valid(m.k)) { res.writeHead(400).end(); return; } const r = profile(m.k, m.n, who(req, PUBLIC), m.s); if (!r) { res.writeHead(429).end(); return; }
-    const out = m.a === 'open' ? profiles.open(r) : m.a === 'wear' ? { ok: profiles.wear(r, m) } : {}; json(res, { ...out, me: profiles.view(r), seal: profiles.seal(r) });
+    const out = m.a === 'open' ? profiles.open(r, m.b) : m.a === 'wear' ? { ok: profiles.wear(r, m) } : {}; json(res, { ...out, me: profiles.view(r), seal: profiles.seal(r) });
   });
 }
 const server = http.createServer((req, res) => {

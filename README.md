@@ -88,9 +88,9 @@ Sale al entrar en una sala vacía y después de cada ronda. Hay 25 segundos para
 - Se puede cambiar de voto hasta el final. Cuando ha votado todo el mundo, la ronda empieza a los 3 segundos. «Listo» sirve para no elegir en algún apartado.
 - Quien entra con la ronda empezada juega directamente y vota en la siguiente.
 
-## Cajas, skins, bailes y cuchillos
+## Sobres, skins, bailes y cuchillos
 
-Las 32 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
+Las 47 skins, los 14 bailes y seis cuchillos se consiguen en sobres, y los sobres se pagan con puntos que se ganan jugando. No cambian nada de la partida y no hay dinero de por medio.
 
 | Puntos por ronda | |
 | --- | --- |
@@ -101,13 +101,21 @@ Las 32 skins, los 14 bailes y seis cuchillos se consiguen en cajas, y las cajas 
 | Quedar en segundo o tercer puesto | 25 |
 
 - Las bajas dan como mucho 300 puntos por ronda. Quien ni mata ni muere no cobra. Quien se va antes cobra lo jugado, pero no el puesto.
-- Una caja cuesta 250 puntos y nunca repite. Se empieza con los puntos justos para una, una skin y un baile.
-- Probabilidades: común 60 %, raro 26 %, épico 11 % y legendario 3 %. Cuando se completa una rareza, su parte se reparte entre las demás.
-- Se abren en «Cajas y colección», en el menú o durante la votación. Al pulsar algo bloqueado se ve en el personaje. Lo que te pongas durante una ronda se ve en la siguiente.
+- Se empieza con 500 puntos, lo justo para un sobre azul, además de una skin y un baile.
+- Hay tres sobres, y en cualquiera puede tocar cualquier rareza:
+
+| Sobre | Puntos | Común | Raro | Épico | Legendario | Único |
+| --- | --- | --- | --- | --- | --- | --- |
+| Azul | 500 | 58 % | 33 % | 7 % | 1,5 % | 0,5 % |
+| Morado | 1250 | 12 % | 50 % | 30 % | 6 % | 2 % |
+| Legendario | 2000 | 3 % | 12 % | 48 % | 32 % | 5 % |
+
+- Las probabilidades no cambian nunca, tengas lo que tengas. Dentro de la rareza que toca sale primero algo que te falte; si ya la tienes entera, sale repetido, y un repetido no devuelve puntos. Con toda la colección completa no se cobra.
+- Se abren en la Colección, en el menú o durante la votación. La animación (`public/js/sobres.js`) tiene más efectos cuanto más caro es el sobre y cuanto mejor es el premio; con un toque, Espacio o Intro se acelera, y se queda quieta si el equipo pide menos movimiento. Al pulsar algo bloqueado se ve en el personaje. Lo que te pongas durante una ronda se ve en la siguiente.
 - La colección se guarda en el servidor y va con un código que tiene cada navegador. Para seguir en otro equipo, o si cambias de `localhost` a la dirección de red, copia el código que sale al final de la colección. Quien lo tenga puede usarla.
 - La página está en `https://gibbed.io` y también en la dirección antigua, `https://gibbed.vercel.app`. Cada dirección guarda lo suyo, así que la primera visita a la nueva pasa un instante por `pasar.html` en la antigua y se trae la colección y los ajustes (guion `traspaso` de `public/index.html`). Si hay dos colecciones se queda la que más vale y la otra se guarda en `antes`. Quien ya se ha mudado y entra por la antigua acaba en la nueva.
-- Los cuchillos son la rareza más alta («Único»): salen en una de cada cien cajas, y esa probabilidad no sube aunque completes otras rarezas. Todos hacen el mismo daño; cambian el modelo, el sonido y las animaciones.
-- Precios, probabilidades, bailes y cuchillos están en `shared/loot.js`; los movimientos, en `public/js/dances.js` y `public/js/knives.js`. Tras añadir una skin, un baile o un cuchillo, `npm run build:portraits` rehace las fotos.
+- Los cuchillos son la rareza más alta («Único»). Todos hacen el mismo daño; cambian el modelo, el sonido y las animaciones.
+- Precios, probabilidades, bailes y cuchillos están en `shared/loot.js`; los movimientos, en `public/js/dances.js` y `public/js/knives.js`. Los dibujos de los sobres están en `source-models/sobres` y `tools/build-sobres.py` saca de ahí las imágenes en español y en inglés. Tras añadir una skin, un baile o un cuchillo, `npm run build:portraits` rehace las fotos.
 
 ## Bots
 
