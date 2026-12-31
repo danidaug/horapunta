@@ -1,5 +1,6 @@
 // Nombres: se limpian y no se admiten insultos ni apología. Es un filtro sencillo: para lo evidente, sin castigar a quien se apellida Conde o viene de Níger.
 export function clean(s, n = 14) { return String(s ?? '').normalize('NFC').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n).trim(); }
+export const nick = s => clean(String(s ?? '').replace(/[#＃﹟]/g, '')); // la almohadilla es solo para el número de las primeras cuentas
 // En cualquier sitio de una palabra: solo raíces que no salen en palabras normales.
 const ANY = 'hijoput hijodeput hijaput gilipoll soplapoll comepoll chupapoll cabron maricon mierda follanin pedofil pederast pedophil paedo violador hitler himmler nigger nigga faggot fuck bitch asshole pornhub bukkake caralho hurensohn arschloch vaffanc puttana encule'.split(' ');
 // Solo como palabra entera.

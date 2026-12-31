@@ -32,6 +32,20 @@ test('dos entradas a la vez dan la misma cuenta', async () => { const { p, a } =
 test('borrar la quita de verdad, aunque esté en mitad de una ronda', async () => { const { p, a } = fresh(), o = await a.enter(token('u6'), null); assert.equal(await a.drop(o.key), true); p.pay(o.r, 100); await wait(80); assert.ok(!stored().some(x => x.clave === o.r.h)); assert.equal(await a.load(o.key), false); assert.equal(await a.drop(o.key), false); });
 test('cambiar la clave secreta del servidor no deja a nadie sin cuenta', async () => { const { a } = fresh(), o = await a.enter(token('u7'), null); a.table; const p = new Profiles(null, { secret: 'nueva' }), b = accounts(p, { ...F.env, SEAL_KEY: 'nueva' }); o.r.pts = 1; const q = await b.enter(token('u7'), null); assert.ok(!q.born); assert.notEqual(q.key, o.key); assert.equal(q.r.pts, GIFT); });
 
+test('las cien primeras cuentas se llevan un número distinto y la skin Beta', async () => {
+  F.nums = new Map(); try {
+    const { p, a } = fresh(), F2 = 'n48'; assert.equal(await a.left(), 100); const r = mine(p, K('N'), 700, ['n9', F2]); p.mend(r); assert.ok(!r.own.includes(F2), 'sin número no hay skin'); assert.equal(p.wear(r, { skin: 48 }), false);
+    const o = await a.enter(token('f1'), r); assert.equal(o.r.num, 1); assert.ok(o.r.own.includes(F2) && o.r.own.includes('n9')); assert.equal(p.view(o.r).num, 1); assert.ok(p.wear(o.r, { skin: 48 })); await a.save(); assert.equal(stored().find(x => x.clave === o.r.h).datos.num, 1); assert.equal(await a.left(), 99);
+    const l = await Promise.all(Array.from({ length: 6 }, (_, i) => a.enter(token('g' + i), null))); assert.equal(new Set(l.map(x => x.r.num)).size, 6); assert.equal(Math.max(...l.map(x => x.r.num)), 7); assert.equal((await a.enter(token('f1'), null)).r.num, 1);
+    const b = fresh(), n = F.calls; assert.equal(await b.a.load(o.key), true); assert.deepEqual([b.p.get(o.key).num, b.p.get(o.key).skin], [1, 48]); assert.equal(F.calls, n, 'ya lo tenía: no se pregunta otra vez');
+    await a.drop(o.key); const again = await a.enter(token('f1'), null); assert.equal(again.r.num, undefined, 'borrar y volver a entrar no gasta otro'); assert.equal(F.nums.get(1), null); assert.equal(Math.max(...F.nums.keys()), 7);
+    F.nums.set(99, 'x'); assert.equal((await a.enter(token('h1'), null)).r.num, 100); const late = await a.enter(token('h2'), null); assert.equal(late.r.num, undefined); assert.ok(!late.r.own.includes(F2)); a.at = 0; assert.equal(await a.left(), 0); await a.save();
+  } finally { F.nums = null; }
+});
+test('sin la tabla de los números, o si falla, se entra igual y se dan más tarde', () => quiet(async () => {
+  const { p, a } = fresh(), o = await a.enter(token('i1'), null); assert.ok(o.key && !o.r.num); assert.equal(await a.left(), undefined); F.nums = new Map(); try { a.off = 0; assert.equal(await a.load(o.key), true); assert.equal(o.r.num, 1); assert.equal(p.get(o.key), o.r); a.at = 0; assert.equal(await a.left(), 99); await a.save(); } finally { F.nums = null; }
+}));
+
 test('el servidor de verdad: entrar, volver tras un reinicio, jugar y borrar', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuentas-')), port = 3900 + process.pid % 90, at = `http://127.0.0.1:${port}`, run = async env => { const s = spawn(process.execPath, ['server/index.js'], { cwd: root, env: { ...process.env, PORT: port, BOARD_FILE: dir + '/b.json', ...env }, stdio: 'ignore' }); for (let i = 0; i < 60; i++) { try { if ((await fetch(at + '/health')).ok) return s; } catch { } await wait(100); } throw new Error('no arranca'); }, stop = s => new Promise(ok => { s.once('exit', ok); s.kill(); }), post = async (u, o) => { const r = await fetch(at + u, { method: 'POST', body: JSON.stringify(o) }); return { code: r.status, ...(r.ok ? await r.json() : null) }; };
   let s = await run(F.env); try {

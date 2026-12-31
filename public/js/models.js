@@ -1,5 +1,5 @@
 // Personajes (esqueleto y poses calculadas por código) y armas.
-import * as THREE from 'three'; import { Den } from './goblin.js'; import { dynamic, tex } from './psx.js'; import { WEAPONS, RELOAD } from '/shared/config.js'; import { arsenal } from './arsenal.js'; import { glbs } from './glbs.js'; import { MOVES } from './dances.js'; import { act, reachFor } from './anims.js'; import { Knife } from './knives.js'; import { KNIVES } from '/shared/loot.js';
+import * as THREE from 'three'; import { Den } from './goblin.js'; import { dynamic, tex } from './psx.js'; import { WEAPONS, RELOAD } from '/shared/config.js'; import { arsenal } from './arsenal.js'; import { glbs } from './glbs.js'; import { MOVES } from './dances.js'; import { act, reachFor } from './anims.js'; import { Knife } from './knives.js'; import { KNIVES, FOUNDER, digits } from '/shared/loot.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1), Y = V(0, 1), Z = V(0, 0, 1), sat = v => Math.max(0, Math.min(1, v)), ease = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
 const B = { hips: 0, spine: 1, chest: 2, head: 3, uarmL: 4, farmL: 5, handL: 6, uarmR: 7, farmR: 8, handR: 9, thighL: 10, shinL: 11, footL: 12, thighR: 13, shinR: 14, footR: 15, fingL: 16, fingR: 17 };
 let meta = null; const geoCache = new Map(), texCache = new Map(), armCache = new Map();
@@ -13,7 +13,14 @@ async function bin(file) {
 function image(file) { if (!texCache.has(file)) { const j = new THREE.TextureLoader().loadAsync('/assets/models/' + file).then(t => { t.flipY = false; return tex(t); }); texCache.set(file, j); j.catch(() => texCache.delete(file)); } return texCache.get(file); }
 export async function loadMeta() { meta ??= await (await fetch('/assets/models/models.json')).json(); return meta; }
 const pad = id => 'c' + String(id).padStart(2, '0');
-export const loadCharacter = async id => { const [g, t] = await Promise.all([bin(pad(id) + '.bin'), image(pad(id) + '.png'), loadMeta()]); return { geo: g, tex: t, def: meta.characters[id] }; };
+export const loadCharacter = async (id, num) => { const [g, t] = await Promise.all([bin(pad(id) + '.bin'), image(pad(id) + '.png'), loadMeta()]); return { geo: g, tex: id === FOUNDER.n && num !== undefined ? numbered(t, num) : t, def: meta.characters[id] }; };
+// La skin de las primeras cuentas lleva su número pintado en la espalda y en el pecho, con cifras de 3 por 5. Sin número, tres interrogaciones.
+const ROWS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '?': [7, 1, 3, 0, 2] };
+function numbered(t, num) {
+  const key = 'num' + num; if (texCache.has(key)) return texCache.get(key); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = t.image.width; c.height = t.image.height; g.drawImage(t.image, 0, 0); const s = num ? digits(num) : '???';
+  for (const [x, y, k] of [[795, 224, 4], [581, 240, 2]]) { g.fillStyle = '#05070a'; g.fillRect(x - 6.5 * k, y - k, 13 * k, 7 * k); g.fillStyle = '#f4fff6'; [...s].forEach((d, i) => ROWS[d].forEach((r, j) => { for (let b = 0; b < 3; b++) if (r & 4 >> b) g.fillRect(x - 5.5 * k + (i * 4 + b) * k, y + j * k, k, k); })); }
+  const q = new THREE.CanvasTexture(c); q.flipY = false; const out = tex(q); texCache.set(key, out); return out;
+}
 
 // ---------- armas ----------
 let guns = null; const RIM = [.165, -.01, .04]; // dónde descansa la mano derecha en el cubo
@@ -95,8 +102,8 @@ function sword(t, odd, heavy, p, w) {
 export class Avatar {
   constructor() { this.o = new THREE.Group(); this.fall = new THREE.Group(); this.o.add(this.fall); this.ready = false; this.phase = Math.random() * 6; this.guns = {}; this.s = { low: 0, slide: 0, wall: 0, move: 0, air: 0, lean: 0, dirx: 0, dirz: -1, step: 0 }; this.shot = 9; this.hurt = 9; this.reload = -1; this.punch = 0; this.leg = 9; this.hs = 1; this.token = 0; this.blade = new Knife((n, v, r) => this.hear?.(n, v, r)); this.held = -1; this.seen = 0; }
   get knife() { return this.blade.n; } set knife(n) { if (KNIVES[n] && n !== this.blade.n) { this.blade.n = n; this.blade.stop(); } }
-  async load(id) {
-    const k = ++this.token; this.char = id; const c = await loadCharacter(id); if (k !== this.token) return; if (this.mesh) this.dispose(); this.def = c.def; this.rig = new Rig(c.def); this.mat = dynamic(c.tex, { side: THREE.DoubleSide, cutout: true }); this.mesh = new THREE.SkinnedMesh(c.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.bind(this.rig.skel, new THREE.Matrix4()); this.fall.add(this.rig.root, this.mesh); this.ready = true;
+  async load(id, num = this.num || 0) { // num: el de las primeras cuentas
+    const k = ++this.token; this.char = id; this.num = num; const c = await loadCharacter(id, num); if (k !== this.token) return; if (this.mesh) this.dispose(); this.def = c.def; this.rig = new Rig(c.def); this.mat = dynamic(c.tex, { side: THREE.DoubleSide, cutout: true }); this.mesh = new THREE.SkinnedMesh(c.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.bind(this.rig.skel, new THREE.Matrix4()); this.fall.add(this.rig.root, this.mesh); this.ready = true;
   }
   dispose() { this.fall.remove(this.mesh, this.rig.root); this.rig.skel.dispose(); this.mat.dispose(); for (const g of Object.values(this.guns)) { this.fall.remove(g.o); g.dispose(); } this.guns = {}; this.ready = false; }
   idOf(w) { return w ? WEAPONS[w].id : this.blade.model; }

@@ -7,7 +7,7 @@ from multiprocessing import Pool
 import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SRC = os.path.join(ROOT, 'source-models', 'cuerpos'); OUT = os.path.join(ROOT, 'public', 'assets', 'models')
 # id: su número, en orden; file: la lámina. Para las ropas: near, de qué columnas de la vista de lado sale el costado; sleeve, hem y cuff: a qué altura acaban la manga,
-# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; wrapside: solo por ese lado; asym: cada brazo, de su contorno; tucked: hasta dónde van por dentro las piernas; under: de lado, qué trozo se tapa con el de más abajo; box: recortes de más; metal: manos que no son de piel; robe: anillos del faldón largo; mask: la mascarilla de los filtros; spine: las vértebras de fuera; panel: filas de la pieza que cuelga por delante; arm, torso, leg: anillos a mano donde la lámina no deja medir.
+# la prenda de arriba y el pantalón; collar y hat: con volumen; watch: reloj solo en la izquierda; wrap: cuánto da la vuelta por el costado el dibujo del delantero; sock: hasta dónde vale la lámina en el tobillo; nape: la nuca, de la vista de la cabeza; bare: manos sin guantes; odd: cada lado de un dibujo; front y back: por dónde van el pecho y la espalda de lado, sin lo que cuelga; patch: trozos (u, v, ancho, alto) que se toman del muñeco desnudo; copy: trozos (u, v, ancho, alto, desde qué u) que se repiten; wrapin: entre qué alturas da la vuelta el dibujo; wrapside: solo por ese lado; asym: cada brazo, de su contorno; tucked: hasta dónde van por dentro las piernas; under: de lado, qué trozo se tapa con el de más abajo; box: recortes de más; metal: manos que no son de piel; robe: anillos del faldón largo; mask: la mascarilla de los filtros; spine: las vértebras de fuera; panel: filas de la pieza que cuelga por delante; glitch: otra lámina calcada con la mitad izquierda sin terminar; arm, torso, leg: anillos a mano donde la lámina no deja medir.
 BODIES = [
     dict(id=0, file='narciso.jpg', name='Narciso'),
     dict(id=1, file='oficina.jpg', name='Lunes', wear=True, near=(500, 18), cuff=922, collar='shirt', bare=True),
@@ -81,6 +81,7 @@ BODIES = [
          torso={470: 74, 494: 78, 540: 86, 581: 80}, front={246: 495, 300: 474, 345: 462, 385: 465, 465: 466, 494: 465, 581: 470}, back={262: 592, 300: 596, 385: 587, 465: 581, 494: 582, 540: 590, 581: 582}),
     dict(id=46, file='camionero.jpg', name='Gasoil', wear=True, nape=True, extra='trucker', near=(478, 34), collar='shirt', odd=True, asym=True, bare=True, boots=4, ankles=[868, 886, 900], dab=[(210, 197, 20, 14, 222, 214)], box={'xS': (382, 94, 100, 40, .9, 354, 186)}, keep=[(382, 94, 100, 40)]),
     dict(id=47, file='granjero.jpg', name='Barbecho', wear=True, nape=True, extra='straw', near=(508, 14), bare=True, boots=0, ankles=[868, 890, 904, 914], dab=[(548, 118, 60, 50, 556, 172)], patch=[(252, 360, 86, 28), (270, 386, 68, 28)], box={'xF': (52, 28, 266, 142, .56, 354, 186), 'xS': (440, 18, 160, 130, .56, 354, 268), 'xB': (698, 28, 272, 146, .56, 354, 344)}),
+    dict(id=48, file='narciso.jpg', name='Beta', glitch='beta.png'),
 ]
 TOP, SOLE, HEIGHT = 38, 1000, 1.82; K = HEIGHT / (SOLE - TOP); CF, CS, CB = 192.5, 532, 835.5  # escala y eje del cuerpo en cada vista
 BONES = ['hips', 'spine', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fingL', 'fingR']; B = {n: i for i, n in enumerate(BONES)}
@@ -107,7 +108,7 @@ class Sheet:
         n, lab, st, _ = cv2.connectedComponentsWithStats((cv2.dilate((q == 2).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0).astype(np.uint8)); return np.isin(lab, [i for i in range(1, n) if st[i, 4] > 5000]).astype(np.uint8)
     def front(s, v, left=False): d = np.flatnonzero(np.diff(np.r_[0, s.sil[int(v), 192:385][::-1] if left else s.sil[int(v), :193], 0])); return list(zip(d[::2], d[1::2]))
     def side(s, v): z = np.flatnonzero(s.sil[int(v), 410:640]) + 410; return int(z[0]), int(z[-1])
-    def __init__(s, o):
+    def __init__(s, o, half=False):
         g = cv2.imread(os.path.join(SRC, o['file'])); box = np.ones((3, 3), np.uint8); s.sil = sil = s.outline(g); dark = g.max(2); first = g.copy() if any(k[0] == 't' for k in o.get('box', {})) else None; more = o.get('box', {}); s.BOX, s.AT = {**s.BOX, **{k: b[:5] for k, b in more.items()}}, {**s.AT, **{k: b[5:] for k, b in more.items()}}
         if o.get('patch'):
             clean = cv2.imread(os.path.join(SRC, BODIES[0]['file']))
@@ -140,8 +141,17 @@ class Sheet:
         if o.get('under'): a, b = o['under']; g[a:b, 480:606] = g[b:2 * b - a, 480:606][::-1]; ok[a:b, 480:606] = ok[b:2 * b - a, 480:606][::-1]
         g = fill(g, ok)
         if o.get('spine'): g[246:] = np.clip(g[246:] * 1.35, 0, 255); palm = np.clip(palm * 1.35, 0, 255).astype(np.uint8)  # traje casi negro: que se distinga en lo oscuro
+        if o.get('glitch') and half: g, palm = s.glitch(cv2.imread(os.path.join(SRC, o['glitch'])), cv2.imread(os.path.join(SRC, o['file'])), g, palm, thin(4))
         s.tex = np.full((s.SIZE, s.SIZE, 3), 150, np.uint8)
         for k, (u, v, w, h, z) in s.BOX.items(): r = cv2.resize((palm if k == 'mS' else first if k[0] == 't' else g)[v:v + h, u:u + w], (round(w * z), round(h * z)), interpolation=cv2.INTER_AREA); x, y = s.AT[k]; h2 = min(r.shape[0], s.SIZE - y); s.tex[y:y + h2, x:x + r.shape[1]] = r[:h2]
+    @staticmethod
+    def glitch(b, a, g, palm, ok):
+        """Lo que cambia de una lámina a otra se pone tal cual sobre la buena, con sus negros. De lado, la mano también en malla, como de frente."""
+        hand = np.zeros(ok.shape, np.uint8); z = b[566:682, 480:572].astype(int); m = cv2.morphologyEx(((z.max(2) > 90) & (z.max(2) - z.min(2) < 48)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m); hand[566:682, 480:572] = lab == 1 + int(np.argmax(st[1:, 4]))
+        line = cv2.dilate((a.max(2) < 70).astype(np.uint8), np.ones((2, 2), np.uint8)); line[[*range(584, 682, 17), *range(585, 682, 17)]] = 1; b = b.copy(); b[hand > 0] = (0, 0, 0); b[(hand & line) > 0] = (52, 236, 60)
+        d = (np.abs(b.astype(int) - a).max(2) > 48).astype(np.uint8); d = cv2.morphologyEx(cv2.morphologyEx(d, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8)) > 0
+        _, l = cv2.distanceTransformWithLabels(1 - ok, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ids = np.zeros(l.max() + 1, np.int64); ys, xs = np.where(ok > 0); ids[l[ys, xs]] = ys * b.shape[1] + xs; full = (b.reshape(-1, 3)[ids[l]].reshape(b.shape) * .88).astype(np.uint8); d |= d.reshape(-1)[ids[l]].reshape(d.shape)
+        g, palm = g.copy(), palm.copy(); g[d] = full[d]; h = np.zeros(d.shape, bool); h[566:690, 478:576] = True; q = np.full(b.shape, 0, np.uint8); q[line > 0] = (46, 208, 53); palm[h] = q[h]; return g, palm
     def uv(s, view, u, v): x, y, w, h, z = s.BOX[view]; a, b = s.AT[view]; return ((a + min(max(u - x, 1), w - 1) * z) / s.SIZE, (b + min(max(v - y, 1), h - 1) * z) / s.SIZE)
 
 class Body:
@@ -640,6 +650,15 @@ def build(o):
     limb(b, [(v, -h, h, f, k, w) for v, h, f, k, w in TORSO], '', 10, 2.7, near, turn=0, tidy=lambda x, v, view: (x, max(v, 240)), flat=lambda v: v < 280 or v > 480); head(b)
     for side in 'LR':
         limb(b, ARM, side, 7, 2.3, tidy=lambda x, v, view: (math.copysign(max(abs(x), 80), x), max(v, 288)) if v < 300 else (x, v)); hand(b, side); limb(b, LEG, side, 8, 2.4, lambda v, z, y: z + 9 * (1 - y), flat=lambda v: v < 633.5); foot(b, side)
+    if o.get('glitch'):  # dos texturas juntas: la buena y la rota. La vista de lado solo enseña el lado roto: el derecho la toma de la buena
+        bad = Sheet(o, True); side = [(*s, s[0] + bw * z, s[1] + bh * z) for k in ('S', 'hS', 'mS') for s, (_, _, bw, bh, z) in ((Sheet.AT[k], Sheet.BOX[k]),)]
+        for t in b.I: x, y = np.mean([b.UV[i] for i in t], 0) * Sheet.SIZE; ok = np.mean([b.V[i][0] for i in t]) > 0 and any(p <= x <= r and q <= y <= w for p, q, r, w in side); [b.UV.__setitem__(i, (b.UV[i][0] / 2 + (0 if ok else .5), b.UV[i][1])) for i in t]
+        # el costado del tronco lo tapa el brazo en la lámina: cuadros nuevos, a juego con los de delante, en el hueco libre de la textura
+        ink = bad.tex[190:470].reshape(-1, 3); ink = np.median(ink[(ink[:, 0] > 150) & (ink[:, 1] < 40)], 0).astype(np.uint8); y, x = np.mgrid[0:150, 0:60]; bad.tex[190:340, 360:420] = np.where((((x + 1) // 15.6 + (y - 9) // 15.6) % 2 > 0)[..., None], ink, 0)
+        for t in b.I:
+            z, h = [b.V[i][2] / K + CS for i in t], [SOLE - b.V[i][1] / K for i in t]
+            if np.mean([b.V[i][0] for i in t]) < 0 and all(set(b.WT[i]) <= {'chest', 'spine', 'hips'} for i in t) and min(h) > 240 and np.mean([b.UV[i][0] for i in t]) * Sheet.SIZE * 2 - Sheet.SIZE < 216 and np.mean([b.UV[i][0] for i in t]) * Sheet.SIZE * 2 - Sheet.SIZE > 140: [b.UV.__setitem__(i, (.5 + (362 + (q - 460) * .4) / Sheet.SIZE / 2, (192 + (r - 240) * .4) / Sheet.SIZE)) for i, q, r in zip(t, z, h)]
+        sheet.tex = np.hstack([sheet.tex, bad.tex])
     return save(o, sheet, b)
 
 def save(o, sheet, b):

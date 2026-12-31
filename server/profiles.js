@@ -1,6 +1,6 @@
 // Puntos y colección de cada persona. Se guarda en data/profiles.json. La clave es un código que se inventa cada navegador; aquí solo queda su huella.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-import { PACKS, OLD, GIFT, FREE, KEY, GOODS, GOOD, DANCES, SKINS, KNIVES, draw, owns } from '../shared/loot.js';
+import { PACKS, OLD, GIFT, FREE, KEY, GOOD, DANCES, SKINS, KNIVES, LOOT, FOUNDER, draw, owns } from '../shared/loot.js';
 const MAX = 20000, hash = k => crypto.createHash('sha256').update(k).digest('hex').slice(0, 32), any = l => l[crypto.randomInt(l.length)], fair = () => crypto.randomInt(2 ** 32) / 2 ** 32;
 export class Profiles {
   // file: null para no guardar nada
@@ -8,7 +8,7 @@ export class Profiles {
     this.lag = lag; this.max = max; this.secret = secret; this.file = file; this.random = random; this.rows = new Map(); this.fresh = new Map(); this.live = new Map(); /* las cuentas (server/cuentas.js), que se guardan aparte */ if (!file) return;
     try { for (const [k, r] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) this.rows.set(k, this.mend(r)); } catch (e) { if (e.code !== 'ENOENT') { console.error('Colecciones ilegibles, se guarda una copia:', e.message); try { fs.copyFileSync(file, file + '.bak'); } catch { } } }
   }
-  mend(r) { const own = r.own || []; r.pts += OLD * own.filter(id => /^s\d+$/.test(id)).length; /* las skins de los personajes que se quitaron: se devuelve lo que costó su caja */ r.own = own.filter(id => GOOD.has(id)); if (!SKINS[r.skin] || !owns(r.own, 'n' + r.skin)) r.skin = FREE[0]; return r; } // quita lo que ya no existe
+  mend(r) { const own = r.own || []; r.pts += OLD * own.filter(id => /^s\d+$/.test(id)).length; /* las skins de los personajes que se quitaron: se devuelve lo que costó su caja */ r.own = own.filter(id => GOOD.has(id) && id !== FOUNDER.id); if (r.num) r.own.push(FOUNDER.id); /* la de las primeras cuentas va con su número */ if (!SKINS[r.skin] || !owns(r.own, 'n' + r.skin)) r.skin = FREE[0]; return r; } // quita lo que ya no existe
   valid(key) { return typeof key === 'string' && KEY.test(key); }
   print(key) { return hash(key); }
   has(key) { const h = hash(key); if (key.length > 16) return this.live.has(h); return this.rows.has(h) || this.fresh.has(h); }
@@ -26,11 +26,11 @@ export class Profiles {
   }
   pay(r, n) { if (!(n > 0)) return; r.pts += Math.round(n); this.keep(r); }
   open(r, pack) { // { id } de lo que ha salido, con dup si ya se tenía, o { no } con el motivo
-    const p = typeof pack === 'string' && Object.hasOwn(PACKS, pack) ? PACKS[pack] : null; if (!p) return { no: 'pack' }; if (r.pts < p.price) return { no: 'points' }; if (GOODS.every(g => owns(r.own, g.id))) return { no: 'all' }; // con todo completo no se cobra
+    const p = typeof pack === 'string' && Object.hasOwn(PACKS, pack) ? PACKS[pack] : null; if (!p) return { no: 'pack' }; if (r.pts < p.price) return { no: 'points' }; if (LOOT.every(g => owns(r.own, g.id))) return { no: 'all' }; // con todo completo no se cobra
     const g = draw(r.own, pack, this.random), dup = owns(r.own, g.id); r.pts -= p.price; if (!dup) r.own.push(g.id); r.boxes++; this.keep(r); return dup ? { id: g.id, dup } : { id: g.id };
   }
   wear(r, { skin, dance, knife } = {}) { let ok = false; if (Number.isInteger(skin) && GOOD.has('n' + skin) && owns(r.own, 'n' + skin)) { r.skin = skin; ok = true; } if (Number.isInteger(dance) && DANCES[dance] && owns(r.own, 'd' + dance)) { r.dance = dance; ok = true; } if (Number.isInteger(knife) && KNIVES[knife] && owns(r.own, 'k' + knife)) { r.knife = knife; ok = true; } if (ok) this.keep(r); return ok; }
-  view(r) { return { pts: r.pts, own: r.own, skin: r.skin, dance: r.dance, knife: r.knife || 0, boxes: r.boxes }; } // las colecciones de antes no tienen cuchillo: el de serie
+  view(r) { return { pts: r.pts, own: r.own, skin: r.skin, dance: r.dance, knife: r.knife || 0, boxes: r.boxes, ...(r.num && { num: r.num }) }; } // las colecciones de antes no tienen cuchillo: el de serie
   keep(r) {
     if (r.who) { this.changed?.(r); return; }
     r.seen = Date.now(); if (r.h) { this.fresh.delete(r.h); if (!this.rows.has(r.h)) this.rows.set(r.h, r); } const used = q => q.boxes > 1 || q.pts > 0; if (this.rows.size > this.max) { const l = [...this.rows].sort((a, b) => used(a[1]) - used(b[1]) || a[1].seen - b[1].seen); for (const [k] of l.slice(0, Math.max(this.rows.size - this.max, Math.floor(this.max / 50)))) this.rows.delete(k); } // primero sobran las que solo abrieron el sobre de regalo

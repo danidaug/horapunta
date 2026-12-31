@@ -1,6 +1,6 @@
 // Cosméticos: skins (los personajes), bailes y cuchillos. Salen en sobres que se pagan con los puntos de jugar; no cambian nada de la partida.
 import { CHARACTERS } from './characters.js';
-export const RARITIES = { comun: { name: 'Común' }, raro: { name: 'Raro' }, epico: { name: 'Épico' }, legendario: { name: 'Legendario' }, unico: { name: 'Único' } }; // de menos a más
+export const RARITIES = { comun: { name: 'Común' }, raro: { name: 'Raro' }, epico: { name: 'Épico' }, legendario: { name: 'Legendario' }, unico: { name: 'Único' }, fundador: { name: 'Fundador' } }; // de menos a más; la de fundador no sale en los sobres
 // Los sobres. price: lo que cuestan; odds: de cada 100, cuántos traen cada rareza. Todos pueden traer cualquiera.
 export const PACKS = {
   azul: { name: 'Sobre azul', price: 500, odds: { comun: 58, raro: 33, epico: 7, legendario: 1.5, unico: .5 } },
@@ -10,15 +10,17 @@ export const PACKS = {
 export const GIFT = PACKS.azul.price, OLD = 250; // con lo que empieza quien entra por primera vez: un sobre azul. OLD: lo que costaba una caja, que es lo que se devuelve por cada skin retirada
 // Lo que se gana en cada ronda. bot: baja a un bot; kills: tope por bajas en una ronda; podium: segundo y tercer puesto.
 export const POINTS = { minute: 10, kill: 10, bot: 5, kills: 300, win: 60, podium: 25 };
+export const FOUNDER = { id: 'n48', n: 48, max: 100 }; // la skin de las primeras cuentas (server/cuentas.js), con el número de cada una
 export const FREE = [0]; // skins que tiene todo el mundo
 const BY = ['comun', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'comun', 'epico', 'legendario', 'legendario', 'epico', 'comun', 'raro', 'epico', 'epico', 'raro', 'comun', 'legendario', 'legendario', 'legendario', 'epico', 'legendario',
-  'legendario', 'raro', 'epico', 'legendario', 'comun', 'epico', 'comun', 'raro', 'comun', 'raro', 'legendario', 'raro', 'epico', 'epico', 'raro', 'epico']; // rareza de cada skin, por su número
+  'legendario', 'raro', 'epico', 'legendario', 'comun', 'epico', 'comun', 'raro', 'comun', 'raro', 'legendario', 'raro', 'epico', 'epico', 'raro', 'epico', 'fundador']; // rareza de cada skin, por su número
 // El número de cada baile es su sitio en la lista (viaja por la red): los nuevos, al final. Los movimientos están en public/js/dances.js.
 export const DANCES = [['Vaivén', 'comun'], ['Palmas', 'comun'], ['Robot', 'comun'], ['Nadador', 'comun'], ['Saltos', 'comun'], ['Twist', 'raro'], ['Molino', 'raro'], ['Verbena', 'raro'], ['Cosaco', 'epico'], ['Zombi', 'epico'], ['Guitarra', 'epico'], ['Peonza', 'legendario'], ['Mortal', 'legendario'], ['Levitar', 'legendario']].map(([name, rar], n) => ({ id: 'd' + n, kind: 'dance', n, name, rar, free: n === 0 }));
 // Cuchillos: todos hacen lo mismo, pero cada uno tiene su modelo (model, en public/assets/models), su sonido y sus animaciones (public/js/knives.js). El 0 lo tiene todo el mundo.
 export const KNIVES = [['cuchillo', 'Bayoneta'], ['navaja', 'Navaja'], ['bowie', 'Bowie'], ['stiletto', 'Stiletto'], ['kukri', 'Kukri'], ['karambit', 'Karambit'], ['mariposa', 'Mariposa']].map(([model, name], n) => ({ id: 'k' + n, kind: 'knife', n, name, model, rar: n ? 'unico' : 'comun', free: n === 0 }));
 export const SKINS = CHARACTERS.map(c => ({ id: 'n' + c.id /* las que empezaban por s eran de los personajes de antes */, kind: 'skin', n: c.id, name: c.name, rar: BY[c.id], free: FREE.includes(c.id) }));
-export const GOODS = [...SKINS, ...DANCES, ...KNIVES], GOOD = new Map(GOODS.map(g => [g.id, g]));
+export const GOODS = [...SKINS, ...DANCES, ...KNIVES], GOOD = new Map(GOODS.map(g => [g.id, g])), LOOT = GOODS.filter(g => g.rar !== 'fundador'); // LOOT: lo que sale en los sobres
+export const digits = n => String(n).padStart(3, '0'), badge = n => n ? ' #' + digits(n) : ''; // lo que se añade al nombre
 export const owns = (own, id) => !!GOOD.get(id)?.free || own.includes(id);
 // Abre un sobre: primero se sortea la rareza, con las probabilidades de ese sobre, que no cambian nunca. Dentro de la rareza sale algo que falte; si ya se tiene entera, sale repetido.
 export function draw(own, pack, random = Math.random) {

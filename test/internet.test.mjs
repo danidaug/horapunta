@@ -1,12 +1,12 @@
 // Lo que hace falta para tener el juego en internet: archivos que se guardan, límites por persona y nombres.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import zlib from 'node:zlib'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { WebSocket } from 'ws';
-import { rude, clean } from '../server/names.js'; import { Limits, LIMITS, person, who } from '../server/limits.js'; import { ROOMS } from '../server/rooms.js'; import { Profiles } from '../server/profiles.js'; import { CHARACTERS } from '../shared/characters.js'; import { BUILD } from '../shared/config.js';
+import { rude, clean, nick } from '../server/names.js'; import { Limits, LIMITS, person, who } from '../server/limits.js'; import { ROOMS } from '../server/rooms.js'; import { Profiles } from '../server/profiles.js'; import { CHARACTERS } from '../shared/characters.js'; import { BUILD } from '../shared/config.js';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), wait = ms => new Promise(r => setTimeout(r, ms)), tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'internet-'));
 
 test('nombres: fuera insultos, también disfrazados, sin tocar los normales', () => {
   for (const n of ['puta', 'PUTA', 'Puto Amo', 'ElPutoAmo', 'p u t a', 'p.u.t.a', 'puuuuta', 'put4', 'puta69', 'xXhitlerXx', 'H1tl3r', 'Hitler88', 'ma ricon', 'Maricón', 'coño', 'COÑO', 'cabr0n', 'niggger', 'n1gger', 'fuuuck', 'nazi', 'N4zi', 'sieg heil', '1488', 'gilipollas', 'хитлер puta', 'рuta', 'polla', 'hijo de puta', 'hijodeputa']) assert.ok(rude(n), n);
   for (const n of ['Ana', 'Beto', 'Mari Conde', 'Ignacio', 'Ignazio', 'Níger', 'Cono', 'Computadora', 'Disputa', 'Reputacion', 'Scunthorpe', 'Therapist', 'Shiitake', 'Pola', 'Ampolla', 'Dani 88', 'xX_Pro_Xx', '1337', 'Ñoño', 'José Luis', 'Kike', 'Isis', '李雷', 'Мария', 'Pedro', 'Peneda', 'Culebra', 'Vergara', 'Torpedo', 'Espectáculo', 'A B C D', '', '   ', '😀', 'Dickens', 'Hancock', 'Assassin', 'Mamonal']) assert.ok(!rude(n), n);
-  for (const c of CHARACTERS) assert.ok(!rude(c.name), c.name); assert.equal(clean('  <b>Ana</b>\u202e  de\nto '), 'bAna/b deto'); for (const x of [null, undefined, 5, {}, []]) assert.equal(rude(clean(x)), false);
+  for (const c of CHARACTERS) assert.ok(!rude(c.name), c.name); assert.equal(nick('Ana #007'), 'Ana 007', 'nadie se inventa un número'); assert.equal(clean('  <b>Ana</b>\u202e  de\nto '), 'bAna/b deto'); for (const x of [null, undefined, 5, {}, []]) assert.equal(rude(clean(x)), false);
 });
 test('límites: cada persona tiene los suyos y se recuperan con el tiempo', () => {
   let t = 0; const l = new Limits({ now: () => t }), n = (k, ip) => { let i = 0; while (i < 500 && l.take(k, ip)) i++; return i; };

@@ -4,11 +4,12 @@ import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_T
 import { spots, off } from './spots.js'; import { MAPS, MAP, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, barrelBox, inLava, ladder, wheel } from '../shared/map.js';
 import { moveBody, blocked, clear, rayWorld, rayPlayer, throwBody, stepToss, blastAt, shove, rayBox, launch, flyAt, floorAt, mineSpot, mineBox, hookSpot, reelIn, STEP } from '../shared/physics.js';
 import { PORTAL, link, place, legs, nextGate, turn, inside, look, wire } from '../shared/portals.js'; import { CHARACTERS } from '../shared/characters.js';
-import { Bot, BOT_NAMES } from './bots.js'; import { Pack } from './goblins.js'; import { POINTS, DANCES, KNIVES, owns } from '../shared/loot.js';
+import { Bot, BOT_NAMES } from './bots.js'; import { Pack } from './goblins.js'; import { POINTS, DANCES, KNIVES, owns, SKINS, FOUNDER } from '../shared/loot.js';
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, finite = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
 const OPTIONS = { map: o => typeof o === 'string' && Object.hasOwn(MAPS, o), mode: o => typeof o === 'string' && (o === 'azar' || Object.hasOwn(MODES, o)), time: o => TIMES.includes(o), bots: o => BOTS.includes(o), level: o => typeof o === 'string' && Object.hasOwn(LEVELS, o) }; // lo que se vota
 const EVENT = { dark: DARK, fog: FOG }; // lo que pasa en cada mapa en «Hora punta»
+const MASKS = SKINS.filter(s => s.rar !== 'fundador').map(s => s.n); // las que pueden llevar los bots
 export class Game {
   // mode, map, roundTime, bots y level fijan esa opción y la quitan de la votación. Con bots fijados, rellenan la sala hasta ese número. vote: false pasa de una ronda a otra sin votar.
   constructor({ now = () => performance.now() / 1000, board, profiles, bots = null, level = null, roundTime = null, random = Math.random, mode = null, map = null, vote = true } = {}) {
@@ -207,7 +208,7 @@ export class Game {
   balance() { // tantos bots como se hayan votado, sin quitar sitio a las personas; los fijados al arrancar solo rellenan huecos
     const all = [...this.players.values()], bots = all.filter(p => p.bot), people = all.length - bots.length, want = Math.max(0, this.fixed.bots ? this.minPlayers - people : Math.min(this.bots, MAX_PLAYERS - people));
     for (let i = bots.length; i > want; i--) { const big = 3 - this.few(), b = bots.sort((a, c) => (this.rules.teams ? (c.team === big) - (a.team === big) : 0) || a.k - c.k).shift(); this.players.delete(b.id); this.cast({ t: 'left', id: b.id, name: b.name, bot: 1 }); }
-    if (bots.length < want && !this.filling) { this.filling = true; for (let i = bots.length; i < want; i++) { const used = new Set([...this.players.values()].map(p => p.name)), free = BOT_NAMES.filter(n => !used.has(n)); this.add({ name: free[Math.floor(this.random() * free.length)] || 'Bot', char: Math.floor(this.random() * CHARACTERS.length), bot: true }); } this.filling = false; }
+    if (bots.length < want && !this.filling) { this.filling = true; for (let i = bots.length; i < want; i++) { const used = new Set([...this.players.values()].map(p => p.name)), free = BOT_NAMES.filter(n => !used.has(n)); this.add({ name: free[Math.floor(this.random() * free.length)] || 'Bot', char: MASKS[Math.floor(this.random() * MASKS.length)], bot: true }); } this.filling = false; }
   }
   dress(p) { if (!p.prof) return; p.dance = p.prof.dance; p.knife = p.prof.knife || 0; if (p.char !== p.prof.skin) { p.char = p.prof.skin; p.H = CHARACTERS[p.char].height; } } // lo que se cambia entre rondas
   pay(p, i) { // puntos de la ronda; i: su puesto, o -1 si se va antes de acabar. Quien no ha peleado no cobra
@@ -215,7 +216,8 @@ export class Game {
     const got = l.reduce((a, x) => a + x[1], 0); this.profiles.pay(p.prof, got); this.send(p, { t: 'pts', got, l: l.filter(x => x[1]), pts: p.prof.pts, seal: this.profiles.seal?.(p.prof) });
   }
   roster() { this.cast({ t: 'roster', l: this.list() }); }
-  list() { return [...this.players.values()].map(p => [p.id, p.name, p.char, p.bot ? 1 : 0, p.k, p.d, Math.round(p.ping), this.steps ? p.rung : null, p.knife, p.team]); }
+  list() { return [...this.players.values()].map(p => [p.id, p.name, p.char, p.bot ? 1 : 0, p.k, p.d, Math.round(p.ping), this.steps ? p.rung : null, p.knife, p.team, this.num(p)]); }
+  num(p) { return p.char === FOUNDER.n && p.prof?.num || 0; } // el número de las primeras cuentas, si lleva su skin
   welcome(p) { return { t: 'welcome', v: BUILD, map: this.map, vote: this.voting ? 1 : 0, dark: this.dark, ...(this.phase === 'vote' ? this.ballots() : this.phase === 'pick' ? this.picks() : null), points: this.points, wheel: this.wheel, mode: this.mode, ...this.rivals(), off: this.barrels.filter(b => !b.on).map(b => b.id), dyns: this.dyns.map(d => this.dynMsg(d)), ...this.floor(), power: this.power, id: p.id, now: this.now(), phase: this.phase, round: this.round, endsAt: this.endsAt, steps: this.steps, train: this.train, l: this.list(), items: this.items.filter(i => i.at > this.now()).map(i => i.id), final: this.phase === 'end' ? this.final : null, awards: this.phase === 'end' ? this.awards : null, win: this.phase === 'end' ? this.won : null }; }
 
   floor() { return { guns: [...this.guns.values()].map(g => [g.n, g.w, g.p, g.mag, g.two]), mines: this.mines.map(m => this.mineMsg(m)), fires: this.fires.map(z => this.fireMsg(z)), gobs: this.pack.l.map(x => this.pack.msg(x)), portals: this.portals.map(wire) }; }
@@ -382,7 +384,7 @@ export class Game {
   }
   endRound() {
     this.phase = 'end'; this.endsAt = this.now() + (this.voting ? RESULT_TIME : END_TIME); const T = this.rules.teams, won = this.won = T ? this.winner() : null, rank = [...this.players.values()].sort((a, b) => (won ? (b.team === won) - (a.team === won) : 0) || this.score(b) - this.score(a) || b.k - a.k || a.d - b.d || a.id - b.id);
-    this.final = rank.map(p => ({ id: p.id, name: p.name, char: p.char, bot: p.bot ? 1 : 0, k: p.k, d: p.d, e: p.dance, ...(T && { tm: p.team }), ...(this.steps && { r: p.rung, n: this.steps.length }) }));
+    this.final = rank.map(p => ({ id: p.id, name: p.name, char: p.char, bot: p.bot ? 1 : 0, k: p.k, d: p.d, e: p.dance, f: this.num(p), ...(T && { tm: p.team }), ...(this.steps && { r: p.rung, n: this.steps.length }) }));
     if (this.board && !this.withBots) this.board.record( /* con bots no cuenta: subir en la clasificación sería cosa de elegirlos fáciles */ rank.map((p, i) => ({ name: p.name, bot: p.bot, char: p.char, k: p.k, d: p.d, win: (T ? p.team === won : i === 0) && p.k > 0 })));
     const best = k => { const p = rank.reduce((a, b) => (b.stat[k] || 0) > (a?.stat[k] || 0) ? b : a, null); return p ? [p.name, p.stat[k]] : null; };
     this.awards = [['Puntería', 'head', 'a la cabeza'], ['Dinamitero', 'boom', 'por los aires'], ['Jefe de estación', 'push', 'de un empujón'], ['Mejor racha', 'streak', 'seguidas'], ['Cuerpo a cuerpo', 'melee', 'de cerca'], ['Carne de vía', 'run', 'bajo el metro'], ['Manazas', 'self', 'por su propia mano']].map(([title, k, text]) => { const b = best(k); return b && !(k === 'streak' && b[1] < 2) ? [title, b[0], `${b[1]} ${text}`] : null; }).filter(Boolean).slice(0, 5);
