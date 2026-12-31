@@ -1,6 +1,6 @@
-# Modela el jetpack y el tanque de gasolina a partir de source-models/armas/jetpack.jpg y gasolina.jpg, y los guarda como .glb en public/assets/models.
+# Modela el jetpack, el tanque de gasolina y el cepo a partir de sus láminas de source-models/armas, y los guarda como .glb en public/assets/models.
 #   python tools/build-mochilas.py            (necesita numpy y opencv-python)
-# Las dos láminas están en perspectiva: cada cara se endereza por separado y se coloca en una textura común. Aquí las medidas son metros, con el
+# Las láminas están en perspectiva: cada cara se endereza por separado y se coloca en una textura común. Aquí las medidas son metros, con el
 # origen entre los hombros de quien lo lleva: x a su derecha, y hacia arriba, z hacia atrás.
 import importlib.util, math, os, sys
 import cv2, numpy as np
@@ -144,6 +144,34 @@ def gasolina():
     m.info['rest'] = [round(float(v), 4) for v in tail]; m.info['nock'] = [.212, round(out[1], 4), out[2]]; g = m.a['goma']; W, H2 = 1024, 1024; m.info['ring'] = [round(g[0] / W, 4), round(g[1] / H2, 4), round(g[3] / H2, 4)]; m.save(at((874, 831))[0], N.P(*q((655, 822))[0], 0))
     return m
 
+def cepo():
+    """El origen está en el suelo, en el centro del aro; los muelles van a los lados (x). quijadaA y quijadaB giran sobre x para cerrarse. Dos cadenas: la que cuelga de la mano y la que queda por el suelo."""
+    a = Atlas('cepo', 512, 512); a.src = A.fill(a.src, 190); a.loft('aro', [[(250, 535), (330, 570), (420, 588), (500, 593), (580, 586), (660, 563), (705, 540)], [(250, 560), (330, 604), (420, 625), (500, 630), (580, 624), (660, 600), (705, 566)]], 400, (40,)); a.quad('canto', [(560, 306), (640, 316), (640, 324), (560, 313)], 100, 12)
+    a.quad('diente', [(421, 536), (467, 536), (467, 584), (421, 584)], 48, 48); a.quad('diente2', [(500, 543), (544, 543), (544, 586), (500, 586)], 48, 48); a.quad('plato', [(448, 401), (568, 401), (568, 458), (448, 458)], 96, 96); a.quad('filo', [(460, 455), (556, 455), (556, 464), (460, 464)], 80, 10)
+    a.quad('pala', [(740, 516), (770, 500), (976, 576), (956, 600)], 34, 170); a.quad('lado', [(735, 556), (945, 634), (945, 647), (735, 570)], 170, 14); a.quad('muelle', [(520, 598), (600, 592), (600, 612), (520, 620)], 60, 20); a.quad('cruz', [(400, 592), (560, 596), (560, 618), (400, 618)], 110, 20); a.quad('eslabon', [(232, 812), (290, 802), (292, 812), (234, 824)], 60, 14)
+    m = Pack('cepo', a); R, n = .17, 18; at = lambda t, r, y: (cos(t) * r, y, sin(t) * r)
+    for J, d in (('quijadaA', -1), ('quijadaB', 1)): # cada media luna, con el diente apuntando a quien pise
+        m.node(J, (0, .012, 0)); W = [d * pi * k / 10 for k in range(11)]
+        for k, (p, q) in enumerate(zip(W, W[1:])):
+            o = np.array(at((p + q) / 2, 1, 0)); u = lambda e: (k + e) / 10; B = [(R + .005, .006), (R + .005, .036), (R - .005, .036), (R - .005, .006)]
+            for (r, y), (s, z), nm, nr in zip(B, B[1:] + B[:1], ('aro', 'canto', 'aro', 'canto'), (o, (0, 1, 0), -o, (0, -1, 0))): f = (0, 1, 1, 0) if nm == 'aro' and r > R else (1, 0, 0, 1) if nm == 'aro' else (0, 1, 1, 0); m.quad(J, [at(p, r, y), at(p, s, z), at(q, s, z), at(q, r, y)], [m.T(nm, u(e), v) for e, v in zip((0, 0, 1, 1), (1, 0, 0, 1) if r > R or nm == 'canto' else (0, 1, 1, 0))], tuple(nr))
+        for k in range(9): # dientes: pirámides de cuatro caras, algo desiguales
+            t = d * pi * (k + 1) / 10; h = (.05, .043, .047, .052, .045)[k % 5]; c = np.array(at(t, R, .034)); e = np.array((-sin(t), 0, cos(t))) * .0135; g = np.array((cos(t), 0, sin(t))) * .0058; top = tuple(c + (0, h, 0)); Q = [c - e + g, c + e + g, c + e - g, c - e - g]
+            for i in range(4): p, q = Q[i], Q[(i + 1) % 4]; m.tri(J, [tuple(p), tuple(q), top], [m.T('diente' + '2' * (k % 2), .06, .97), m.T('diente' + '2' * (k % 2), .94, .97), m.T('diente' + '2' * (k % 2), .5, .08)], tuple((p + q) / 2 - c + (0, .002, 0)))
+        for x in (-1, 1): m.pipe(J, [(x * (R - .012), .021, d * .004), (x * (R + .02), .021, d * .004)], .011, 'canto', 6) # el ojo que abraza el muelle
+    m.brick('body', (0, .004, 0), (R, .004, .011), 'cruz'); m.brick('body', (0, .0045, 0), (.011, .0035, R + .004), 'canto', {2: ('cruz', (0, 0, 1, 1))}); m.pipe('body', [(-R + .02, .028, .006), (-.04, .03, .006)], .0028, 'canto', 4); m.pipe('body', [(.04, .03, .006), (R - .02, .028, .006)], .0028, 'canto', 4); m.brick('body', (0, .016, 0), (.006, .014, .006), 'canto')
+    m.node('plato', (0, .032, 0)); m.disc('plato', 0, .038, 0, .046, 'plato', 1, 12); m.turned('plato', 0, 0, [(.038, .046, 0), (.031, .046, 1)], 'filo', 12); m.disc('plato', 0, .031, 0, .046, 'plato', -1, 12)
+    for x in (-1, 1):
+        m.pipe('body', [(x * (R + .004 + .0 * k) + x * .0055 * k * .5, .02 + .021 * sin(k * pi / 3), .021 * cos(k * pi / 3)) for k in range(16)], .0055, 'muelle', 5, 3) # tres vueltas de muelle
+        for y, z in ((.05, .017), (.006, .013)): m.strap('body', [(x * (R - .014), y, 0), (x * (R + .05), y - (y - .015) * .45, 0), (x * (R + .112), .02 if y > .02 else .009, 0)], z, 'pala', side=(0, 0, 1), th=.0032)
+        m.pipe('body', [(x * (R + .11), .0145, -.0165), (x * (R + .11), .0145, .0165)], .0098, 'lado', 6)
+    def chain(part, P): # eslabones alternos, uno tumbado y otro de canto
+        for k, (p, q) in enumerate(zip(P, P[1:])):
+            p, q = np.array(p, float), np.array(q, float); d = q - p; L = np.linalg.norm(d); d /= L; w = np.cross(d, (0, 1, 0) if abs(d[1]) < .7 else (0, 0, 1)); w /= np.linalg.norm(w); w = np.cross(d, w) if k % 2 else w; c = (p + q) / 2; h = L * .5 + .0045; r = .0085; O = [c + d * (h - .006) * g + w * r * s for g, s in ((1, -.5), (1, .5), (.55, 1), (-.55, 1), (-1, .5), (-1, -.5), (-.55, -1), (.55, -1))]; rows = O + O[:1]
+            m.pipe(part, [tuple(z) for z in rows], .0031, 'eslabon', 4, 2)
+    chain('cadena', [(-.05, .014, .161), (-.062, .008, .19), (-.082, .006, .217), (-.09, .005, .245), (-.082, .005, .272), (-.06, .005, .289), (-.032, .005, .295), (-.004, .005, .293)]); chain('colgante', [(-.05, .014, .161)] + [(-.05 + .003 * sin(k), .012 - .027 * k, .166 + .002 * k) for k in range(1, 8)])
+    m.save((0, .05, -.17), (-.25, .0, 0))
+
 if __name__ == '__main__':
-    for f in (jetpack, gasolina):
+    for f in (jetpack, gasolina, cepo):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

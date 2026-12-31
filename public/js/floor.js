@@ -7,8 +7,8 @@ const WHOLE = { 32: 'deposito' }; // en el suelo y por el aire, el tanque va ent
 export class Floor { // l: número → { w, p, m (munición), two }
   constructor(scene) { this.scene = scene; this.l = new Map(); }
   set({ n, w, p, m, two }) {
-    this.drop(n); const g = new Gun(WHOLE[w] || WEAPONS[w].id); if (g.den) { g.den.count = m; g.den.fill(true); } const o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
-    turn.scale.setScalar(w === 8 || w === 7 || w === 12 ? 1.05 : [3, 9, 17, 21, 24].includes(w) ? 1.7 : w === 22 || w === 23 ? 1.5 : w > 30 ? 1.05 : 1.25); o.add(turn, h); o.position.set(...p); this.scene.add(o); this.l.set(n, { n, w, p, m, two, g, g2, o, turn, h });
+    this.drop(n); const g = new Gun(WHOLE[w] || WEAPONS[w].id); if (g.den) { g.den.count = m; g.den.fill(true); } const o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two || WEAPONS[w].pair) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
+    turn.scale.setScalar(w === 8 || w === 7 || w === 12 ? 1.05 : [3, 9, 17, 21, 24, 33].includes(w) ? 1.7 : w === 22 || w === 23 ? 1.5 : w > 30 ? 1.05 : 1.25); o.add(turn, h); o.position.set(...p); this.scene.add(o); this.l.set(n, { n, w, p, m, two, g, g2, o, turn, h });
   }
   drop(n) { const x = this.l.get(n); if (!x) return; this.l.delete(n); this.scene.remove(x.o); x.g.dispose(); x.g2?.dispose(); x.h.material.dispose(); x.h.geometry.dispose(); }
   clear() { clearAll(this); }

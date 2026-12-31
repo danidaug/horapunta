@@ -99,4 +99,10 @@ export function hookSpot(o, d, range) {
 export function reelIn(a, b, g = MOVE.gravity) {
   const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, T = Math.min(.8, .35 + l * .02), v = Math.min(26, Math.max(0, l - 1.3) / T); return [dx / l * v, Math.max(2.5, Math.min(9, g * T / 2 + (b[1] - a[1]) / T)), dz / l * v];
 }
+// Dónde queda un cepo: en el suelo que se señala o, si se apunta a otra cosa, en el de delante. Tiene que caber entero y no pisar otro (l). Devuelve null si no se puede.
+export function trapSpot(o, d, range, l = []) {
+  const h = rayWorld(o, d, range), k = h ? Math.max(0, h.t - (h.a === 1 ? 0 : .3)) : range * .8, a = o.map((v, i) => v + d[i] * k), y = h && h.a === 1 && h.s > 0 ? a[1] : ((a[1] += .02), rayWorld(a, [0, -1, 0], 3))?.t; if (y === undefined) return null; const p = [a[0], h && h.a === 1 && h.s > 0 ? y : a[1] - y, a[2]];
+  if (l.some(x => Math.hypot(...x.p.map((v, i) => v - p[i])) < .5) || [[.2, 0], [-.2, 0], [0, .2], [0, -.2]].some(([x, z]) => { const q = rayWorld([p[0] + x, p[1] + .15, p[2] + z], [0, -1, 0], .3); return !q || Math.abs(q.t - .15) > .06; })) return null; p[1] += .004; return p;
+}
+export const trapBox = x => { const w = x.shut ? .13 : .2, h = x.shut ? .24 : .09; return [x.p[0] - w, x.p[1], x.p[2] - w, x.p[0] + w, x.p[1] + h, x.p[2] + w]; };
 export const mineBox = m => { const r = [.13, .13, .13]; r[m.a] = .05; return [...m.p.map((v, i) => v - r[i]), ...m.p.map((v, i) => v + r[i])]; };

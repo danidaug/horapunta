@@ -37,6 +37,13 @@ export const ANIMS = {
       hide: { mag: [[.26, .4]] }, hand: [[0, ''], [.14, 'gun', -.1, -.2, .12], [.36, 'gun', -.16, -.34, .16], [.41, 'mag', 0, -.05, 0], [.6, 'mag', 0, -.05, 0], [.7, 'gun', -.05, .06, .06], [.78, 'gun', -.05, .06, .1], [.86, 'gun', -.09, .05, .12], [1, '']],
     },
   },
+  beretta: { // las dos a la vez (la izquierda, en espejo): suben, sueltan los cargadores, bajan a la cintura a por otros y cierran la corredera
+    fire: { gun: [[0, 0, 0, 0], [.03, .002, .016, .034, .2, 0, -.05], [.09, 0, .008, .014, .08, 0, -.02], [.16, 0, -.002, 0, -.02], [.24, 0, 0, 0]] },
+    load: {
+      gun: [[0, 0, 0, 0], [.1, -.02, .05, .03, .55, .12, -.35], [.17, -.02, .035, .03, .4, .1, -.3], [.27, -.02, .05, .03, .5, .1, -.32], [.4, .02, -.3, .1, -.5, 0, -.2], [.54, .02, -.3, .1, -.6, 0, -.1], [.58, .02, -.25, .09, -.4, 0, -.1], [.72, -.015, .035, .02, .35, .08, -.2], [.77, -.015, .02, .05, .42, .08, -.2], [.84, 0, -.006, -.01, -.06], [1, 0, 0, 0]],
+      parts: { mag: [[.12, 0, 0, 0], [.26, 0, -.42, .1, -.6], [.3, 0, -.6, .12, -.9], [.46, 0, 0, 0]], bolt: [[0, 0, 0, .035], [.05, 0, 0, .035], [.745, 0, 0, .035], [.765, 0, 0, 0]] }, hide: { mag: [[.3, .5]] },
+    },
+  },
   taser: { // el cartucho gastado salta y se encaja otro en la boca
     fire: { gun: [[0, 0, 0, 0], [.05, .004, .002, 0, 0, .02, .05], [.1, -.004, 0, 0, 0, -.02, -.05], [.15, .003, .003, 0, 0, .015, .04], [.2, -.003, 0, 0, 0, -.015, -.03], [.27, 0, 0, 0]] },
     cycle: { gun: [[.24, 0, 0, 0], [.38, -.05, .04, .04, .16, .3, .3], [.74, -.05, .04, .04, .16, .3, .3], [.8, -.05, .04, .055, .2, .3, .3], [1, 0, 0, 0]], parts: { mag: [[.3, 0, 0, 0], [.42, .02, -.04, -.35, -2.4], [.44, -.12, -.24, -.06, .4], [.7, 0, 0, -.06], [.8, 0, 0, 0]] }, hide: { mag: [[.42, .5]], glow: [[.3, .8]] }, hand: [[.22, ''], [.44, 'mag', 0, -.02, -.02], [.8, 'mag', 0, -.02, -.02], [1, '']] },
@@ -74,6 +81,10 @@ export const ANIMS = {
   mina: {
     cycle: { gun: [[0, 0, -.05, -.12, -.3], [.18, 0, -.45, -.05, -.6], [.5, .02, -.4, .05, .3], [.85, 0, .015, 0, .06], [1, 0, 0, 0]], hide: { body: [[0, .45]], glow: [[0, .45]] } },
     load: { gun: [[0, 0, 0, 0], [.2, 0, -.45, 0, -.4], [.45, .02, -.4, .04, .4], [.62, 0, .03, 0, .18, .2], [.8, 0, .02, 0, .14, .2], [1, 0, 0, 0]], hide: { body: [[.2, .42]], glow: [[.2, .72]] }, hand: [[0, ''], [.2, 'gun', -.16, -.02, .05], [.6, 'gun', -.12, .06, .05], [.68, 'gun', -.04, .1, .04], [.74, 'gun', -.04, .075, .04], [.82, 'gun', -.1, .1, .05], [1, '']] },
+  },
+  cepo: { // sale otro cerrado de abajo y se abre a la fuerza
+    cycle: { gun: [[0, 0, -.06, -.14, -.3], [.18, 0, -.5, -.05, -.6], [.5, .02, -.4, .05, .3], [.74, 0, .02, 0, .1], [.86, 0, .008, 0, -.03], [1, 0, 0, 0]], parts: { quijadaA: [[0, 0, 0, 0, 1.3], [.62, 0, 0, 0, 1.3], [.88, 0, 0, 0, -.06], [1, 0, 0, 0]], quijadaB: [[0, 0, 0, 0, -1.3], [.62, 0, 0, 0, -1.3], [.88, 0, 0, 0, .06], [1, 0, 0, 0]] }, hide: Object.fromEntries(['quijadaA', 'quijadaB', 'body', 'plato', 'colgante'].map(k => [k, [[0, .45]]])) },
+    load: { gun: [[0, 0, -.06, -.14, -.3], [.18, 0, -.5, -.05, -.6], [.5, .02, -.4, .05, .3], [.74, 0, .02, 0, .1], [.86, 0, .008, 0, -.03], [1, 0, 0, 0]], parts: { quijadaA: [[0, 0, 0, 0, 1.3], [.62, 0, 0, 0, 1.3], [.88, 0, 0, 0, -.06], [1, 0, 0, 0]], quijadaB: [[0, 0, 0, 0, -1.3], [.62, 0, 0, 0, -1.3], [.88, 0, 0, 0, .06], [1, 0, 0, 0]] }, hide: Object.fromEntries(['quijadaA', 'quijadaB', 'body', 'plato', 'colgante'].map(k => [k, [[0, .45]]])) },
   },
   franco: { // cerrojo con la mano izquierda
     fire: { gun: [[0, 0, 0, 0], [.06, 0, .03, .08, .12, 0, -.05], [.2, 0, .01, .04, .03, 0, -.02], [.34, 0, 0, 0]] },
@@ -169,7 +180,7 @@ function at(l, t, n) { // valor de una pista en t, con n números por fotograma
   const o = Array(n).fill(0); if (!l?.length) return o; let i = l.findIndex(f => f[0] > t); if (i < 0) i = l.length; const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i)], k = a === b ? 0 : ease(Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])))); for (let j = 0; j < n; j++) o[j] = (a[j + 1] || 0) * (1 - k) + (b[j + 1] || 0) * k; return o;
 }
 const over = l => l?.length ? l.at(-1)[0] : 0, add = (a, b, s = 1) => a.forEach((v, i) => { a[i] = v + b[i] * s; });
-const SPENT = { rocket: ['warhead'], arpon: ['warhead'], ballesta: ['warhead'], sierra: ['disc'], bengala: ['glow'], mina: ['body', 'glow'], lapa: ['body', 'glow'], molotov: ['body', 'glow'], shuriken: ['body'], cegadora: ['body', 'anilla'], baston: ['glow'] }; // lo que falta cuando no queda munición
+const SPENT = { rocket: ['warhead'], arpon: ['warhead'], ballesta: ['warhead'], sierra: ['disc'], bengala: ['glow'], mina: ['body', 'glow'], cepo: ['quijadaA', 'quijadaB', 'body', 'plato', 'colgante'], lapa: ['body', 'glow'], molotov: ['body', 'glow'], shuriken: ['body'], cegadora: ['body', 'anilla'], baston: ['glow'] }; // lo que falta cuando no queda munición
 /** Estado del arma: shot, segundos desde el último tiro; load, de 0 a 1 o -1; cd, su cadencia; loaded, si le queda munición; odd, tiro impar. */
 export function act(id, { shot, load, cd, loaded, odd }) {
   const A = ANIMS[id]; if (!A) return null; const on = load >= 0 ? [[A.load, load]] : [[A.fire, shot], [loaded && A.cycle, shot / cd]], first = A.load?.hide, S = { gun: [0, 0, 0, 0, 0, 0], parts: {}, gone: new Set(), nock: loaded && (load >= 0 || shot > cd) ? 1 : 0, hand: null, right: null, loaded, load };

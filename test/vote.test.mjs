@@ -45,9 +45,9 @@ for (const mode of Object.keys(MODES)) test('la oficina con bots: ' + mode, () =
 
 const count = g => [...g.players.values()].filter(p => p.bot).length;
 test('se votan los bots y su dificultad, y por defecto no hay', () => {
-  const { g, step, join } = world({ bots: null }), a = join('Ana'); assert.equal(count(g), 0); g.vote(a, { t: 'v', c: 'ready' }); step(VOTED_TIME + .2); assert.equal(g.phase, 'play'); assert.equal(count(g), 0); assert.equal(a.of('round').at(-1).bots, 0);
+  const { g, step, join } = world({ bots: null }), a = join('Ana'); assert.equal(count(g), 0); g.vote(a, { t: 'v', c: 'mode', o: 'normal' }); g.vote(a, { t: 'v', c: 'ready' }); step(VOTED_TIME + .2); assert.equal(g.phase, 'play'); assert.equal(count(g), 0); assert.equal(a.of('round').at(-1).bots, 0);
   g.endsAt = g.now(); step(RESULT_TIME + .3); assert.equal(g.phase, 'vote'); for (const o of ['3', 4, 100, -1, null, '__proto__']) g.vote(a, { t: 'v', c: 'bots', o }); for (const o of ['imposible', 'constructor', 2]) g.vote(a, { t: 'v', c: 'level', o }); assert.equal(g.votes.size, 0);
-  g.vote(a, { t: 'v', c: 'bots', o: 6 }); g.vote(a, { t: 'v', c: 'level', o: 'pesadilla' }); g.vote(a, { t: 'v', c: 'ready' }); step(VOTED_TIME + .2); assert.equal(g.phase, 'play'); assert.equal(count(g), 6); assert.deepEqual([a.of('round').at(-1).bots, a.of('round').at(-1).level], [6, 'pesadilla']); for (const p of g.players.values()) if (p.bot) assert.equal(p.ai.level, 'pesadilla');
+  g.vote(a, { t: 'v', c: 'bots', o: 6 }); g.vote(a, { t: 'v', c: 'level', o: 'pesadilla' }); g.vote(a, { t: 'v', c: 'mode', o: 'normal' }); g.vote(a, { t: 'v', c: 'ready' }); step(VOTED_TIME + .2); assert.equal(g.phase, 'play'); assert.equal(count(g), 6); assert.deepEqual([a.of('round').at(-1).bots, a.of('round').at(-1).level], [6, 'pesadilla']); for (const p of g.players.values()) if (p.bot) assert.equal(p.ai.level, 'pesadilla');
   const b = join('Beto'); assert.equal(count(g), 6, 'quien llega no quita bots'); g.endsAt = g.now(); step(RESULT_TIME + .3); g.vote(a, { t: 'v', c: 'level', o: 'facil' }); g.vote(a, { t: 'v', c: 'mode', o: 'normal' }); /* por equipos se elige bando antes y los bots cambian después */ for (const p of [a, b]) g.vote(p, { t: 'v', c: 'ready' }); step(VOTED_TIME + .2); assert.equal(count(g), 6, 'si nadie dice nada, siguen'); for (const p of g.players.values()) if (p.bot) assert.equal(p.ai.level, 'facil');
   g.endsAt = g.now(); step(RESULT_TIME + .3); for (const p of [a, b]) { g.vote(p, { t: 'v', c: 'bots', o: 'no' }); g.vote(p, { t: 'v', c: 'ready' }); } step(VOTED_TIME + .2); assert.equal(count(g), 0); assert.equal(g.players.size, 2);
 });
@@ -64,7 +64,7 @@ test('las rondas con bots no cuentan para la clasificación', () => {
 test('BOTS y LEVEL quitan esas opciones de la votación', () => {
   const { g, join } = world({ bots: 5, level: 'dificil' }), a = join('Ana'), m = g.ballots(); assert.deepEqual([m.fixed.bots, m.fixed.level], [5, 'dificil']); g.vote(a, { t: 'v', c: 'bots', o: 3 }); g.vote(a, { t: 'v', c: 'level', o: 'facil' }); assert.equal(g.votes.size, 0); assert.equal(g.players.size, 5);
 });
-test('cada dificultad gana a la anterior', () => {
+test('cada dificultad gana a la anterior', () => { seed = 11; // el mismo azar siempre, cambie lo que cambie en las pruebas de antes
   const levels = Object.keys(LEVELS); for (let n = 0; n < levels.length - 1; n++) {
     const { g, step, join } = world({ bots: 7, vote: false, map: 'metro', mode: 'normal', roundTime: 900 }), a = join('Ana'), pair = [levels[n], levels[n + 1]], k = [0, 0]; a.dead = true; a.respawnAt = 1e9;
     const l = [...g.players.values()].filter(p => p.bot); l.forEach((p, i) => { const R = p.ai.reset; p.ai.reset = function () { const o = g.level; g.level = pair[i % 2]; R.call(this); g.level = o; }; p.ai.reset(); }); step(600); l.forEach((p, i) => k[i % 2] += p.k); assert.ok(k[1] > k[0] * 1.1, `${pair}: ${k}`);

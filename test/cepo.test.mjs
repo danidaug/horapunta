@@ -1,0 +1,37 @@
+// Las Berettas, siempre a pares, y el cepo: se pone en el suelo, muerde, sujeta y se rompe.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Game } from '../server/game.js'; import { MAPS, useMap } from '../shared/map.js'; import { trapSpot } from '../shared/physics.js'; import { W, WEAPONS, TRAP, MAX_HP, SPAWN_SHIELD, LADDER, WHEEL, pelletDirs } from '../shared/config.js';
+let seed = 51; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, B = WEAPONS[W.beretta], C = WEAPONS[W.cepo];
+function world(o = {}) { const c = { t: 100 }, g = new Game({ now: () => c.t, bots: 0, random: rnd, vote: false, map: 'metro', ...o }), step = s => { const e = c.t + s; while (c.t < e - 1e-9) { c.t = Math.min(e, c.t + 1 / 30); g.tick(); } }; const join = (name, char = 0) => { const log = []; const p = g.add({ name, char, send: s => log.push(JSON.parse(s)) }); p.log = log; p.of = t => log.filter(m => m.t === t); return p; }; return { c, g, step, join }; }
+const put = (p, x, y, z, yaw = 0, pitch = 0) => { p.body.p = [x, y, z]; p.body.v = [0, 0, 0]; p.yaw = yaw; p.pitch = pitch; p.hist = []; p.shield = 0; }, give = (p, id) => { const w = W[id]; p.gun = w; p.weapon = w; p.mag[w] = WEAPONS[w].mag; p.cool = 0; return w; };
+const shoot = (g, a, more = {}) => { a.cool = 0; g.fire(a, { w: a.weapon, y: a.yaw, x: a.pitch, s: 5, ...more }); };
+const duel = (gap = 8, o) => { const w = world(o), a = w.join('Ana'), b = w.join('Beto'); w.g.guns.clear(); w.g.racks = []; w.g.barrels.forEach(x => x.on = false); w.step(SPAWN_SHIELD + .2); put(a, -.4, 0, 0, 0, 0); put(b, -.4, 0, -gap); return { ...w, a, b }; };
+const set = (w, more = {}) => { give(w.a, 'cepo'); w.a.pitch = -.9; shoot(w.g, w.a, more); return w.g.traps.l.at(-1); }, walk = (w, p, q) => w.g.onState(p, { t: 's', l: p.life, p: q, v: [0, 0, -4], y: 1, x: .1, w: p.weapon, f: 1 });
+
+test('las Berettas van siempre a pares, comparten cargador y respetan su cadencia', () => {
+  const { g, step, a, b } = duel(6); give(a, 'beretta'); shoot(g, a, { x: -.12 }); assert.equal(b.of('shot').at(-1).two, 1, 'dos sin haber cogido otra'); assert.equal(a.mag[W.beretta], B.mag - 1); assert.equal(MAX_HP - b.hp, B.dmg); const n = b.of('shot').length;
+  g.fire(a, { w: W.beretta, y: 0, x: 0, s: 1 }); assert.equal(b.of('shot').length, n, 'demasiado pronto'); step(B.cd + .02); g.fire(a, { w: W.beretta, y: 0, x: 0, s: 1 }); assert.equal(b.of('shot').length, n + 1);
+  assert.deepEqual(pelletDirs(0, 0, W.beretta, 7, false, true), pelletDirs(0, 0, W.beretta, 7, false, false), 'llevar dos no abre más el tiro'); assert.ok(LADDER.includes(W.beretta) || LADDER.includes('beretta')); assert.ok(JSON.stringify(WHEEL.guns).includes(typeof WHEEL.guns[0] === 'number' ? W.beretta : 'beretta'));
+});
+test('el cepo se pone en el suelo, no en la pared ni encima de otro, y como mucho cuatro', () => {
+  const w = duel(), { g, a, b, step } = w, x = set(w); assert.ok(x); assert.ok(Math.abs(x.p[1]) < .02 && x.p[2] < -.8, x.p.join()); assert.equal(a.mag[W.cepo], C.mag - 1); assert.equal(b.of('trap').at(-1).n, x.n); shoot(g, a); assert.equal(g.traps.l.length, 1, 'encima, no'); assert.equal(a.mag[W.cepo], C.mag - 1, 'y no se gasta');
+  for (let i = 0; i < 5; i++) { put(a, -.4, 0, 3 + i * 1.5); set(w); } assert.equal(g.traps.l.length, TRAP.max); assert.ok(!g.traps.l.includes(x), 'se va el más viejo'); assert.equal(b.of('untrap').at(0).n, x.n); a.mag[W.cepo] = 1; put(a, -.4, 0, -12); a.pitch = -.9; shoot(g, a); assert.equal(a.gun, 0, 'al poner el último se queda sin ellos'); step(.1);
+  for (const id of Object.keys(MAPS)) { useMap(id); assert.equal(trapSpot([0, 500, 0], [0, -1, 0], 2.6), null, id); } useMap('metro');
+});
+test('muerde a quien lo pisa: quita vida, lo sujeta y lo deja disparar; a su dueño, no', () => {
+  const w = duel(), { g, a, b, step, c } = w, x = set(w); put(b, x.p[0] + .1, 0, x.p[2]); step(TRAP.arm - .2); assert.equal(b.hp, MAX_HP, 'aún se está armando'); put(a, x.p[0], 0, x.p[2]); put(b, -.4, 0, -9); step(.6); assert.equal(a.hp, MAX_HP); put(a, -.4, 0, 2);
+  put(b, x.p[0] + .1, 0, x.p[2]); step(.05); assert.equal(MAX_HP - b.hp, TRAP.dmg); assert.equal(b.of('hit').at(-1).w, W.cepo); const m = b.of('bite').at(-1); assert.equal(m.id, b.id); assert.ok(Math.abs(m.until - c.t - TRAP.hold) < .1); assert.ok(x.shut);
+  const at = [...b.body.p]; for (let i = 1; i < 20; i++) { walk(w, b, [at[0], at[1], at[2] - i * .15]); step(1 / 30); } assert.deepEqual(b.body.p, at, 'no se mueve'); assert.ok(b.of('fix').length > 0); assert.equal(b.yaw, 1, 'pero gira'); b.weapon = 1; b.mag[1] = 6; b.cool = 0; g.fire(b, { w: 1, y: 0, x: 0, s: 1 }); assert.equal(b.mag[1], 5, 'y dispara');
+  assert.equal(b.hp, MAX_HP - TRAP.dmg, 'solo muerde una vez'); step(TRAP.hold); assert.equal(g.traps.l.length, 0); assert.equal(b.of('untrap').at(-1).n, x.n); walk(w, b, [at[0], at[1], at[2] - .3]); assert.ok(Math.abs(b.body.p[2] - at[2] + .3) < 1e-9, 'ya anda');
+});
+test('se rompe a tiros y con las explosiones, y suelta a quien tenga', () => {
+  const w = duel(), { g, a, b, step } = w, x = set(w); put(b, -.4, 0, 3); const o = [b.body.p[0], 1.62, b.body.p[2]], d = [x.p[0] - o[0], x.p[1] + .04 - o[1], x.p[2] - o[2]], l = Math.hypot(...d); put(a, 3, 0, 6); b.weapon = 1; b.mag[1] = 6; b.cool = 0; g.fire(b, { w: 1, y: Math.atan2(-d[0], -d[2]), x: Math.asin(d[1] / l), s: 1 }); assert.equal(g.traps.l.length, 0, 'una bala basta'); assert.equal(a.of('untrap').at(-1).k, 1);
+  put(a, -.4, 0, 0); set(w); g.explode([...g.traps.l[0].p.slice(0, 1), .5, g.traps.l[0].p[2] + .5], null, 'bar'); assert.equal(g.traps.l.length, 0); a.dead = b.dead = false; a.hp = b.hp = MAX_HP;
+  put(a, -.4, 0, 0); const y = set(w); step(TRAP.arm + .1); put(b, ...y.p); step(.05); assert.ok(b.held > w.c.t); g.traps.hurt(y, 99); assert.equal(b.held, 0); const z = set(w) || y; put(b, ...z.p); step(TRAP.arm + .1); assert.ok(!b.held, 'un respiro antes de que lo pille otro');
+});
+test('quien entra tarde los ve, no muerden a tu equipo y se quitan al acabar la ronda y al morir', () => {
+  const w = duel(), { g, a, b, step, join } = w, x = set(w), late = join('Carla'); assert.deepEqual(g.welcome(late).traps.map(q => q.n), [x.n]); a.team = b.team = 1; step(TRAP.arm + .1); put(b, ...x.p); step(.2); assert.equal(b.hp, MAX_HP); a.team = b.team = 0; step(.05); assert.ok(b.held); g.damage(b, a, 500, { w: 1, at: [0, 0, 0], dir: [0, 0, 1] }); assert.ok(b.dead); assert.equal(b.held, 0); step(1.7); assert.equal(g.traps.l.length, 0, 'se recoge solo'); set(w); g.endsAt = g.now(); step(.1); assert.equal(g.traps.l.length, 0);
+});
+test('los bots se quedan quietos en el cepo, pelean igual y también los ponen', () => {
+  const { g, step, join, c } = world({ bots: 2 }), a = join('Ana'); g.guns.clear(); g.racks = []; step(SPAWN_SHIELD + .3); const p = [...g.players.values()].find(q => q.bot); put(a, -.4, 0, 8); a.shield = 1e9; put(p, -.4, 0, 0); p.held = 0; const x = { n: 999, by: a.id, p: [-.4, .004, 0], y: 0, at: 0, hp: 25, shut: false, on: 0, until: Infinity }; g.traps.l.push(x); step(.05); assert.ok(p.held > c.t); const at = [...p.body.p]; step(1.2); if (!p.dead) assert.ok(Math.hypot(p.body.p[0] - at[0], p.body.p[2] - at[2]) < .01);
+  a.dead = true; a.respawnAt = 1e9; let n = 0; for (let i = 0; i < 60 && !n; i++) { if (!p.dead) { p.gun = W.cepo; p.mag[W.cepo] = 3; } step(1); n = a.of('trap').filter(m => m.id === p.id).length; } assert.ok(n > 0, 'pone alguno');
+});

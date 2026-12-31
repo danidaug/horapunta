@@ -24,7 +24,7 @@ const PLAN = {
   katana: [[1, 2, 4], { gain: .8 }], slice: [[1, 2, 3], { drive: 1.5 }], taser: [[1, 2], { drive: 1.5 }], mina: [[4], {}], pickup: [[1, 4], {}], clatter: [[1, 3], {}], pa_suelo: [[1], { pa: true }],
   wind: [[4], { loop: [1, 26], fade: 1 }], siren: [[2], {}], pa_barrio: [[1], { pa: true }], pa_niebla: [[1], { pa: true }], pa_minute_ba: [[1], { pa: true }], pa_end_ba: [[1], { pa: true }], pa_power_ba: [[1], { pa: true }], pa_cerrada: [[1], { pa: true }],
   // un disparo propio para cada arma
-  deagle: [[2, 3, 4], { drive: 3.4 }], fusil: [[2, 3, 4], { drive: 2.2, max: .6, gain: .65 }], franco: [[2, 3, 4], { drive: 3.8 }], caza: [[1, 2, 3], { drive: 3.2, max: 1.6 }], granada: [[1, 2, 4], { drive: 2 }], ballesta: [[1, 2, 4], { drive: 1.4 }],
+  deagle: [[2, 3, 4], { drive: 3.4 }], beretta: [[1, 3, 4], { drive: 2.4, max: .7, gain: .8 }], cepo: [[1, 3, 2], { drive: 1.8 }], cepo_pon: [[1, 3], { gain: .8 }], fusil: [[2, 3, 4], { drive: 2.2, max: .6, gain: .65 }], franco: [[2, 3, 4], { drive: 3.8 }], caza: [[1, 2, 3], { drive: 3.2, max: 1.6 }], granada: [[1, 2, 4], { drive: 2 }], ballesta: [[1, 2, 4], { drive: 1.4 }],
   sierra: [[1, 3, 4], { gain: .75, max: 1.3 }], arpon: [[1, 2, 4], { drive: 1.8 }], bengala: [[1, 2, 4], { drive: 1.6, max: 1.4 }], gancho: [[2, 3, 4], { gain: .65 }], shuriken: [[2, 3, 4], { gain: .8 }], molotov: [[1, 3, 4], { gain: .7, max: 1.2 }], lapa: [[1, 2, 4], { hp: 150, gain: .8 }],
   bate: [[1, 2, 4], { hp: 220, drive: 1.6, gain: .8 }], batazo: [[5, 6, 7, 8], { drive: 2 }], llamas: [[1], { loop: [0, 5], fade: .5, drive: 1.6, gain: .75 }],
   // y lo que hace cada proyectil al llegar
@@ -53,6 +53,8 @@ const RELOADS = {
   gasolina: [['llamas_reload_3', 1.53, 1.83, .3, .6], ['llamas_reload_4', 1.46, 1.8, .92], ['gasolina_2', .3, .55, 1.38, .8], ['gasolina_2', .3, .6, 1.62]],
   llamas: [[3, 1.53, 1.83, .33, .6], [3, 1.53, 1.83, 1.19], [3, 1.2, 1.45, 1.42, .5], [4, 1.46, 1.8, 1.64, .6]],
   ballesta: [[1, .53, 1.26, .21, .8], [1, 1.3, 1.54, 1.46]],
+  beretta: [[3, .12, .32, .24, .6], [1, .11, .24, 1.0, .7], [2, .66, .8, 1.12, .7], [4, 1.26, 1.7, 1.5]], // caen los cargadores, entran los dos y se cierran las correderas
+  cepo: [['swing_1', 0, .3, .5, .3], ['cepo_pon_3', .28, 1, 1.15]],
   deagle: [[3, .61, .87, .2, .6], [4, .7, .84, 1.11, .7], [3, 1.31, 1.68, 1.49]],
   caza: [[2, .44, .71, .25, .7], [3, .35, .51, .6, .45], [1, 1.06, 1.22, .82, .45], [3, .35, .51, 1.02, .45], [2, .89, 1.27, 1.6]],
   sierra: [[2, .63, 1.55, .75, .8], [2, .06, .37, 1.3]],

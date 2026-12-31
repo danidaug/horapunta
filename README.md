@@ -216,6 +216,8 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Francotirador | Casi mata de un disparo; a la cabeza, siempre. El clic derecho abre la mira |
 | Lanzagranadas | Seis granadas que vuelan en arco y explotan al tocar algo |
 | Bate | Corres algo más, manda lejos a quien golpea y devuelve la dinamita |
+| Berettas | Una en cada mano, siempre a pares. Treinta balas entre las dos y disparan por turnos, tan rápido como hagas clic. Se quedan cortas de lejos |
+| Cepos | Lleva tres y se pueden tener cuatro puestos. Se dejan en el suelo y tardan casi un segundo en armarse. A quien lo pisa le quitan 40 de vida y lo sujetan tres segundos: puede apuntar y disparar, pero no moverse. Se rompen a tiros o con una explosión. Los tuyos y los de tu equipo brillan en verde, y no os muerden |
 | Jetpack | Mantén el salto para volar y dirígelo con las teclas de moverte. La carga dura unos cuatro segundos y se recupera sola en el suelo |
 | Tanque de gasolina | Deja un reguero en el suelo o empapa a la gente. No hace daño hasta que algo lo prende: una bala, una explosión, cualquier fuego o el chispazo del clic derecho. La llama recorre toda la línea y dura unos segundos |
 | Lanzallamas | Corto alcance. Quien se quema sigue perdiendo vida un par de segundos |
@@ -263,7 +265,7 @@ Además del normal («Todos contra todos») hay diez. «Sorpresa» elige uno de 
 En la «Carrera de armas»:
 
 - Salen 15 armas en cada partida (`RACE`), contando el cuchillo, que es siempre la última. Se sortean, y las que se quedan fuera entran seguro en la siguiente.
-- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, revólver, lanzallamas, pistola de rayos, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, cubo de goblins, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
+- De más fácil a más difícil: fusil, ametralladora, subfusil, escopeta, lanzacohetes, rifle de caza, Berettas, revólver, lanzallamas, pistola de rayos, Deagle, lanzagranadas, lanzasierras, ballesta, trabuco, cubo de goblins, pistola de bengalas, francotirador, atraviesamuros, shurikens, molotov, catana, bate y cuchillo. En la oficina se saltan las tres que no caben. Está en `LADDER`, en `shared/config.js`.
 - Matar a cuchillo o de una patada también cuenta para avanzar y, además, la víctima vuelve al arma anterior. Para ganar, en la última, solo vale el cuchillo.
 - Morir por tu propia culpa también te hace volver al arma anterior: con tu fuego, tu explosión, un barril que has reventado, o si te caes, te quemas en la lava o te pilla el metro sin que nadie te empuje. No avanza nadie.
 - Que te maten de otra forma no quita nada.
@@ -313,7 +315,7 @@ Todo se escribe en español. En el navegador, los textos pasan por `tl('…')`, 
 - `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
 - `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
 - `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las armas de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
-- `tools/build-mochilas.py` (`python tools/build-mochilas.py`, con numpy y opencv-python): modela el jetpack y el tanque de gasolina a partir de sus láminas de `source-models/armas/`.
+- `tools/build-mochilas.py` (`python tools/build-mochilas.py`, con numpy y opencv-python): modela el jetpack, el tanque de gasolina y el cepo a partir de sus láminas de `source-models/armas/`.
 - `tools/build-piezas.py` (`python tools/build-piezas.py [pieza…]`, con Blender y Python con numpy y opencv-python): esculpe las figuras y los muebles de los mapas (guardianes, vértebras, leones, la fuente, butacas…) descritos en `tools/piezas/`, les hornea la textura y los guarda en `public/assets/models/piezas/`. Con nombres detrás solo rehace esos.
 - `tools/build-bodies.py` (`npm run build:bodies`, con Python, numpy, opencv-python y pillow): modela los personajes a partir de sus láminas de `source-models/cuerpos/`, con las vistas de frente, de lado y de espaldas, y les pone el esqueleto. Una ropa nueva es otra lámina del mismo muñeco en la misma postura, apuntada en `BODIES`. Después hay que rehacer las fotos con `npm run build:portraits`. Con números detrás (`python tools/build-bodies.py 45 46`) solo rehace esos. Lo que tiene volumen propio (pelucas, gorras, volantes, plumas, mochilas) es una función de «piezas con volumen propio», que la ficha llama con `extra`.
 - `tools/build-ambientes.py` (`python tools/build-ambientes.py`, con numpy y ffmpeg): hace por código el ambiente de las piscinas y del bosque, el chapoteo y el roce de hojas. Si se rehacen todas las tomas con `process-sounds.mjs`, hay que lanzarlo después, porque la lista de sonidos se escribe de cero.
