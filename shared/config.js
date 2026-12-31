@@ -1,6 +1,5 @@
 // Reglas del juego, compartidas por el servidor y el navegador.
 export const CHAT = { len: 120, max: 5, per: 1.5 }; // chat: letras por mensaje; mensajes seguidos y segundos en recuperar uno
-export const VOICE = { near: 3, far: 28, size: 600, max: 60 }; // voz: hasta near metros se oye entera y a los far ya no llega; size: bytes por trozo; max: trozos por segundo
 export const TICK = 30;            // simulaciones por segundo
 export const SNAP_EVERY = 1.5;     // un snapshot cada 1,5 ticks (20 por segundo)
 export const ROUND_TIME = 300;     // 5 minutos por ronda

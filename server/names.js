@@ -17,6 +17,16 @@ export function rude(name) {
   const l = parts(s), all = l.join(''); for (const x of reads(all)) if (SET.has(x) || ANY.includes(x)) return true; // «ma ricon»
   return l.length > 2 && all.length / l.length < 1.6 && word(all); // «p u t a»
 }
-// Chat: se puede decir tacos, pero no insultos racistas u homófobos ni apología. Se tapan solo esas palabras.
-const HATE = 'hitler himmler nigger nigga faggot maricon'.split(' '), HATES = new Set('negrata sudaca sudacas marica maricas bollera travelo nazis heil kkk nigg fag fags tranny kys viado frocio'.split(' '));
-export const mild = t => clean(t, 400).split(' ').map(w => { for (const x of [...reads(plain(w)), ...reads(plain(w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')))]) if (HATES.has(x) || HATE.some(b => x.includes(b))) return '***'; return w; }).join(' ');
+// Chat: las palabras inapropiadas salen con asteriscos y el resto del mensaje se lee igual. Se tapan tacos fuertes, insultos, sexo, odio y enlaces a otras páginas.
+const RUDE = [...ANY, ...'putamadr putoam follam chupame chupamela chupala mamamela masturb pornograf conchatumad conchetumad conchetumar motherf dickhead jackass dumbass niggr blowjob handjob onlyfans scheiss scheiß wichser schlampe connasse'.split(' ')];
+const FOUL = new Set([...WORD.filter(w => w !== 'kkk'), ...'joder jodete jodeos jodan jodido jodida jodidos jodidas cojones follo folla follas follan follen follando follado follador folleis pendejo pendeja pendejos pendejas chinga chingar chingada chingado chingados chingas chingate culero culeros culera malparido malparida carepicha mogolico mogolica hdp ptm ctm sexo pajas pajear pajearse correrse suicidate masturbar ass asses arse arsehole bastard bastards dildo dildos boob boobs tits titties cum cumming jizz anal hentai horny sex nude nudes orgasm twat twats wank wanker wankers bollocks prick pricks dyke dykes spic chink chinks gook kike beaner wetback paki rapists whores foda fodase merde pute putes batard niquer cazzi minchia ficken fick nutte'.split(' ')]); // «kkk» no: es como se ríen en Brasil
+const SPLIT = RUDE.filter(b => b !== 'encule'), LONG = [...FOUL].filter(w => w.length > 3), ENDS = /^(a|as|e|es|s|os|o|ing|er|ers)?$/, SITE = /(?:https?:\/\/|www\.)\S+|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+\.\p{L}{2,}|(?:[\p{L}\p{N}-]+\.)+(?:com|net|org|info|xxx|io|gg|tv|me|co|es|ru|xyz|site|online|app|link|top|club|live|ly)(?![\p{L}\p{N}])(?:\/\S*)?/giu;
+const stars = w => '*'.repeat(Math.max(3, Math.min(12, [...w].length))), some = (t, f) => { if (/\p{L}/u.test(t)) for (const x of reads(plain(t))) if (f(x)) return true; return false; }, foul = t => some(t, x => FOUL.has(x) || RUDE.some(b => x.includes(b))); // un número suelto no es una palabra: 455 no es «ass»
+export function mild(t) {
+  let s = clean(t, 160).replace(SITE, m => /^(https?:\/\/)?(www\.)?gibbed\.io(\/\S*)?$/i.test(m) ? m : stars(m)); // se puede invitar a una sala
+  s = s.replace(/(?<![\p{L}\p{N}])[\p{L}\p{N}@$](?:[\s.\-_*]+[\p{L}\p{N}@$](?![\p{L}\p{N}])){2,}/gu, m => { const l = m.replace(/[\s.\-_*]/g, ''); return foul(l) || some(l, x => LONG.some(w => x.includes(w))) ? stars(l) : m; }); // «p u t a»
+  s = s.replace(/[\p{L}\p{N}@$€|]+(?:[.\-_*'’]+[\p{L}\p{N}@$€|]+)+/gu, m => foul(m.replace(/[.\-_*'’]/g, '')) ? stars(m) : m); // «pu.ta»
+  s = s.replace(/[\p{L}\p{N}@$€!|]+/gu, m => { const w = m.replace(/^[^\p{L}\p{N}@$]+|[^\p{L}\p{N}]+$/gu, ''); return w && foul(w) ? m.replace(w, stars(w)) : foul(m) ? stars(m) : m; });
+  const l = s.split(' '); for (let i = 0; i + 1 < l.length; i++) if (l[i].length > 1 && l[i + 1].length > 1 && some(l[i] + l[i + 1], x => SPLIT.some(b => x.startsWith(b) && ENDS.test(x.slice(b.length))))) { l[i] = stars(l[i]); l[i + 1] = stars(l[i + 1]); } // «ma ricon»
+  return l.join(' ').replace(/kill\s+(yourself|urself)|k[iy]ll?\s+ur\s*self/gi, stars);
+}

@@ -13,7 +13,7 @@ export const CHATTER = {
   end() { const l = $('#chatlog'); l.scrollTop = l.scrollHeight; },
   line(name, x, kind) { const l = $('#chatlog'), li = el('li', kind); if (name) li.append(el('b', '', name), ' '); li.append(x); l.append(li); while (l.children.length > KEEP) l.firstChild.remove(); setTimeout(() => li.classList.add('old'), SHOW * 1000); this.end(); },
   clear() { this.hide(); $('#sayin').value = ''; $('#chatlog').replaceChildren(); this.muted.clear(); },
-  people(l) { // en la pausa: silenciar a alguien, voz y chat
-    const box = $('#pausepeople'); box.hidden = !l.length; box.querySelector('ul').replaceChildren(...l.map(([id, name]) => { const li = el('li'), b = el('button', '', ''), paint = () => { const m = this.muted.has(id); b.textContent = m ? tl('Volver a oír') : tl('Silenciar'); b.setAttribute('aria-label', `${b.textContent} a ${name}`); li.classList.toggle('off', m); }; b.type = 'button'; b.onclick = () => { this.muted.has(id) ? this.muted.delete(id) : this.muted.add(id); paint(); }; paint(); li.append(el('span', '', name), b); return li; }));
+  people(l) { // en la pausa: silenciar a alguien
+    const box = $('#pausepeople'); box.hidden = !l.length; box.querySelector('ul').replaceChildren(...l.map(([id, name]) => { const li = el('li'), b = el('button', '', ''), paint = () => { const m = this.muted.has(id); b.textContent = m ? tl('Volver a leer') : tl('Silenciar'); b.setAttribute('aria-label', `${b.textContent} a ${name}`); li.classList.toggle('off', m); }; b.type = 'button'; b.onclick = () => { this.muted.has(id) ? this.muted.delete(id) : this.muted.add(id); paint(); }; paint(); li.append(el('span', '', name), b); return li; }));
   },
 };

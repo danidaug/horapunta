@@ -12,7 +12,7 @@ export class Audio3D {
   }
   async decode() { const j = []; for (const [k, l] of Object.entries(this.raw)) if (!this.b[k]) j.push(Promise.all(l.map(a => this.ctx.decodeAudioData(a.slice(0)))).then(b => { this.b[k] = b; }).catch(() => { })); await Promise.all(j); this.raw = {}; if (this.want) for (const f of this.want.splice(0)) f(); }
   echo(v) { this.wet = v; if (this.room) this.room.gain.setTargetAtTime(v, this.ctx.currentTime, .1); }
-  session(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t && !(t === 'playback' && this.mic)) navigator.audioSession.type = t; } catch { /* solo iPhone y iPad */ } } // sin esto, el interruptor de silencio del iPhone calla el juego
+  session(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch { /* solo iPhone y iPad */ } } // sin esto, el interruptor de silencio del iPhone calla el juego
   volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
   listener(p, f) { if (!this.ctx) return; const l = this.ctx.listener, t = this.ctx.currentTime; if (l.positionX) { l.positionX.setTargetAtTime(p[0], t, .02); l.positionY.setTargetAtTime(p[1], t, .02); l.positionZ.setTargetAtTime(p[2], t, .02); l.forwardX.setTargetAtTime(f[0], t, .02); l.forwardY.setTargetAtTime(f[1], t, .02); l.forwardZ.setTargetAtTime(f[2], t, .02); l.upY.value = 1; } else { l.setPosition(...p); l.setOrientation(...f, 0, 1, 0); } }
   panner(p, ref, roll) { const n = this.ctx.createPanner(); n.panningModel = 'equalpower'; n.distanceModel = 'inverse'; n.refDistance = ref; n.rolloffFactor = roll; n.maxDistance = 200; this.move(n, p); return n; }

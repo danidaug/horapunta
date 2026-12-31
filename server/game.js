@@ -1,6 +1,6 @@
 // Partida autoritativa: vida, munición, impactos con compensación de latencia, metro, objetos, rondas y clasificación.
 import { mild } from './names.js';
-import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, PICK_TIME, WHEEL, CHOOSE, TIMES, DARK, FOG, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, CHAT, VOICE, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, LAPA, GOBLIN, HOOK, STUN, FOWL, LAVA, SLIDE, POSE, BURN, HEN, JET, WET, RELOAD, RACE, ALONE, tall, eyeOf, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
+import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, PICK_TIME, WHEEL, CHOOSE, TIMES, DARK, FOG, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, CHAT, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, LAPA, GOBLIN, HOOK, STUN, FOWL, LAVA, SLIDE, POSE, BURN, HEN, JET, WET, RELOAD, RACE, ALONE, tall, eyeOf, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
 import { spots, off } from './spots.js'; import { MAPS, MAP, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, barrelBox, inLava, ladder, wheel } from '../shared/map.js';
 import { moveBody, blocked, clear, rayWorld, rayPlayer, throwBody, stepToss, blastAt, shove, rayBox, launch, flyAt, floorAt, mineSpot, mineBox, hookSpot, reelIn, STEP } from '../shared/physics.js';
 import { SPARKS } from '../shared/gas.js'; import { PORTAL, link, place, legs, nextGate, turn, inside, look, wire } from '../shared/portals.js'; import { CHARACTERS } from '../shared/characters.js';
@@ -188,12 +188,7 @@ export class Game {
   send(p, m) { if (p.send) p.send(JSON.stringify(m)); }
   // Chat escrito: lo lee toda la sala. Quien escribe demasiado seguido tiene que esperar.
   say(p, m) {
-    const t = this.now(), x = typeof m.x === 'string' ? mild(m.x).slice(0, CHAT.len) : ''; if (!x) return; p.words = Math.min(CHAT.max, (p.words ?? CHAT.max) + (t - (p.saidAt ?? t)) / CHAT.per); p.saidAt = t; if (p.words < 1) { p.send?.(JSON.stringify({ t: 'hush' })); return; } p.words--; this.cast({ t: 'say', id: p.id, x });
-  }
-  // Voz: solo se manda a quien está cerca, así que nadie puede escuchar a distancia. Al votar y al ver el resultado se oye toda la sala.
-  talk(p, b) {
-    const t = this.now(); if (b.length < 1 || b.length > VOICE.size) return; p.air = Math.min(VOICE.max, (p.air ?? VOICE.max) + (t - (p.airAt ?? t)) * VOICE.max); p.airAt = t; if (p.air < 1) return; p.air--;
-    const open = this.phase !== 'play', a = p.body.p, out = Buffer.allocUnsafe(b.length + 5); out.writeUInt32LE(p.id, 0); out[4] = open ? 1 : 0; b.copy(out, 5); for (const q of this.players.values()) if (q !== p && q.voice && (open || Math.hypot(q.body.p[0] - a[0], q.body.p[1] - a[1], q.body.p[2] - a[2]) <= VOICE.far)) q.voice(out);
+    const t = this.now(); if (typeof m.x !== 'string' || !m.x) return; p.words = Math.min(CHAT.max, (p.words ?? CHAT.max) + (t - (p.saidAt ?? t)) / CHAT.per); p.saidAt = t; if (p.words < 1) { p.send?.(JSON.stringify({ t: 'hush' })); return; } const x = mild(m.x).slice(0, CHAT.len); if (!x) return; p.words--; this.cast({ t: 'say', id: p.id, x }); /* se filtra después de mirar si escribe demasiado, para que nadie cargue el servidor */
   }
   cast(m, except) { const s = JSON.stringify(m); for (const p of this.players.values()) if (p.send && p !== except) p.send(s); }
 
