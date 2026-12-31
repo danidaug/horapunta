@@ -2,7 +2,7 @@
 import importlib, os, sys, time, traceback
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D); OUT = os.path.join(D, '..', '..', 'public', 'assets', 'models', 'piezas'); os.makedirs(OUT, exist_ok=True)
 import esculpir as E, registro
-for f in ('santuario', 'varios', 'bosque'):
+for f in ('santuario', 'varios', 'bosque', 'cobaya'):
     if os.path.exists(os.path.join(D, f + '.py')): importlib.import_module(f)
 n = sys.argv[-1]; t = time.time(); f, o = registro.PIEZAS[n]
 try:

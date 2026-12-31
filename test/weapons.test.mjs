@@ -20,7 +20,7 @@ test('las armas salen al azar: pocas, repartidas y nunca dos veces seguidas la m
 });
 test('se coge al pasar por encima, vuelve a salir y no se recarga', () => {
   const { g, step, join } = world(), a = join('Ana'), b = join('Beto'); step(.1); const n = g.guns.size, q = [...g.guns.values()].find(x => x.p[1] >= 0), was = [...q.p], r = q.rack; q.w = W.smg; q.mag = 32; put(b, 0, 0, 24); put(a, ...was); step(.1); assert.equal(a.gun, W.smg); assert.equal(a.mag[W.smg], 32); assert.equal(g.guns.size, n - 1); assert.equal(b.of('ungun').at(-1).id, a.id); assert.equal(a.of('ammo').at(-1).g, W.smg);
-  put(a, 0, 0, 20); a.weapon = W.smg; a.mag[W.smg] = 3; g.startReload(a); assert.equal(a.reloadEnd, 0); step(FLOOR.respawn + .2); assert.equal(g.guns.size, n); assert.notDeepEqual(r.p, was, 'vuelve a salir en otro sitio'); assert.deepEqual(b.of('gun').at(-1).p, r.p);
+  put(a, 0, 0, 20); a.weapon = W.smg; a.mag[W.smg] = 3; g.startReload(a); assert.equal(a.reloadEnd, 0); step(FLOOR.respawn + .2); assert.equal(g.guns.size, n); assert.notDeepEqual(r.p, was, 'vuelve a salir en otro sitio'); b.of('gun').at(-1).p.forEach((v, i) => assert.ok(Math.abs(v - r.p[i]) < .01, `${v} y ${r.p[i]}`)); // al enviarla se redondea
 });
 test('dos subfusiles: uno en cada mano, con el doble de balas y más cadencia', () => {
   const { g, step, a, b } = duel(); give(g, a, 'smg'); a.mag[W.smg] = 20; g.lay(W.smg, [-.4, 0, 0], 32, 0); step(.05); assert.equal(a.two, 1); assert.equal(a.mag[W.smg], 52); shoot(g, a); assert.equal(b.of('shot').at(-1).two, 1); const cd = a.cool - g.now(); assert.ok(cd < .05, String(cd)); g.snapshot(g.now()); assert.ok(b.of('snap').at(-1).l.find(p => p[0] === a.id)[8] & 2048);

@@ -6,7 +6,7 @@ import cv2
 from concurrent.futures import ThreadPoolExecutor
 D = os.path.dirname(os.path.abspath(__file__)); B = os.environ.get('BLENDER') or sorted(glob.glob('C:/Program Files/Blender Foundation/Blender */blender.exe') or ['blender'])[-1]; sys.path.insert(0, os.path.join(D, 'piezas'))
 import re
-TODAS = [n for f in ('santuario', 'varios', 'bosque') if os.path.exists(os.path.join(D, 'piezas', f + '.py')) for n in re.findall(r'^@pieza\([^\n]*\)\ndef (\w+)', open(os.path.join(D, 'piezas', f + '.py'), encoding='utf-8').read(), re.M)]
+TODAS = [n for f in ('santuario', 'varios', 'bosque', 'cobaya') if os.path.exists(os.path.join(D, 'piezas', f + '.py')) for n in re.findall(r'^@pieza\([^\n]*\)\ndef (\w+)', open(os.path.join(D, 'piezas', f + '.py'), encoding='utf-8').read(), re.M)]
 def one(n):
     r = subprocess.run([B, '-b', '--factory-startup', '-noaudio', '-P', os.path.join(D, 'piezas', 'una.py'), '--', n], capture_output=True, text=True, encoding='utf-8', errors='replace'); l = [x for x in r.stdout.splitlines() if x.startswith('PIEZA')]; f = os.path.join(D, '..', 'public', 'assets', 'models', 'piezas', n)
     if l: cv2.imwrite(f + '.webp', cv2.imread(f + '.png'), [cv2.IMWRITE_WEBP_QUALITY, 90]); os.remove(f + '.png')

@@ -1,0 +1,6 @@
+// Villa Cobaya: el pueblo de pruebas, su túnel, el búnker con mirillas y los tejados a los que se sube.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { useMap } from '../shared/map.js'; import { rayWorld, blocked } from '../shared/physics.js'; import { route } from '../server/bots.js'; import { probar } from './comun/mapa.mjs'; import * as M from '../shared/maps/cobaya.js';
+probar(M, { walk: ['la calle del oeste', 'el salón', 'los dormitorios', 'el balcón', 'la cocina', 'el refugio', 'el túnel', 'el búnker', 'tras el búnker', 'la casa quemada', 'el techo quemado', 'la calle del este', 'los surtidores', 'la tienda', 'la marquesina', 'el descampado', 'la torre', 'el mirador', 'las caravanas', 'la caravana abierta'], deep: M.LOW - .5, high: 9, spots: 6000 });
+test('cobaya: por la mirilla del búnker se ve y se dispara, el túnel va por debajo de la calle y a la casa se entra por tres puertas', () => {
+  useMap('cobaya'); assert.ok(!rayWorld([1.9, M.PIT + 1.62, 8.2], [0, .02, -1], 5), 'la mirilla da a la calle'); assert.ok(blocked(1.9, .02, 7.2, .3), 'pero por ella no se pasa'); assert.ok(rayWorld([-11.3, M.LOW + 1, 0], [0, 1, 0], 3)); assert.ok(route([-14, M.LOW, -12], [-1, M.PIT, 10]).length > 4); assert.ok(M.DUMMIES.length >= 16);
+});
