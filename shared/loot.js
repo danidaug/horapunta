@@ -10,6 +10,10 @@ export const PACKS = {
 export const GIFT = PACKS.azul.price, OLD = 250; // con lo que empieza quien entra por primera vez: un sobre azul. OLD: lo que costaba una caja, que es lo que se devuelve por cada skin retirada
 // Lo que se gana en cada ronda. bot: baja a un bot; kills: tope por bajas en una ronda; podium: segundo y tercer puesto.
 export const POINTS = { minute: 10, kill: 10, bot: 5, kills: 300, win: 60, podium: 25 };
+// Racha: puntos de más por jugar cada día, durante siete días seguidos. Al terminar la semana empieza otra; si se falta un día, se vuelve al primero.
+export const WEEK = [250, 50, 50, 250, 50, 50, 2000], today = (t = Date.now()) => Math.floor(t / 864e5); // los días cambian a las doce de la noche en hora universal, igual para todo el mundo
+export const streak = ({ day = 0, run = 0 } = {}, now = today()) => { const done = day >= now && run > 0, n = done ? run : day === now - 1 ? run % WEEK.length : 0; return { n, done, next: WEEK[n % WEEK.length] }; }; // day: el último día cobrado; run: cuántos seguidos. n: días hechos de esta semana; done: si ya se ha cobrado hoy; next: lo siguiente que toca
+export const later = (a, b) => { const [x] = [a, b].filter(r => r?.run).sort((p, q) => q.day - p.day || q.run - p.run); return x ? { day: x.day, run: x.run } : {}; }; // de dos colecciones que se juntan, la racha más reciente
 export const FOUNDER = { id: 'n48', n: 48, max: 100 }; // la skin de las primeras cuentas (server/cuentas.js), con el número de cada una
 export const FREE = [0]; // skins que tiene todo el mundo
 const BY = ['comun', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'comun', 'epico', 'legendario', 'legendario', 'epico', 'comun', 'raro', 'epico', 'epico', 'raro', 'comun', 'legendario', 'legendario', 'legendario', 'epico', 'legendario',

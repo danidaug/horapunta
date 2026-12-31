@@ -1,7 +1,7 @@
 // Cuentas: entrar con Google para tener la colección en cualquier aparato. Es opcional y solo existe si están las variables GOOGLE_CLIENT_ID, SUPABASE_URL y SUPABASE_KEY.
 // De Google no se guarda ni el nombre ni el correo: solo la huella de su número de usuario. Cada cuenta tiene un código de 24 letras que funciona como el de 16 de los navegadores.
 import crypto from 'node:crypto';
-import { GIFT, FOUNDER } from '../shared/loot.js';
+import { GIFT, FOUNDER, later } from '../shared/loot.js';
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', WAIT = 7000, CERTS = 'https://www.googleapis.com/oauth2/v3/certs', print = s => crypto.createHash('sha256').update(s).digest('hex');
 const part = s => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
 // Comprueba que la credencial es de Google, para este juego y de ahora: https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
@@ -53,8 +53,8 @@ export class Accounts {
       let r = this.live.get(h), born = false, more = false; const row = r ? null : await this.table.find('quien', quien); if (!r && row) r = this.up(row, h);
       if (!r) { born = true; r = this.up({ quien, datos: mine ? { ...this.profiles.view(mine) } : { pts: GIFT } }, h); }
       else if (mine && mine.own.length + mine.pts / GIFT > 1) { const own = new Set([...r.own, ...mine.own]); more = own.size > r.own.length || mine.pts > r.pts; r.own = [...own]; r.pts = Math.max(r.pts, mine.pts); } // el sobre de regalo no cuenta: si no, bastaría con abrir otro navegador para tener más
-      r.seen = Date.now(); try { await this.table.put(this.row(r)); } catch (e) { if (born) this.live.delete(h); throw e; } this.late.delete(r); await this.grant(r);
-      if (mine) { mine.pts = 0; mine.own = []; mine.skin = r.skin; mine.dance = mine.knife = 0; this.profiles.mend(mine); if (mine.seen) this.profiles.keep(mine); } // ya está en la cuenta: no puede sumarse a otra
+      if (mine) Object.assign(r, later(r, mine)); r.seen = Date.now(); try { await this.table.put(this.row(r)); } catch (e) { if (born) this.live.delete(h); throw e; } this.late.delete(r); await this.grant(r);
+      if (mine) { mine.pts = 0; mine.own = []; mine.skin = r.skin; mine.dance = mine.knife = 0; delete mine.day; delete mine.run; this.profiles.mend(mine); if (mine.seen) this.profiles.keep(mine); } // ya está en la cuenta: no puede sumarse a otra
       return { key, r, born, more };
     });
   }

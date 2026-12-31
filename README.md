@@ -101,6 +101,7 @@ Las skins, los 14 bailes y seis cuchillos se consiguen en sobres, y los sobres s
 | Quedar en segundo o tercer puesto | 25 |
 
 - Las bajas dan como mucho 300 puntos por ronda. Quien ni mata ni muere no cobra. Quien se va antes cobra lo jugado, pero no el puesto.
+- Racha diaria: la primera ronda de cada día da puntos de más, 250, 50, 50, 250, 50, 50 y 2000 en siete días seguidos (2700 en total). Al terminar la semana empieza otra, y si se falta un día se vuelve al primero. El día cambia a las doce de la noche en hora universal (la 1:00 en España, las 2:00 en verano). Está en `WEEK`, en `shared/loot.js`, y se ve arriba a la derecha del menú.
 - Se empieza con 500 puntos, lo justo para un sobre azul, además de una skin y un baile.
 - Hay tres sobres, y en cualquiera puede tocar cualquier rareza:
 

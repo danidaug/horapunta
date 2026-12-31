@@ -23,7 +23,7 @@ function lobby(req, res) {
 function collection(req, res) {
   read(req, async m => {
     if (!m || !profiles.valid(m.k)) { res.writeHead(400).end(); return; } if (m.k.length > 16) { try { if (!users) throw new Error('sin cuentas'); if (!await users.load(m.k)) { json(res, { gone: true }); return; } } catch (e) { fail(res, e); return; } } const r = profile(m.k, m.n, who(req, PUBLIC), m.s); if (!r) { res.writeHead(429).end(); return; }
-    const out = m.a === 'open' ? profiles.open(r, m.b) : m.a === 'wear' ? { ok: profiles.wear(r, m) } : {}; json(res, { ...out, me: profiles.view(r), seal: profiles.seal(r) });
+    const out = m.a === 'open' ? profiles.open(r, m.b) : m.a === 'wear' ? { ok: profiles.wear(r, m) } : {}; json(res, { ...out, me: profiles.view(r), now: Date.now(), seal: profiles.seal(r) });
   });
 }
 const fail = (res, e) => { console.error('Cuentas:', e.message); if (!res.headersSent) res.writeHead(503).end(); };
