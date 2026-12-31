@@ -6,13 +6,12 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), wait
 // Un servidor de mentira: run(segundos, parte del procesador, ms de retraso)
 const fake = (o = {}) => { let t = 0, u = 0; const log = [], p = new Press({ cores: .15, used: () => u, say: s => log.push(s), ...o }); p.check(0); return { p, log, run(s, share, late = 1) { for (let i = 0; i < s; i++) { t++; u += share * .15; for (let k = 0; k < 30; k++) p.tick(late); p.check(t); } return p.on; } }; };
 
-test('compresión: se apaga con el servidor cargado, no por un tirón suelto', () => {
-  const a = fake(); assert.equal(a.run(60, .3), true); assert.equal(a.run(2, 1), true, 'un tirón'); assert.equal(a.run(20, .3), true); assert.equal(a.run(6, .9), false); assert.match(a.log[0], /apagada/); assert.equal(a.log.length, 1);
-  const b = fake(); assert.equal(b.run(6, .2, 80), false, 'también si la partida se retrasa'); const c = fake(); assert.equal(c.run(300, .65), true, 'por debajo del tope sigue');
+test('compresión: se apaga si la partida se retrasa, no por un tirón suelto ni por gastar procesador', () => {
+  const { log, run } = fake(); assert.equal(run(60, .3), true); assert.equal(run(2, 1, 80), true, 'un tirón'); assert.equal(run(20, .3), true); assert.equal(run(300, .95, 6), true, 'mucho procesador, pero a su hora'); assert.equal(run(6, 1, 60), false); assert.match(log[0], /apagada/); assert.equal(log.length, 1);
 });
 test('compresión: vuelve tras un rato tranquilo, y cada vez espera más para no ir y venir', () => {
-  const { p, log, run } = fake(); run(6, .9); assert.equal(run(LOAD.hold - 6, .2), false); assert.equal(run(8, .2), true); run(6, .9); assert.equal(run(LOAD.hold + 6, .2), false, 'la segunda vez espera el doble'); assert.equal(run(LOAD.hold, .2), true);
-  run(6, .9); assert.equal(run(600, .5), false, 'a media carga no vuelve'); assert.equal(run(LOAD.most, .2), true); assert.equal(run(700, .2), true); assert.equal(p.wait, LOAD.hold, 'si aguanta bien, se olvida'); assert.equal(log.length, 6);
+  const { p, log, run } = fake(), mal = () => run(6, 1, 60); mal(); assert.equal(run(LOAD.hold - 6, .5), false); assert.equal(run(8, .5), true); mal(); assert.equal(run(LOAD.hold + 6, .5), false, 'la segunda vez espera el doble'); assert.equal(run(LOAD.hold, .5), true);
+  mal(); assert.equal(run(600, .5, 18), false, 'a medio retraso no vuelve'); assert.equal(run(LOAD.most, .5), true); assert.equal(run(700, .5), true); assert.equal(p.wait, LOAD.hold, 'si aguanta bien, se olvida'); assert.equal(log.length, 6);
 });
 const text = z => typeof z === 'string' ? z : null;
 test('compresión: la página recupera cada mensaje, y ocupa menos de la mitad', () => {

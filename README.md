@@ -54,8 +54,8 @@ Con `PUBLIC=1` (ya puesto en `render.yaml`) el servidor sabe que está detrás d
 | `PUBLIC` | Con `1`, el juego está en internet detrás de un proxy | 0 |
 | `SEAL_KEY` | Clave secreta con la que se firma la copia de la colección que guarda cada navegador. Si cambia, las copias dejan de valer | sin copias |
 | `PER_IP` | Conexiones a la vez desde la misma casa, si no es la red local | 8 |
-| `COMPRESS` | Con `1`, comprime lo que se manda a cada jugador: gasta un tercio de los datos. Si el servidor va cargado se apaga sola y vuelve cuando se calma; lo apunta en el registro. Con `0`, nunca | 1 con `PUBLIC` |
-| `CPU` | Núcleos que tiene el servidor, para saber cuándo va cargado | lo que diga el sistema; 0,15 con `PUBLIC` |
+| `COMPRESS` | Con `1`, comprime lo que se manda a cada jugador: gasta un tercio de los datos. Si la partida empieza a ir con retraso se apaga sola y vuelve cuando se calma; lo apunta en el registro. Con `0`, nunca | 1 con `PUBLIC` |
+| `CPU` | Núcleos que tiene el servidor, para apuntar en el registro cuánto gasta | lo que diga el sistema; 0,15 con `PUBLIC` |
 | `BOARD_FILE` | Archivo de la clasificación histórica | `data/leaderboard.json` |
 | `PROFILE_FILE` | Archivo de los puntos y colecciones | `profiles.json`, junto a la clasificación |
 
