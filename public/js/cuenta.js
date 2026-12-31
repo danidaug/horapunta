@@ -1,5 +1,5 @@
 // Cuenta de Google, opcional: guarda los puntos y la colección en el servidor para tenerlos en cualquier aparato. El botón solo sale si el servidor la ofrece.
-import { tl, en } from './idioma.js'; import { api, awake, limit } from './api.js'; import { $, S, save } from './hud.js'; import { SHOP, BAG, face, signed } from './shop.js'; import { FOUNDER, GOOD, digits, badge } from '/shared/loot.js';
+import { tl, en } from './idioma.js'; import { api, awake, limit } from './api.js'; import { $, S, save } from './hud.js'; import { SHOP, BAG, face, signed } from './shop.js'; import { FOUNDER, FREE, GOOD, SKINS, digits, badge } from '/shared/loot.js';
 const post = async o => { const r = await fetch(api('/api/cuenta'), { method: 'POST', body: JSON.stringify(o), signal: limit(20000) }); if (!r.ok) throw new Error(r.status); return r.json(); }, note = (t, bad) => { for (const e of [$('#cuentanota'), $('#signupnote')]) { e.textContent = t; e.classList.toggle('bad', !!bad); } };
 let client = null, left, /* cuántos números quedan para las primeras cuentas */ ready = null, busy = false, sure = 0;
 const google = () => ready ??= new Promise((ok, no) => { // lo de Google solo se carga si se va a enseñar su botón: en este apartado o en la ventana de la entrada
@@ -25,7 +25,7 @@ export const HELLO = {
     $('#signupgo').onclick = () => this.hide(); $('#signupnever').onclick = () => { if (busy) return; S.solo = true; save(); this.hide(); }; $('#signupwear').onclick = async () => { if (busy) return; await SHOP.wear(GOOD.get(FOUNDER.id)); this.hide(); }; if (signed()) this.done();
   },
   done() { for (const q of ['#signuptext', '#signupsmall', '#signupnever']) $(q).hidden = true; $('#signupbtn').replaceChildren(); $('#signuptitle').textContent = tl('Cuenta'); $('#signupgo').textContent = tl('Jugar'); const won = this.prize(); $('#promo').hidden = !won; $('#signupwear').hidden = !won || S.char === FOUNDER.n;
-    if (won) { S.num = BAG.num; save(); $('#signuptitle').textContent = GOOD.get(FOUNDER.id).name + badge(BAG.num); $('#promo i').replaceWith(face(GOOD.get(FOUNDER.id))); $('#promo p').textContent = tl`Eres la cuenta ${digits(BAG.num)} de las 100 primeras. La skin Beta es tuya, con tu número en la espalda. Nadie más tendrá el mismo.`; } $(won && S.char !== FOUNDER.n ? '#signupwear' : '#signupgo').focus({ preventScroll: true });
+    if (won) { S.num = BAG.num; save(); $('#signuptitle').textContent = (S.name.trim() || SKINS[FREE[0]].name) + badge(BAG.num); $('#promo i').replaceWith(face(GOOD.get(FOUNDER.id))); $('#promo p').textContent = tl`Eres la cuenta ${digits(BAG.num)} de las 100 primeras. La skin Beta es tuya, con tu número en la espalda. Nadie más tendrá el mismo.`; } $(won && S.char !== FOUNDER.n ? '#signupwear' : '#signupgo').focus({ preventScroll: true });
   },
   hide() { if (!this.open || busy) return; this.open = false; $('#signup').hidden = true; $('#menu').inert = false; this.from?.focus?.({ preventScroll: true }); this.then?.(); },
 };

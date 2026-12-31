@@ -17,7 +17,7 @@ function touching(b, wall) { // la pared por la que ya se corre o, si no, la que
   for (const a of [0, 2]) for (const n of [1, -1]) { const s = Math.abs(b.v[2 - a]); if (s > v && wallOn(b.p, a, n)) { best = { a, n }; v = s; } } return best;
 }
 
-// b: {p, v, ground}. i: {x, z: hacia dónde se quiere ir; speed; jump: tecla pulsada; tap: recién pulsada; low: agacharse; k, jumpK: multiplicadores; air: saltos de más en el aire; hook: [x, y, z, impulso] del gancho}.
+// b: {p, v, ground}. i: {x, z: hacia dónde se quiere ir; speed; jump: tecla pulsada; tap: recién pulsada; low: agacharse; k, jumpK: multiplicadores; air: saltos de más en el aire; hook: [x, y, z, impulso] del gancho; jet: { push, up, speed, accel, top } si el jetpack está empujando}.
 // Devuelve lo que ha pasado, para el sonido y la cámara: {land, jump, leap, kick, slide, ride, unhook}.
 export function drive(b, i, dt, g = MOVE.gravity) {
   const s = b.m ||= fresh(), k = i.k || 1, jumpK = i.jumpK || 1, v = b.v, out = { land: 0 }, wish = Math.hypot(i.x, i.z);
@@ -37,6 +37,12 @@ export function drive(b, i, dt, g = MOVE.gravity) {
     const d = [i.hook[0] - b.p[0], i.hook[1] - b.p[1] - 1, i.hook[2] - b.p[2]], l = Math.hypot(...d) || 1e-6; s.hang = Math.hypot(...v) < 2.2 ? s.hang + dt : 0; s.wall = null; s.slide = 0; s.rode = s.kicked = ''; s.kicks = 0; b.ground = false; s.hop = true;
     if (!i.tap && l > HOOK.reach && s.hang < HOOK.stop) { const to = Math.min(HOOK.speed, 3 + l * 7), q = Math.min(1, dt * 9); for (let a = 0; a < 3; a++) v[a] += (d[a] / l * to - v[a]) * q; s.air = 0; out.land = moveBody(b, dt, 0); return out; }
     v[1] = i.tap ? Math.max(v[1], MOVE.jump * jumpK) : i.hook[3] ? Math.max(v[1], HOOK.hop) : Math.min(v[1], MOVE.jump); cap(v, HOOK.keep); s.hang = 0; s.buf = 0; s.air = 0; out.unhook = true; out.land = moveBody(b, dt, g); return out;
+  }
+
+  // jetpack: sube y va hacia donde se inclinan los mandos. top: altura del mapa a partir de la que ya no empuja
+  if (i.jet) {
+    const J = i.jet, h = Math.max(J.speed * k, 0), room = J.top === undefined ? 1 : Math.max(0, Math.min(1, (J.top - b.p[1]) / 2)), up = J.up * room; s.wall = s.touch = null; s.slide = 0; s.buf = 0; s.hop = true; s.air = 1; if (b.ground) { v[1] = Math.max(v[1], 2.6); b.ground = false; out.lift = true; }
+    if (v[1] < up) v[1] = Math.min(up, v[1] + (J.push * (v[1] < 0 ? 1.7 : 1) + g) * dt); const top = Math.max(h, flat(v)); for (const [a, w] of [[0, i.x], [2, i.z]]) { const d = w * h - v[a], q = J.accel * (wish > .1 ? 1 : .45) * dt; v[a] += Math.max(-q, Math.min(q, d)); } cap(v, top); out.land = moveBody(b, dt, g); if (b.tp) { s.rode = s.kicked = ''; } return out;
   }
 
   // saltar: desde el suelo, o un instante después de dejar un borde

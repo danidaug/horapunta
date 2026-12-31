@@ -3,11 +3,12 @@ import * as THREE from 'three'; import { FLOOR, WEAPONS, GOBLIN, INTERP_MS } fro
 const V = (...a) => new THREE.Vector3(...a), UP = V(0, 1, 0), clearAll = s => { for (const n of [...s.l.keys()]) s.drop(n); };
 let glow = null; const halo = (c, size) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), dynamic(glow ??= TX.glow(), { add: true, flat: true })); m.material.uniforms.uAmb.value.set(...c); return m; }, mats = g => [g.mat, ...g.extra];
 
+const WHOLE = { 32: 'deposito' }; // en el suelo y por el aire, el tanque va entero, con su boquilla
 export class Floor { // l: número → { w, p, m (munición), two }
   constructor(scene) { this.scene = scene; this.l = new Map(); }
   set({ n, w, p, m, two }) {
-    this.drop(n); const g = new Gun(WEAPONS[w].id); if (g.den) { g.den.count = m; g.den.fill(true); } const o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
-    turn.scale.setScalar(w === 8 || w === 7 || w === 12 ? 1.05 : [3, 9, 17, 21, 24].includes(w) ? 1.7 : w === 22 || w === 23 ? 1.5 : 1.25); o.add(turn, h); o.position.set(...p); this.scene.add(o); this.l.set(n, { n, w, p, m, two, g, g2, o, turn, h });
+    this.drop(n); const g = new Gun(WHOLE[w] || WEAPONS[w].id); if (g.den) { g.den.count = m; g.den.fill(true); } const o = new THREE.Group(), turn = new THREE.Group(), h = halo([.3, .5, .62], 1.7); g.o.position.copy(g.mid).negate(); turn.add(g.o); let g2 = null; if (two) { g2 = new Gun(WEAPONS[w].id); g2.o.position.copy(g2.mid).negate(); g2.o.position.x += .12; g.o.position.x -= .12; turn.add(g2.o); }
+    turn.scale.setScalar(w === 8 || w === 7 || w === 12 ? 1.05 : [3, 9, 17, 21, 24].includes(w) ? 1.7 : w === 22 || w === 23 ? 1.5 : w > 30 ? 1.05 : 1.25); o.add(turn, h); o.position.set(...p); this.scene.add(o); this.l.set(n, { n, w, p, m, two, g, g2, o, turn, h });
   }
   drop(n) { const x = this.l.get(n); if (!x) return; this.l.delete(n); this.scene.remove(x.o); x.g.dispose(); x.g2?.dispose(); x.h.material.dispose(); x.h.geometry.dispose(); }
   clear() { clearAll(this); }
@@ -26,7 +27,7 @@ function flung() { // un goblin por los aires, con el mismo trato que cualquier 
 export class Flights { // la posición sale de la misma fórmula que en el servidor
   constructor(scene, fx, audio, station, bodies, hand) { Object.assign(this, { scene, fx, audio, station, bodies, hand /* dónde tiene alguien el arma y el pecho */, l: new Map(), stuck: [], pulls: [] }); }
   set(m, from) { // from: de dónde parece salir (la boca del arma)
-    const g = m.k === 'goblin' ? flung() : new Gun({ rocket: 'shell', gra: 'gra', virote: 'virote', disco: 'disco', harpon: 'harpon', luz: 'luz', bomba: 'bomba', botella: 'botella', estrella: 'estrella', destello: 'destello', orbe: 'orbe' }[m.k] || WEAPONS[m.w].id), h = m.k === 'rocket' ? halo([1.3, .7, .25], .9) : m.k === 'luz' ? halo([1.5, .4, .3], 1.5) : m.k === 'orbe' ? halo([.9, .45, 1.5], .75) : null; this.scene.add(g.o); if (h) this.scene.add(h); this.l.set(m.n, { ...m, gun: g, h, at: [...m.p], off: from ? from.map((v, i) => v - m.p[i]) : [0, 0, 0], puff: 0 });
+    const g = m.k === 'goblin' ? flung() : new Gun({ rocket: 'shell', gra: 'gra', virote: 'virote', disco: 'disco', harpon: 'harpon', luz: 'luz', bomba: 'bomba', botella: 'botella', estrella: 'estrella', destello: 'destello', orbe: 'orbe' }[m.k] || WHOLE[m.w] || WEAPONS[m.w].id), h = m.k === 'rocket' ? halo([1.3, .7, .25], .9) : m.k === 'luz' ? halo([1.5, .4, .3], 1.5) : m.k === 'orbe' ? halo([.9, .45, 1.5], .75) : null; this.scene.add(g.o); if (h) this.scene.add(h); this.l.set(m.n, { ...m, gun: g, h, at: [...m.p], off: from ? from.map((v, i) => v - m.p[i]) : [0, 0, 0], puff: 0 });
   }
   bounce(m) { // cambia de rumbo: rebota o cruza un portal (pt)
     const x = this.l.get(m.n); if (!x) return; Object.assign(x, { p: m.p, v: m.v, t0: m.t0, at: [...m.p], off: [0, 0, 0], stop: false, spun: (x.spun || 0) + Math.max(0, m.t0 - x.t0) }); if (m.g !== undefined) x.g = m.g; if (m.pt) { this.audio.play('cruce', { p: m.p, vol: .5, rate: 1.3, ref: 4 }); return; }

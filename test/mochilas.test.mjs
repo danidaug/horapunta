@@ -1,0 +1,41 @@
+// El jetpack y el tanque de gasolina: vuelo con depósito, charcos, y fuego que corre de uno a otro.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Game } from '../server/game.js'; import { useMap } from '../shared/map.js'; import { drive, fresh } from '../shared/move.js'; import { W, WEAPONS, JET, WET, MAX_HP, SPAWN_SHIELD, stick, stickOf } from '../shared/config.js'; import { GAS, squirt, flow } from '../shared/gas.js';
+let seed = 33; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function world(o = {}) { const c = { t: 100 }, g = new Game({ now: () => c.t, bots: 0, random: rnd, vote: false, map: 'metro', ...o }), step = s => { const e = c.t + s; while (c.t < e - 1e-9) { c.t = Math.min(e, c.t + 1 / 30); g.tick(); } }; const join = (name, char = 0) => { const log = []; const p = g.add({ name, char, send: s => log.push(JSON.parse(s)) }); p.log = log; p.of = t => log.filter(m => m.t === t); return p; }; return { c, g, step, join }; }
+const put = (p, x, y, z, yaw = 0, pitch = 0) => { p.body.p = [x, y, z]; p.body.v = [0, 0, 0]; p.yaw = yaw; p.pitch = pitch; p.hist = []; p.shield = 0; }, give = (p, id) => { const w = W[id]; if (WEAPONS[w].found) p.gun = w; p.weapon = w; p.mag[w] = WEAPONS[w].mag || 0; p.cool = 0; return w; };
+const shoot = (g, a, more = {}) => { a.cool = 0; g.fire(a, { w: a.weapon, y: a.yaw, x: a.pitch, s: 5, ...more }); };
+const duel = (gap = 8, o) => { const w = world(o), a = w.join('Ana'), b = w.join('Beto'); w.g.guns.clear(); w.g.racks = []; w.g.barrels.forEach(x => x.on = false); w.step(SPAWN_SHIELD + .2); put(a, -.4, 0, 0, 0, -.35); put(b, -.4, 0, -gap); return { ...w, a, b }; };
+const squirts = (w, a, n, turn = 0) => { for (let i = 0; i < n; i++) { a.yaw += turn; shoot(w.g, a, { s: i * 7 + 1 }); w.step(WEAPONS[W.gasolina].cd); } w.step(1.2); };
+
+test('los mandos viajan en las señales y vuelven igual', () => { for (const f of [-1, 0, 1]) for (const s of [-1, 0, 1]) assert.deepEqual(stickOf((stick(f, s) & 3968) << 16), [f, s]); });
+test('jetpack: sube desde el suelo, se dirige y tiene tope de altura', () => {
+  useMap('castillo'); const b = { H: 1.75, p: [0, 40, 0], v: [0, 0, 0], ground: false, m: fresh() }, J = WEAPONS[W.jetpack].jet, go = (s, i) => { for (let k = 0; k < s * 60; k++) drive(b, { x: 0, z: 0, speed: 5, air: 0, jet: J, ...i }, 1 / 60, 24); }; go(1, { x: 1 }); assert.ok(b.p[1] > 43, 'sube ' + b.p[1]); assert.ok(b.v[1] <= J.up + .01); assert.ok(b.v[0] > 6 && b.v[0] <= J.speed + .01); go(1, { z: -1 }); assert.ok(b.v[2] < -5, 'cambia de rumbo'); assert.ok(Math.abs(b.v[0]) < 2.5);
+  b.p[1] = 50; go(3, { jet: { ...J, top: 52 } }); assert.ok(b.p[1] < 53.5, 'no pasa del tope: ' + b.p[1]); useMap('metro');
+});
+test('jetpack: el servidor gasta el depósito en el aire, lo rellena en el suelo y no dispara', () => {
+  const { g, step, a } = duel(); const w = give(a, 'jetpack'); const st = (f, y) => { a.body.p[1] = y; g.onState(a, { t: 's', l: a.life, v: [0, 0, 0], p: a.body.p.slice(), y: 0, x: 0, w, f }); };
+  st(0 | (1 << 7) | stick(1, 0), .4); assert.ok(a.flags & JET); assert.deepEqual(stickOf(a.flags), [1, 0]); step(1); assert.ok(a.mag[w] < 80 && a.mag[w] > 65, String(a.mag[w])); step(4); assert.equal(a.mag[w], 0); assert.ok(!(a.flags & JET), 'sin combustible no empuja'); st(1 << 7, .4); assert.ok(!(a.flags & JET)); st(1, 0); step(1); assert.ok(a.mag[w] > 35); step(3); assert.equal(a.mag[w], 100);
+  shoot(g, a); assert.equal(a.of('shot').length, 0); a.mag[w] = 0; g.dropGun(a); assert.equal([...g.guns.values()].filter(q => q.w === w).length, 1, 'vacío también se deja en el suelo');
+});
+test('el chorro cae siempre igual con la misma semilla y describe un arco', () => { const o = [-.4, 1.58, 0], a = squirt(o, 0, 0, 9), b = squirt(o, 0, 0, 9), c = squirt(o, 0, 0, 10); assert.deepEqual(a, b); assert.notDeepEqual(a.end, c.end); assert.ok(a.T > .3 && a.T < 1.6); assert.ok(Math.abs(a.end[1]) < .01, 'acaba en el suelo'); assert.ok(flow(a, .1)[1] > flow(a, a.T)[1]); assert.ok(Math.hypot(a.end[0] - o[0], a.end[2] - o[2]) > 5); });
+test('deja un reguero en el suelo que se une y no crece sin fin', () => {
+  const w = duel(20), { g, a } = w; give(a, 'gasolina'); squirts(w, a, 12); const n = g.gas.l.size; assert.ok(n >= 3 && n < 20, 'charcos ' + n); for (const x of g.gas.l.values()) { assert.ok(Math.abs(x.p[1]) < .02); assert.ok(x.r <= GAS.max && !x.lit); } assert.ok(a.of('gas').length); squirts(w, a, 60, .05); a.mag[W.gasolina] = 120; squirts(w, a, 110, .05); assert.ok(g.gas.l.size <= GAS.own); assert.equal(a.of('hit').length, 0, 'sin fuego no hace daño');
+});
+test('una bala prende el reguero y el fuego corre hasta el final; luego se apaga', () => {
+  const w = duel(20), { g, step, a, b, c } = w; give(a, 'gasolina'); for (let i = 0; i < 70; i++) { a.pitch = -.95 + i * .013; shoot(g, a, { s: i }); step(.08); } step(1.3); const l = [...g.gas.l.values()].sort((x, y) => y.p[2] - x.p[2]); assert.ok(l.length > 6, 'largo ' + l.length); const near = l[0], far = l.at(-1); assert.ok(near.p[2] - far.p[2] > 4);
+  a.weapon = 1; const e = [a.body.p[0], a.body.p[1] + 1.58, a.body.p[2]], d = near.p.map((v, i) => v - e[i]); a.yaw = Math.atan2(-d[0], -d[2]); a.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); shoot(g, a); assert.ok(near.lit, 'prende donde da la bala'); assert.ok(far.lit > c.t + .15 && far.lit < c.t + 1.5, 'corre, no salta: ' + (far.lit - c.t));
+  step(1.6); put(b, ...far.p); const h = b.hp; step(.5); assert.ok(b.hp < h, 'quema'); assert.ok(b.burning); assert.equal(b.of('hit').at(-1).a, a.id); assert.equal(b.of('hit').at(-1).w, W.gasolina); put(b, -.4, 0, 15); step(GAS.time * 1.2); assert.equal(g.gas.l.size, 0); assert.ok(b.of('dry').length);
+});
+test('empapa a quien le da, no hace daño, y con una bala sale ardiendo', () => {
+  const w = duel(4), { g, step, a, b } = w; give(a, 'gasolina'); a.pitch = 0; squirts(w, a, 6); assert.ok(b.wet > w.c.t); assert.equal(b.hp, MAX_HP); g.snapshot(g.now()); assert.ok(b.of('snap').at(-1).l.find(q => q[0] === b.id)[8] & WET, 'los demás lo ven empapado'); a.weapon = 1; a.pitch = -.12; const o = b.hp; shoot(g, a); assert.ok(b.burning, 'arde'); assert.equal(b.wet, 0); assert.ok(b.hp < o - GAS.flare); assert.equal(b.of('flare').length, 1);
+  step(1.4); b.burning = null; b.hp = 100; b.wet = w.c.t + 5; g.damage(b, a, 10, { w: W.katana }); assert.ok(!b.burning, 'un tajo no suelta chispa'); assert.ok(b.wet);
+});
+test('clic derecho: el chispazo prende lo que hay delante', () => { const w = duel(20), { g, step, a } = w; give(a, 'gasolina'); a.pitch = -.9; squirts(w, a, 8); const m = a.mag[W.gasolina]; shoot(g, a, { h: 1 }); assert.equal(a.mag[W.gasolina], m, 'no gasta'); assert.ok([...g.gas.l.values()].some(x => x.lit)); step(1); assert.ok([...g.gas.l.values()].every(x => x.lit), 'todo el charco'); });
+test('explosiones, molotov, quien arde y el jetpack también prenden', () => {
+  const mk = () => { const w = duel(20); give(w.a, 'gasolina'); w.a.pitch = -.9; squirts(w, w.a, 8); return w; }, any = g => [...g.gas.l.values()].some(x => x.lit); let w = mk(), x = [...w.g.gas.l.values()][0]; w.g.explode([x.p[0], .3, x.p[2]], w.b, 'dyn', {}); assert.ok(any(w.g), 'explosión');
+  w = mk(); x = [...w.g.gas.l.values()][0]; w.g.ignite([x.p[0], .4, x.p[2]], w.b, W.molotov); w.step(.3); assert.ok(any(w.g), 'molotov'); w = mk(); x = [...w.g.gas.l.values()][0]; put(w.b, ...x.p); w.b.burning = { by: w.b.id, w: W.llamas, until: w.c.t + 2, at: w.c.t + 1 }; w.step(.2); assert.ok(any(w.g), 'quien arde');
+  w = mk(); x = [...w.g.gas.l.values()][0]; give(w.b, 'jetpack'); put(w.b, x.p[0], 1.2, x.p[2]); w.b.flags = JET; w.b.body.ground = false; w.g.gas.next = 0; w.g.gas.tick(w.c.t); assert.ok(any(w.g), 'escape del jetpack');
+});
+test('las llamas revientan bidones y quien llega tarde recibe los charcos', () => {
+  const w = duel(20), { g, step, a, join } = w; give(a, 'gasolina'); a.pitch = -.9; squirts(w, a, 8); const x = [...g.gas.l.values()][0], late = join('Carla'); assert.equal(g.welcome(late).gas.length, g.gas.l.size); const q = g.barrels[0]; q.on = true; q.p = [x.p[0], x.p[1], x.p[2]]; g.gas.light(x, a.id, g.now()); step(.6); assert.ok(!q.on, 'el bidón explota'); g.endRound(); assert.equal(g.gas.l.size, 0);
+});

@@ -1,10 +1,10 @@
 // Partida autoritativa: vida, munición, impactos con compensación de latencia, metro, objetos, rondas y clasificación.
 import { mild } from './names.js';
-import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, PICK_TIME, WHEEL, CHOOSE, TIMES, DARK, FOG, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, CHAT, VOICE, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, LAPA, GOBLIN, HOOK, STUN, FOWL, LAVA, SLIDE, POSE, BURN, HEN, RELOAD, RACE, ALONE, tall, eyeOf, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
+import { TICK, SNAP_EVERY, ROUND_TIME, END_TIME, RESULT_TIME, VOTE_TIME, VOTED_TIME, PICK_TIME, WHEEL, CHOOSE, TIMES, DARK, FOG, RESPAWN_TIME, SPAWN_SHIELD, MAX_HP, MOVE, CHAT, VOICE, WEAPONS, PICKUPS, TRAIN, KICK, DYNAMITE, BLAST, BARREL, POWERS, POWER, MODES, BOTS, LEVELS, MAX_PLAYERS, BUILD, W as ARM, DUAL, FLOOR, MINE, LAPA, GOBLIN, HOOK, STUN, FOWL, LAVA, SLIDE, POSE, BURN, HEN, JET, WET, RELOAD, RACE, ALONE, tall, eyeOf, trainSpan, pelletDirs, aimDir } from '../shared/config.js';
 import { spots, off } from './spots.js'; import { MAPS, MAP, SPAWNS, ITEMS, RACKS, BARRELS, POWER_SPOTS, useMap, barrelBox, inLava, ladder, wheel } from '../shared/map.js';
 import { moveBody, blocked, clear, rayWorld, rayPlayer, throwBody, stepToss, blastAt, shove, rayBox, launch, flyAt, floorAt, mineSpot, mineBox, hookSpot, reelIn, STEP } from '../shared/physics.js';
-import { PORTAL, link, place, legs, nextGate, turn, inside, look, wire } from '../shared/portals.js'; import { CHARACTERS } from '../shared/characters.js';
-import { Bot, BOT_NAMES } from './bots.js'; import { Pack } from './goblins.js'; import { POINTS, DANCES, KNIVES, owns, SKINS, FOUNDER } from '../shared/loot.js';
+import { SPARKS } from '../shared/gas.js'; import { PORTAL, link, place, legs, nextGate, turn, inside, look, wire } from '../shared/portals.js'; import { CHARACTERS } from '../shared/characters.js';
+import { Bot, BOT_NAMES } from './bots.js'; import { Pack } from './goblins.js'; import { Gasoline } from './gasolina.js'; import { POINTS, DANCES, KNIVES, owns, SKINS, FOUNDER } from '../shared/loot.js';
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, finite = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
 const OPTIONS = { map: o => typeof o === 'string' && Object.hasOwn(MAPS, o), mode: o => typeof o === 'string' && (o === 'azar' || Object.hasOwn(MODES, o)), time: o => TIMES.includes(o), bots: o => BOTS.includes(o), level: o => typeof o === 'string' && Object.hasOwn(LEVELS, o) }; // lo que se vota
@@ -14,14 +14,14 @@ export class Game {
   // mode, map, roundTime, bots y level fijan esa opción y la quitan de la votación. Con bots fijados, rellenan la sala hasta ese número. vote: false pasa de una ronda a otra sin votar.
   constructor({ now = () => performance.now() / 1000, board, profiles, bots = null, level = null, roundTime = null, random = Math.random, mode = null, map = null, vote = true } = {}) {
     this.now = now; this.board = board; this.profiles = profiles; this.minPlayers = bots || 0; this.bots = 0; this.withBots = false; this.random = random; this.fixed = { map: OPTIONS.map(map) ? map : null, mode: OPTIONS.mode(mode) && mode !== 'azar' ? mode : null, time: roundTime || null, bots: bots === null ? null : bots || 'no', level: OPTIONS.level(level) ? level : bots === 0 ? 'normal' : null }; this.level = this.fixed.level || 'normal'; this.voting = vote && Object.values(this.fixed).some(v => !v); this.roundTime = roundTime || ROUND_TIME;
-    this.players = new Map(); this.pack = new Pack(this); this.nextId = 1; this.setMap(this.fixed.map || 'metro'); this.votes = new Map(); this.voteEnds = 0; this.readyAt = 0;
+    this.players = new Map(); this.pack = new Pack(this); this.gas = new Gasoline(this); this.nextId = 1; this.setMap(this.fixed.map || 'metro'); this.votes = new Map(); this.voteEnds = 0; this.readyAt = 0;
     this.phase = 'play'; this.round = 1; this.endsAt = this.now() + this.roundTime; this.train = null; this.dark = null; this.nextEvent = this.now() + 20; this.snapAcc = 0; this.last = this.now(); this.warned = false; this.active = false;
     this.mode = 'normal'; this.bag = []; this.dyns = []; this.flying = []; this.mines = []; this.fires = []; this.nextDyn = 1; this.was = new Map(); /* la última arma que salió en cada sitio */ this.layGuns(); this.power = null; this.nextPower = this.now() + POWER.first; this.blood = false; this.wheel = null; this.drum = []; this.points = [0, 0, 0]; this.homes = null;
   }
   setMap(id) { useMap(id); this.map = MAP.id; this.items = ITEMS.map(([type, x, y, z], i) => ({ id: i, type, p: [x, y, z], at: 0 })); this.barrels = BARRELS.map((p, i) => ({ id: i, p, on: true, hp: BARREL.hp, at: 0, fuse: 0, by: null })); }
   // ---------- armas por el suelo ----------
   layGuns() { // reparte unas pocas armas: cuáles y dónde se sortea. En «Desarmados» hay el doble y no hay munición
-    this.guns = new Map(); this.pack.clear(); this.flying = []; this.mines = []; this.fires = []; this.portals = []; this.gates = []; const bare = !!this.rules.bare, ban = MAP.ban || [], n = this.rules.melee || this.rules.given ? 0 : Math.round(RACKS.length * (bare ? FLOOR.bareSome : FLOOR.some));
+    this.guns = new Map(); this.pack.clear(); this.gas.clear(); this.flying = []; this.mines = []; this.fires = []; this.portals = []; this.gates = []; const bare = !!this.rules.bare, ban = MAP.ban || [], n = this.rules.melee || this.rules.given ? 0 : Math.round(RACKS.length * (bare ? FLOOR.bareSome : FLOOR.some));
     this.racks = Array.from({ length: n }, () => ({ p: null, at: 0, n: 0 })); this.kinds = WEAPONS.filter(w => w.found && !ban.includes(w.id) && !(this.rules.oneshot && (w.auto || w.pellets > 1))).map(w => w.id); // con un solo tiro, las que riegan no tienen gracia
     this.steps = this.rules.ladder ? this.race() : null; /* las armas de la carrera */ this.wheel = this.rules.wheel ? { w: 0, to: null, t0: this.now() + WHEEL.first, t1: 0 } : null; if (bare || this.rules.given) for (const i of this.items) if (i.type === 'ammo') i.at = Infinity; for (const r of this.racks) this.stock(r, true);
   }
@@ -47,10 +47,10 @@ export class Game {
     if (p.dead || this.phase !== 'play' || p.stun > this.now()) return; const [x, y, z] = p.body.p; let g = null, best = FLOOR.reach; for (const q of this.guns.values()) { const d = Math.hypot(q.p[0] - x, q.p[2] - z); if (d < best && Math.abs(q.p[1] - y) < 1.4 && !(p.gun === q.w && this.full(p, q))) { best = d; g = q; } } if (!g) return;
     if (p.gun && p.gun !== g.w) this.dropGun(p); this.grab(p, g);
   }
-  dropGun(p, lost) { const w = p.gun, A = WEAPONS[w], at = floorAt(p.body.p); p.gun = 0; if (w && !lost && (!A.mag || p.mag[w] > 0)) this.lay(w, at, p.mag[w], p.two, { until: this.now() + FLOOR.drop, skip: p.id }); p.mag[w] = 0; p.two = 0; }
+  dropGun(p, lost) { const w = p.gun, A = WEAPONS[w], at = floorAt(p.body.p); p.gun = 0; if (w && !lost && (!A.mag || A.jet || p.mag[w] > 0)) this.lay(w, at, A.jet ? A.mag : p.mag[w], p.two, { until: this.now() + FLOOR.drop, skip: p.id }); p.mag[w] = 0; p.two = 0; }
   hurl(p, m) { // lanza el arma: hace daño a quien le dé y, si aún tiene balas, se puede recoger donde caiga
     const w = p.gun, t = this.now(), A = WEAPONS[w]; if (p.dead || this.phase !== 'play' || !w || this.rules.given || p.stun > t || p.hen > t || t < p.cool - .06) return this.ammo(p); const yaw = Number.isFinite(m.y) ? m.y : p.yaw, pitch = Number.isFinite(m.x) ? Math.max(-1.55, Math.min(1.55, m.x)) : p.pitch;
-    this.fly(p, 'gun', launch(p.body.p, yaw, pitch, FLOOR.throw.speed, FLOOR.throw.up, eyeOf(p.flags)), { w, mag: p.mag[w], two: p.two, g: this.rules.gravity || MOVE.gravity }); p.gun = 0; p.two = 0; p.mag[w] = 0; p.shield = 0; p.flags &= ~32; p.cool = t + .3; if (p.weapon === w) p.weapon = this.rules.bare ? 0 : 1; if (A.charge || A.spin) p.charge = 0; this.ammo(p);
+    this.fly(p, 'gun', launch(p.body.p, yaw, pitch, FLOOR.throw.speed, FLOOR.throw.up, eyeOf(p.flags)), { w, mag: A.jet ? A.mag : p.mag[w], two: p.two, g: this.rules.gravity || MOVE.gravity }); p.gun = 0; p.two = 0; p.mag[w] = 0; p.shield = 0; p.flags &= ~32; p.cool = t + .3; if (p.weapon === w) p.weapon = this.rules.bare ? 0 : 1; if (A.charge || A.spin) p.charge = 0; this.ammo(p);
   }
   fly(p, k, { p: at, v }, more) { const s = { n: this.nextDyn++, by: p.id, k, p: at.map(r3), v: v.map(r3), g: 0, w: 0, t0: this.now(), ...more }; s.last = s.p; s.born = s.t0; this.flying.push(s); this.cast({ t: 'fly', n: s.n, id: s.by, k, w: s.w, p: s.p, v: s.v, g: s.g, t0: s.t0 }); return s; }
   flights(t, span) { // cohetes y armas en el aire: del punto anterior al actual, en línea recta
@@ -221,7 +221,7 @@ export class Game {
   num(p) { return p.char === FOUNDER.n && p.prof?.num || 0; } // el número de las primeras cuentas, si lleva su skin
   welcome(p) { return { t: 'welcome', v: BUILD, map: this.map, vote: this.voting ? 1 : 0, dark: this.dark, ...(this.phase === 'vote' ? this.ballots() : this.phase === 'pick' ? this.picks() : null), points: this.points, wheel: this.wheel, mode: this.mode, ...this.rivals(), off: this.barrels.filter(b => !b.on).map(b => b.id), dyns: this.dyns.map(d => this.dynMsg(d)), ...this.floor(), power: this.power, id: p.id, now: this.now(), phase: this.phase, round: this.round, endsAt: this.endsAt, steps: this.steps, train: this.train, l: this.list(), items: this.items.filter(i => i.at > this.now()).map(i => i.id), final: this.phase === 'end' ? this.final : null, awards: this.phase === 'end' ? this.awards : null, win: this.phase === 'end' ? this.won : null }; }
 
-  floor() { return { guns: [...this.guns.values()].map(g => [g.n, g.w, g.p, g.mag, g.two]), mines: this.mines.map(m => this.mineMsg(m)), fires: this.fires.map(z => this.fireMsg(z)), gobs: this.pack.l.map(x => this.pack.msg(x)), portals: this.portals.map(wire) }; }
+  floor() { return { guns: [...this.guns.values()].map(g => [g.n, g.w, g.p, g.mag, g.two]), mines: this.mines.map(m => this.mineMsg(m)), fires: this.fires.map(z => this.fireMsg(z)), gobs: this.pack.l.map(x => this.pack.msg(x)), gas: [...this.gas.l.values()].map(x => this.gas.msg(x)), portals: this.portals.map(wire) }; }
 
   spawn(p) {
     const T = this.rules.teams, home = T && this.homes?.[p.team]; if (T && p.bot && !home) { const o = 3 - p.team; if (this.side(p.team) > this.side(o) + 1) { p.team = o; this.roster(); } } // si un equipo se queda corto, un bot del otro se cambia al reaparecer
@@ -230,11 +230,11 @@ export class Game {
       const d = home ? -Math.hypot(s[0] - home[0], s[1] - home[1], s[2] - home[2]) - (any < 1.2 ? 200 : 0) : Math.min(foe, 24) + this.random() * 9 - (T ? mate * .25 + (any < 1.2 ? 40 : 0) : 0); if (d > score) { score = d; best = s; } // lejos de los rivales y, por equipos, cerca de los suyos
     }
     p.body.p = best.slice(0, 3); p.body.v = [0, 0, 0]; p.body.ground = true; p.yaw = best.length > 3 ? best[3] : Math.abs(best[2]) < 6 ? (this.random() < .5 ? 0 : Math.PI) : Math.atan2(best[0] + .4, best[2]); p.pitch = 0;
-    p.dead = false; p.hp = MAX_HP; p.life++; p.shield = this.now() + SPAWN_SHIELD; p.hist = []; p.reloadEnd = 0; p.budget = 1; p.weapon = this.rules.melee || this.rules.bare ? 0 : 1; p.gun = p.two = p.charge = p.stun = p.unstun = p.hen = p.unhen = p.blind = 0; p.lunge = p.stab = p.lob = p.burning = p.hook = null; p.fireAt = 0; p.pusher = null; p.hurtBy = null; p.flags = 1; p.power = null; p.boost = null; p.st = 0; p.mk = 0;
+    p.dead = false; p.hp = MAX_HP; p.life++; p.shield = this.now() + SPAWN_SHIELD; p.hist = []; p.reloadEnd = 0; p.budget = 1; p.weapon = this.rules.melee || this.rules.bare ? 0 : 1; p.gun = p.two = p.charge = p.stun = p.unstun = p.hen = p.unhen = p.blind = 0; p.lunge = p.stab = p.lob = p.burning = p.hook = null; p.fireAt = p.wet = 0; p.pusher = null; p.hurtBy = null; p.flags = 1; p.power = null; p.boost = null; p.st = 0; p.mk = 0;
     const none = this.rules.melee || this.rules.bare; p.mag = WEAPONS.map(w => none || w.found ? 0 : w.mag || 0); p.res = WEAPONS.map(w => none ? 0 : w.reserve || 0); p.dyn = this.rules.melee ? 0 : this.rules.dyn ? DYNAMITE.max : DYNAMITE.start; if (this.rules.choose && p.bot) { const l = wheel(); p.choice = l[Math.floor(this.random() * l.length)]; } if (this.rules.given) this.arm(p); if (p.ai) p.ai.reset();
     this.cast({ t: 'spawn', id: p.id, p: p.body.p, y: r3(p.yaw), life: p.life, w: p.weapon }); this.ammo(p);
   }
-  ammo(p) { this.send(p, { t: 'ammo', mag: p.mag, res: p.res, d: p.dyn, g: p.gun, two: p.two, ...(this.steps && { r: p.rung }), ...(this.rules.choose && { c: p.choice }) }); }
+  ammo(p) { this.send(p, { t: 'ammo', mag: p.mag.map(r2), res: p.res, d: p.dyn, g: p.gun, two: p.two, ...(this.steps && { r: p.rung }), ...(this.rules.choose && { c: p.choice }) }); }
 
   // ---------- mensajes del cliente ----------
   onState(p, m) {
@@ -243,14 +243,15 @@ export class Game {
     const extra = p.boost && t < p.boost.until ? p.boost.v : 0, run = SLIDE.top * (p.power?.k === 'turbo' && t < p.power.until + .5 ? POWER.speed : 1) * (WEAPONS[p.weapon].run || 1);
     p.budget = Math.min(3.2 + extra * .35, p.budget + dt * (run + .8 + extra)); const low = !!(m.f & 8), from = [...o], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] + .85 - b[1], a[2] - b[2]), gate = m.g && t - (p.gateAt || 0) > .08 ? this.gates.find(A => dist(o, A.p) < 3 && dist(m.p, A.to.p) < 3) : null; if (gate) p.gateAt = t; // margen de distancia, contando deslizamientos y paredes: impide teletransportes y velocidad extra
     if ((!gate && (d > p.budget + .3 || Math.abs(m.p[1] - o[1]) > 4)) || blocked(m.p[0], m.p[1] + .05, m.p[2], MOVE.hw - .06, (low ? MOVE.low : MOVE.h) - .1)) { if (!p.fix || t - p.fix > .25) { p.fix = t; this.send(p, { t: 'fix', p: o, life: p.life }); } return; }
-    if (!gate) p.budget -= d; p.body.p = m.p.slice(); p.body.v = m.v.map(v => Math.max(-30, Math.min(30, v))); p.yaw = m.y % (Math.PI * 2); p.pitch = Math.max(-1.55, Math.min(1.55, m.x)); p.flags = m.f & 3 | (m.f & 4 ? 32 : 0) | (m.f & 120) << 9 | (p.hen > t ? HEN : 0); /* las cuatro posturas de POSE */ if (m.f & 4) p.dance = Number.isInteger(m.n) && DANCES[m.n] && owns(p.prof?.own || [], 'd' + m.n) ? m.n : p.prof?.dance || 0; if (gate) this.crossed(p, gate, from, t, p);
+    if (!gate) p.budget -= d; p.body.p = m.p.slice(); p.body.v = m.v.map(v => Math.max(-30, Math.min(30, v))); p.yaw = m.y % (Math.PI * 2); p.pitch = Math.max(-1.55, Math.min(1.55, m.x)); p.flags = m.f & 3 | (m.f & 4 ? 32 : 0) | (m.f & 120) << 9 | (p.hen > t ? HEN : 0) | (WEAPONS[p.weapon].jet && !(p.stun > t) ? (m.f & (p.mag[p.weapon] > 0 && !(p.hen > t) ? 3968 : 3840)) << 16 : 0); if (p.flags & JET) p.shield = Math.min(p.shield, t + .5); /* las cuatro posturas de POSE */ if (m.f & 4) p.dance = Number.isInteger(m.n) && DANCES[m.n] && owns(p.prof?.own || [], 'd' + m.n) ? m.n : p.prof?.dance || 0; if (gate) this.crossed(p, gate, from, t, p);
     if (WEAPONS[m.w] && m.w !== p.weapon && this.owns(p, m.w)) { p.weapon = m.w; p.reloadEnd = 0; p.charge = 0; p.lunge = p.stab = null; }
   }
   hold(p, on) { const A = WEAPONS[p.weapon]; p.charge = on && !p.dead && (A.charge || A.spin) ? p.charge || this.now() : 0; } // está cargando el atraviesamuros o girando los cañones
   recoil(p, v) { p.boost = { v: Math.max(v, p.boost && this.now() < p.boost.until ? p.boost.v : 0), until: this.now() + 1.1 }; }
-  startReload(p) { const w = WEAPONS[p.weapon]; if (p.dead || p.reloadEnd || !w.mag || p.mag[p.weapon] >= w.mag || p.res[p.weapon] <= 0) return; p.reloadEnd = this.now() + (w.reload || RELOAD); p.reloadW = p.weapon; this.cast({ t: 'reload', id: p.id, w: p.weapon }, p); }
+  startReload(p) { const w = WEAPONS[p.weapon]; if (p.dead || p.reloadEnd || !w.mag || w.jet || p.mag[p.weapon] >= w.mag || p.res[p.weapon] <= 0) return; p.reloadEnd = this.now() + (w.reload || RELOAD); p.reloadW = p.weapon; this.cast({ t: 'reload', id: p.id, w: p.weapon }, p); }
   fire(p, m) {
-    const w = p.weapon, W = WEAPONS[w], t = this.now(), two = !!W.dual && !!p.two, H = W.lunge || W.stab, big = !!H && !!m.h; if (p.dead || this.phase !== 'play' || m.w !== w || !this.owns(p, w)) return;
+    const w = p.weapon, W = WEAPONS[w], t = this.now(), two = !!W.dual && !!p.two, H = W.lunge || W.stab, big = !!H && !!m.h; if (p.dead || this.phase !== 'play' || m.w !== w || W.jet || !this.owns(p, w)) return;
+    if (W.gas && m.h) { if (t < (p.sparkAt || 0) || p.stun > t || p.hen > t) return; p.sparkAt = t + .4; p.shield = 0; const y = Number.isFinite(m.y) ? m.y : p.yaw; this.cast({ t: 'shot', id: p.id, w, o: p.body.p.map((v, i) => r3(v + (i === 1 ? eyeOf(p.flags) : 0))), y: r3(y), x: r3(p.pitch), s: 1, mv: 0, h: 1 }, p); this.gas.spark(p, y, t); return; } // chispazo
     if (t < p.cool - (W.auto ? .14 : .06) || p.stun > t || p.hen > t || p.reloadEnd || (W.mag && p.mag[w] <= 0) || (W.charge && (!p.charge || t - p.charge < W.charge * .8))) return this.ammo(p);
     p.cool = Math.max(t, p.cool) + (big ? H.cd : W.cd * (two ? DUAL.cd : 1)); p.charge = W.charge ? 0 : p.charge; if (W.mag) p.mag[w]--; if (W.kick) this.recoil(p, W.kick); if (W.dash) this.recoil(p, big ? W.lunge.dash : W.dash); p.shield = 0; p.flags &= ~32;
     const eye = [p.body.p[0], p.body.p[1] + eyeOf(p.flags), p.body.p[2]], o = finite(m.o) && Math.hypot(m.o[0] - eye[0], m.o[1] - eye[1], m.o[2] - eye[2]) < 1.3 ? m.o : eye;
@@ -259,6 +260,7 @@ export class Game {
     if (!W.blade && !W.quiet && w !== ARM.mina && w) p.loud = t; this.cast({ t: 'shot', id: p.id, w, o: o.map(r3), y: r3(yaw), x: r3(pitch), s: seed, mv: moving ? 1 : 0, ...(two && { two: 1 }), ...((big || (W.portal && m.h)) && { h: 1 }) }, p);
     if (W.portal) { const g = place(o, aimDir(yaw, pitch), this.portals, this.barrels.map(b => b.on ? barrelBox(b.p) : null), { id: p.id, k: m.h ? 1 : 0 }); if (g) this.open(g); return; }
     if (W.hook) { const h = hookSpot(o, aimDir(yaw, pitch), W.range); if (!h) return; p.hook = { until: t + HOOK.time }; p.boost = { v: HOOK.speed + 2, until: t + HOOK.time + 1 }; this.cast({ t: 'hook', id: p.id, p: h.at.map(r3), until: p.hook.until }, p); return; }
+    if (W.gas) { this.gas.spray(p, o, yaw, pitch, seed, t); return; }
     if (W.wait) { p.lob = { at: t + W.wait, w, yaw, pitch }; if (this.random() < GOBLIN.nip[0]) { p.lob.nip = t + GOBLIN.nip[2]; this.cast({ t: 'nip', id: p.id }); } return; }
     if (W.shell) { this.fly(p, W.shell, launch(p.body.p, yaw, pitch, W.speed, W.up, eyeOf(p.flags)), { w, g: W.g }); return; } if (w === ARM.mina) { if (!this.plant(p, o, yaw, pitch)) p.mag[w]++; if (p.mag[w] <= 0 && !this.rules.given) { p.gun = 0; p.weapon = this.rules.bare ? 0 : 1; } return this.ammo(p); }
     if (big && W.lunge) { p.lunge = { until: t + W.lunge.time, hit: new Set(), yaw, pitch }; return; } if (big) { p.stab = { at: t + W.stab.wait, lag: t - view }; return; }
@@ -275,16 +277,16 @@ export class Game {
   strike(p, { w, o, yaw, pitch, view, seed, moving, two, big }) { // a quién le da un disparo o un tajo, y cuánto
     const W = big ? { ...WEAPONS[w], ...WEAPONS[w].stab } : WEAPONS[w];
     const span = trainSpan(this.train, view), solid = [span && [TRAIN.x0, TRAIN.y0, span.z0, TRAIN.x1, TRAIN.y1, span.z1], ...this.barrels.map(b => b.on ? barrelBox(b.p) : null), ...this.mines.map(m => m.on ? null : mineBox(m)), ...this.pack.boxes(p, view)], nb = this.barrels.length, imps = new Map(), bug = (i, d) => { const m = i - 1 - nb, x = this.pack.l[m - this.mines.length]; if (x) imps.set(x, (imps.get(x) || 0) + d); else pops.add(this.mines[m]); } /* detrás de los bidones van las minas y los goblins */, pops = new Set(), hits = new Map(), bars = new Map(), hs = this.rules.head || 1, mult = this.has(p, 'furia') ? POWER.dmg : 1;
-    const dirs = w === 0 || W.blade ? (W.blade ? [0, -.18, .18, -.36, .36] : [0, -.16, .16]).map(a => [-Math.sin(yaw + a) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw + a) * Math.cos(pitch)]) : pelletDirs(yaw, pitch, w, seed, moving, two);
+    const sparks = SPARKS.has(W.id), dirs = w === 0 || W.blade ? (W.blade ? [0, -.18, .18, -.36, .36] : [0, -.16, .16]).map(a => [-Math.sin(yaw + a) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw + a) * Math.cos(pitch)]) : pelletDirs(yaw, pitch, w, seed, moving, two);
     if (W.pierce) { // atraviesa paredes y personas: le da a todo lo que haya en la línea
       let from = o, d = dirs[0], left = W.range; for (let n = 0; n < PORTAL.legs && left > 0; n++) { // si por el camino hay un portal, sigue por el otro lado
         const g = nextGate(from, d, left, this.gates), max = g ? g.t : left, a = from, f = d;
         for (const q of this.players.values()) { if (q === p || q.dead || hits.has(q) || this.mates(p, q)) continue; const at = this.rewind(q, view), h = rayPlayer(a, f, at, at[3], max, hs); if (h) hits.set(q, { dmg: W.dmg, head: h.head, n: 1, at: a.map((v, i) => r2(v + f[i] * h.t)), d: f }); }
-        solid.forEach((b, i) => { if (!i || !b || !rayBox(a, f, b, max)) return; if (i <= nb) bars.set(i - 1, W.dmg); else bug(i, W.dmg); }); if (!g) break; from = g.o; d = g.d; left -= g.t;
+        solid.forEach((b, i) => { if (!i || !b || !rayBox(a, f, b, max)) return; if (i <= nb) bars.set(i - 1, W.dmg); else bug(i, W.dmg); }); this.gas.ray(a, f, max, p.id); if (!g) break; from = g.o; d = g.d; left -= g.t;
       }
     } else for (const dir of dirs) {
       let from = o, d = dir, run = 0, wall = null, best = null, who = null;
-      for (const L of legs(o, dir, W.range, this.gates, solid)) { ({ o: from, d, t0: run, hit: wall } = L); for (const q of this.players.values()) { if (q === p || q.dead || this.mates(p, q)) continue; const at = this.rewind(q, view), h = rayPlayer(from, d, at, at[3], best ? best.t : L.len, hs); if (h) { best = h; who = q; } } if (best) break; } // de portal en portal
+      for (const L of legs(o, dir, W.range, this.gates, solid)) { ({ o: from, d, t0: run, hit: wall } = L); for (const q of this.players.values()) { if (q === p || q.dead || this.mates(p, q)) continue; const at = this.rewind(q, view), h = rayPlayer(from, d, at, at[3], best ? best.t : L.len, hs); if (h) { best = h; who = q; } } if (sparks) this.gas.ray(from, d, best ? best.t : L.len, p.id, W.burn ? .9 : 0); if (best) break; } // de portal en portal
       if (!best && wall?.i > nb) bug(wall.i, W.stun ? 99 : W.dmg); else if (!best && wall?.i > 0 && ((w && !W.blade) || !bars.size)) bars.set(wall.i - 1, (bars.get(wall.i - 1) || 0) + W.dmg);
       if (!best || (w === 0 && hits.size) || (W.blade && hits.has(who))) continue; let dmg = W.dmg * mult * (best.head ? W.head : 1); if (w && this.rules.oneshot && !W.stun) dmg = MAX_HP; else if (W.far) { const k = Math.max(0, Math.min(1, (run + best.t - W.near) / (W.far - W.near))); dmg *= 1 - k * (1 - W.farK); }
       const h = hits.get(who) || { dmg: 0, head: false, n: 0, at: from.map((v, i) => r2(v + d[i] * best.t)), d }; h.dmg += dmg; h.head ||= best.head; h.n++; hits.set(who, h);
@@ -324,7 +326,7 @@ export class Game {
     for (const b of this.barrels) if (b.on && !b.fuse && Math.hypot(b.p[0] - c[0], b.p[1] + .5 - c[1], b.p[2] - c[2]) < B.r * .75) { b.fuse = t + BARREL.chain; b.by = by; }
     for (const d of this.dyns) if (Math.hypot(...d.b.p.map((v, i) => v - c[i])) < B.r * .7) d.boom = Math.min(d.boom, t + .12);
     for (const x of [...this.pack.l]) if (Math.hypot(...x.b.p.map((v, i) => v - c[i])) < B.r * .8) this.pack.hurt(x, 99);
-    for (const m of this.mines) if (!m.boom && Math.hypot(...m.p.map((v, i) => v - c[i])) < B.r * .7) m.boom = t + .12;
+    for (const m of this.mines) if (!m.boom && Math.hypot(...m.p.map((v, i) => v - c[i])) < B.r * .7) m.boom = t + .12; this.gas.around(c, B.r * .7, by ? by.id : 0, 2.6);
   }
   explosives(t, span) {
     for (const d of [...this.dyns]) { while (d.t0 + (d.b.n + 1) * STEP <= t) { d.b.gates = this.gates; stepToss(d.b, this.rules.gravity); if (d.b.tp) { d.b.tp = null; this.cast(this.dynMsg(d)); } } const [x, y, z] = d.b.p, hit = span && x > TRAIN.x0 && x < TRAIN.x1 && y < TRAIN.y1 && z > span.z0 && z < span.z1; if (t < d.boom && !hit) continue; this.dyns.splice(this.dyns.indexOf(d), 1); this.explode(d.b.p, this.players.get(d.by) || null, 'dyn', { n: d.id }); }
@@ -337,7 +339,7 @@ export class Game {
     const t = this.now(); if (q.dead || this.phase !== 'play' || (q.shield > t && !train) || this.mates(q, by)) return;
     dmg = Math.round(dmg); q.hp -= dmg; if (stun && q.hp > 0 && t > q.unstun) { q.stun = t + stun; q.unstun = q.stun + STUN.safe; q.charge = 0; q.reloadEnd = 0; this.cast({ t: 'stun', id: q.id, until: q.stun }); } if (hen && q.hp > 0 && t > q.unhen) this.fowl(q, t + hen); if (burn && by && q.hp > 0) q.burning = { by: by.id, w, until: t + burn.time, at: Math.max(q.burning?.at || 0, t + burn.every) }; if (by && by !== q) { q.pusher = { id: by.id, at: t, w }; q.hurtBy = by.id; }
     const imp = push ? push.map(r2) : dir ? [r2(dir[0] * knock), r2(Math.min(2.6, .35 * knock)), r2(dir[2] * knock)] : [0, 0, 0]; if (q.bot && dir) { imp.forEach((v, i) => q.body.v[i] += v); if (push) q.body.ground = false; } if (push) q.boost = { v: Math.hypot(...push), until: t + 1.3 };
-    this.cast({ t: 'hit', v: q.id, a: by ? by.id : 0, d: dmg, h: head ? 1 : 0, w, at, imp, hp: Math.max(0, q.hp) }); if (q.ai && by) q.ai.alert(by);
+    this.cast({ t: 'hit', v: q.id, a: by ? by.id : 0, d: dmg, h: head ? 1 : 0, w, at, imp, hp: Math.max(0, q.hp) }); if (q.ai && by) q.ai.alert(by); if (q.wet > t && q.hp > 0 && this.gas.hot(w, kind, burn)) return this.gas.flare(q, by, t);
     if (q.hp <= 0) this.kill(q, by, { w, head, dir, train, kind });
   }
   fowl(q, until) { // lo convierte en gallina: pequeña, sin armas y aleteando
@@ -389,7 +391,7 @@ export class Game {
     if (this.board && !this.withBots) this.board.record( /* con bots no cuenta: subir en la clasificación sería cosa de elegirlos fáciles */ rank.map((p, i) => ({ name: p.name, bot: p.bot, char: p.char, k: p.k, d: p.d, win: (T ? p.team === won : i === 0) && p.k > 0 })));
     const best = k => { const p = rank.reduce((a, b) => (b.stat[k] || 0) > (a?.stat[k] || 0) ? b : a, null); return p ? [p.name, p.stat[k]] : null; };
     this.awards = [['Puntería', 'head', 'a la cabeza'], ['Dinamitero', 'boom', 'por los aires'], ['Jefe de estación', 'push', 'de un empujón'], ['Mejor racha', 'streak', 'seguidas'], ['Cuerpo a cuerpo', 'melee', 'de cerca'], ['Carne de vía', 'run', 'bajo el metro'], ['Manazas', 'self', 'por su propia mano']].map(([title, k, text]) => { const b = best(k); return b && !(k === 'streak' && b[1] < 2) ? [title, b[0], `${b[1]} ${text}`] : null; }).filter(Boolean).slice(0, 5);
-    this.pack.clear(); this.dyns = []; this.flying = []; this.mines = []; this.fires = []; this.power = null; this.cast({ t: 'round', phase: 'end', vote: this.voting ? 1 : 0, round: this.round, endsAt: this.endsAt, final: this.final, awards: this.awards, points: this.points, win: won }); rank.forEach((p, i) => this.pay(p, !T ? i : won && p.team === won ? 0 : 9)); /* por equipos cobra la victoria todo el que ganó */ this.round++;
+    this.pack.clear(); this.gas.clear(); this.dyns = []; this.flying = []; this.mines = []; this.fires = []; this.power = null; this.cast({ t: 'round', phase: 'end', vote: this.voting ? 1 : 0, round: this.round, endsAt: this.endsAt, final: this.final, awards: this.awards, points: this.points, win: won }); rank.forEach((p, i) => this.pay(p, !T ? i : won && p.team === won ? 0 : 9)); /* por equipos cobra la victoria todo el que ganó */ this.round++;
   }
 
   // ---------- simulación ----------
@@ -407,13 +409,14 @@ export class Game {
       if (!this.dark && t >= this.nextEvent) { const t0 = t + E.warn; this.dark = { t0, t1: t0 + E.time[0] + this.random() * (E.time[1] - E.time[0]) }; this.cast({ t: 'dark', dark: this.dark }); }
       if (this.dark && t > this.dark.t1) { this.dark = null; this.nextEvent = again(this.rules.every); }
     }
-    const span = trainSpan(this.train, t); if (this.phase === 'play') { this.explosives(t, span); this.flights(t, span); this.pack.update(dt, t, span); this.watch(t); this.scorch(t); if (!this.power && t >= this.nextPower) { const k = Object.keys(POWERS); this.power = { i: Math.floor(this.random() * POWER_SPOTS.length), k: k[Math.floor(this.random() * k.length)] }; this.cast({ t: 'power', ...this.power }); } }
+    const span = trainSpan(this.train, t); if (this.phase === 'play') { this.explosives(t, span); this.flights(t, span); this.pack.update(dt, t, span); this.watch(t); this.scorch(t); this.gas.tick(t); if (!this.power && t >= this.nextPower) { const k = Object.keys(POWERS); this.power = { i: Math.floor(this.random() * POWER_SPOTS.length), k: k[Math.floor(this.random() * k.length)] }; this.cast({ t: 'power', ...this.power }); } }
     for (const p of this.players.values()) {
       if (p.dead) { if (t >= p.respawnAt && this.phase === 'play') this.spawn(p); continue; }
       if (p.ai && this.phase === 'play') { if (!(p.stun > t)) p.ai.think(dt, t); const b = p.body, from = [...b.p]; b.gates = this.gates; if (p.hen > t && b.v[1] < -FOWL.fall) b.v[1] = -FOWL.fall; moveBody(b, dt, this.rules.gravity); p.flags = (b.ground ? 1 : 0) | (p.hen > t ? HEN : 0); if (b.tp) { const A = b.tp; b.tp = null; Object.assign(p, look(A, p.yaw, p.pitch)); p.ai.moved?.(); this.crossed(p, A, from, t); } }
       if (!(p.hen > t)) p.flags &= ~HEN;
       p.hist.push([t, [...p.body.p, tall(p.H, p.flags)]]); while (p.hist.length && p.hist[0][0] < t - .7) p.hist.shift();
       if (p.reloadEnd && t >= p.reloadEnd - (p.bot ? 0 : .04)) { const W = WEAPONS[p.reloadW], n = Math.min(W.mag - p.mag[p.reloadW], p.res[p.reloadW]); p.mag[p.reloadW] += n; p.res[p.reloadW] -= n; p.reloadEnd = 0; this.ammo(p); }
+      const J = WEAPONS[p.gun].jet; if (J) { const fly = p.flags & JET && p.weapon === p.gun; p.mag[p.gun] = fly ? Math.max(0, p.mag[p.gun] - J.burn * dt) : p.flags & 1 ? Math.min(100, p.mag[p.gun] + J.fill * dt) : p.mag[p.gun]; if (p.mag[p.gun] <= 0) p.flags &= ~JET; } // el depósito del jetpack
       if (p.power && t > p.power.until) p.power = null; if (this.rules.dyn && p.dyn < DYNAMITE.max && t >= p.dynAt) { p.dyn++; p.dynAt = t + DYNAMITE.regen; this.ammo(p); }
       const [x, y, z] = p.body.p, hw = MOVE.hw;
       if (span && x + hw > TRAIN.x0 && x - hw < TRAIN.x1 && y < TRAIN.y1 && y + MOVE.h > TRAIN.y0 && z + hw > span.z0 && z - hw < span.z1) { this.damage(p, null, 999, { w: 'train', at: [r2(x), r2(y + 1), r2(z)], dir: [-.35, .4, span.dir], train: true }); continue; }
@@ -432,7 +435,7 @@ export class Game {
     i.at = t + c.respawn; this.cast({ t: 'item', i: i.id, id: p.id, r: c.respawn });
   }
   snapshot(t) {
-    const l = []; for (const p of this.players.values()) { const b = p.body; l.push([p.id, r3(b.p[0]), r3(b.p[1]), r3(b.p[2]), r3(p.yaw), r3(p.pitch), r2(b.v[0]), r2(b.v[2]), p.flags | (p.reloadEnd ? 4 : 0) | (p.dead ? 8 : 0) | (p.shield > t ? 16 : 0) | (p.power && !p.dead ? { furia: 64, turbo: 128, fantasma: 256 }[p.power.k] : 0) | (p.charge && !p.dead ? 512 : 0) | (p.stun > t ? 1024 : 0) | (p.two && p.gun === p.weapon ? 2048 : 0) | (p.burning && !p.dead ? BURN : 0) | (p.flags & 32 ? p.dance << 17 : 0), p.weapon, Math.max(0, p.hp)]); }
+    const l = []; for (const p of this.players.values()) { const b = p.body; l.push([p.id, r3(b.p[0]), r3(b.p[1]), r3(b.p[2]), r3(p.yaw), r3(p.pitch), r2(b.v[0]), r2(b.v[2]), p.flags | (p.reloadEnd ? 4 : 0) | (p.dead ? 8 : 0) | (p.shield > t ? 16 : 0) | (p.power && !p.dead ? { furia: 64, turbo: 128, fantasma: 256 }[p.power.k] : 0) | (p.charge && !p.dead ? 512 : 0) | (p.stun > t ? 1024 : 0) | (p.two && p.gun === p.weapon ? 2048 : 0) | (p.burning && !p.dead ? BURN : 0) | (p.wet > t && !p.dead ? WET : 0) | (p.flags & 32 ? p.dance << 17 : 0), p.weapon, Math.max(0, p.hp)]); }
     const g = this.pack.wire(); this.cast({ t: 'snap', T: r3(t), l, ...(g.length && { g }) });
   }
 }

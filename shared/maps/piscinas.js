@@ -6,7 +6,7 @@ export const WELL = [-16.6, -16.6, 2.3], CORE = [-1.75, 0, 1.3, 3.4, 3.75]; // p
 export const INFO = {
   id: 'piscinas', name: 'Las piscinas', text: 'Azulejo, agua por la cintura y una escalera que da vueltas', event: 'dark', start: 'none', end: 'none', minute: 'none', special: 'none', warn: 'none', say: 'Se apagan los focos del agua', rush: { name: 'Agua negra', text: 'Los focos del agua se apagan una y otra vez y solo queda la luna', pa: 'none' }, wet: [[-24, 24, -24, 24, -3, W], [-8.75, 10.25, -24, -9.25, UP - .2, W2]], links: 5.4, fall: -2.6, lim: [-24.1, 24.1, -24.1, 24.1],
   words: { fall: ['Te has caído al pozo', 'Has empujado al pozo a', 'al pozo', 'se ha caído al pozo', 'No tiene fondo'] },
-  stage: { p: [-7.6, 0, 5.2], yaw: -.75, cam: [-9.9, 1.5, 7.6], face: 0, tilt: .02, menu: .06, vote: .24, end: -.3 }, shot: [[5.6, 1.75, 6.9], .86, .1],
+  stage: { p: [-4.5, 5, -20.25], yaw: 1.07, cam: [-7.61, 6.5, -23.36], face: 0, tilt: .02, menu: .06, vote: .24, end: -.3 }, shot: [[5.6, 1.75, 6.9], .86, .1],
 };
 const M = obra(), { BOXES, add, stop, slab, stair, rail, node, grid, steps } = M; export { BOXES }; export const { KIND, STAIRS, RAILS, NODES } = M; const TAU = Math.PI * 2, F = [-24, 24], S = .3;
 

@@ -26,7 +26,7 @@ export class Ragdoll {
     this.L = this.P.map(p => p.clone().addScaledVector(V(...vel), -H)); this.r = RAD.map((v, i) => i === 3 ? v * hs : v); const D = (a, b) => this.B[a].distanceTo(this.B[b]);
     this.bars = BARS.map(([a, b, s = 1]) => [a, b, D(a, b), s]); this.lim = LIMITS.map(([a, b, lo, hi]) => [a, b, D(a, b) * lo, D(a, b) * hi]); this.lim.push(...GAPS.map(([a, b, lo]) => [a, b, lo, 9]), [4, 6, (D(4, 5) + D(5, 6)) * .3, 9], [7, 9, (D(7, 8) + D(8, 9)) * .3, 9], [10, 12, (D(10, 11) + D(11, 12)) * .4, 9], [13, 15, (D(13, 14) + D(14, 15)) * .4, 9], [11, 14, 0, .62], [12, 15, 0, .95]);
     this.ip = frame(_d.subVectors(this.B[13], this.B[10]).clone(), V().subVectors(this.B[1], this.B[0]), Q()).invert(); this.ic = frame(_d.subVectors(this.B[7], this.B[4]).clone(), V().subVectors(this.B[2], this.B[1]), Q()).invert();
-    this.sp = J[1].distanceTo(J[0]) / J[2].distanceTo(J[0]); av.o.position.set(0, 0, 0); av.o.rotation.set(0, 0, 0); av.fall.position.set(0, 0, 0); av.fall.quaternion.identity(); for (const g of Object.values(av.guns)) g.o.visible = false; this.pose();
+    this.sp = J[1].distanceTo(J[0]) / J[2].distanceTo(J[0]); av.o.position.set(0, 0, 0); av.o.rotation.set(0, 0, 0); av.fall.position.set(0, 0, 0); av.fall.quaternion.identity(); for (const g of Object.values(av.guns)) { g.o.visible = false; if (g.hose) g.hose.o.visible = false; } this.pose();
   }
   get hips() { return this.P[0]; }
   speed(i = 0) { return this.P[i].distanceTo(this.L[i]) / H; }

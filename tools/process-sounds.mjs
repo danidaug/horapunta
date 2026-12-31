@@ -33,6 +33,7 @@ const PLAN = {
   sobre_carga: [[1], {}], sobre_oro: [[2], {}], sobre_rasga: [[2], { drive: 1.4 }], premio: [[1], { gain: .85 }], premio_epico: [[1], { drive: 1.3 }], premio_legendario: [[1], { drive: 1.3 }],
   // portales, cegadora, rayos y bastón mágico
   portales: [[1, 2, 4], { drive: 1.6, max: 1.5, gain: .85 }], cruce: [[2, 3, 4], { rev: true, drive: 1.3 }], portal: [[1], { loop: [1, 8], fade: 1, level: true }], cegadora: [[1, 2, 3, 4], { max: .4 }], destello: [[1, 2, 3, 4], { drive: 3 }], bote: [[1, 2, 3, 4], { gain: .8 }],
+  jetpack: [[2], { loop: [.5, 5.2], fade: .6, drive: 1.5, gain: .8 }], gasolina: [[1], { loop: [.8, 4.8], fade: .6, drive: 1.3, gain: .7 }], prende: [[1, 2, 3], { drive: 1.5, max: 1 }],
   rayos: [[1], { loop: [1, 8], fade: .6, drive: 1.4, gain: .8 }], baston: [[1, 3, 4], { drive: 1.6 }],
   cubo: [[2, 4, 3], { from: [.45, .6, .28], max: .62, drive: 1.3 }], gob_grito: [[1, 2, 3, 4], { drive: 1.5 }], gob_risa: [[1, 3, 4, 2], { drive: 1.5, max: .95 }], gob_pelea: [[1, 2, 3, 4], { drive: 1.7, max: 1.6 }], gob_muerde: [[2, 4, 1, 3], { from: [.2, .2, .7, .6], max: .4, drive: 1.6 }], gob_ay: [[2, 4, 1, 3], { max: 1.1, drive: 1.4 }], poof: [[1, 2, 3, 4], { drive: 1.4 }], gallina: [[1, 3, 2, 4], { max: 1.3 }], graznido: [[2, 3, 4], { from: [1.85, 1.6, 1.85], drive: 1.4 }],
 };
@@ -49,6 +50,7 @@ const RELOADS = {
   fusil: [[1, .27, .38, .37, .6], [1, 1.02, 1.2, 1.1, .9], [1, 1.24, 1.44, 1.5, .8], [1, 1.51, 1.63, 1.69]],
   franco: [[1, .25, .36, .33, .5], [1, .61, .75, 1.02, .8], [1, .85, .99, 1.3, .8], [1, 1.2, 1.46, 1.54]],
   granada: [[7, 1.45, 1.66, .22, .5], [6, .61, .96, .55, .7], [6, 1.2, 1.55, .79, .7], [7, .76, 1.11, 1.03, .7], [7, 1.94, 2.23, 1.46], [7, 1.45, 1.66, 1.7, .6]],
+  gasolina: [['llamas_reload_3', 1.53, 1.83, .3, .6], ['llamas_reload_4', 1.46, 1.8, .92], ['gasolina_2', .3, .55, 1.38, .8], ['gasolina_2', .3, .6, 1.62]],
   llamas: [[3, 1.53, 1.83, .33, .6], [3, 1.53, 1.83, 1.19], [3, 1.2, 1.45, 1.42, .5], [4, 1.46, 1.8, 1.64, .6]],
   ballesta: [[1, .53, 1.26, .21, .8], [1, 1.3, 1.54, 1.46]],
   deagle: [[3, .61, .87, .2, .6], [4, .7, .84, 1.11, .7], [3, 1.31, 1.68, 1.49]],

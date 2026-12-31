@@ -219,6 +219,8 @@ Además del revólver y la escopeta, por el mapa hay armas de usar y tirar, al e
 | Francotirador | Casi mata de un disparo; a la cabeza, siempre. El clic derecho abre la mira |
 | Lanzagranadas | Seis granadas que vuelan en arco y explotan al tocar algo |
 | Bate | Corres algo más, manda lejos a quien golpea y devuelve la dinamita |
+| Jetpack | Mantén el salto para volar y dirígelo con las teclas de moverte. La carga dura unos cuatro segundos y se recupera sola en el suelo |
+| Tanque de gasolina | Deja un reguero en el suelo o empapa a la gente. No hace daño hasta que algo lo prende: una bala, una explosión, cualquier fuego o el chispazo del clic derecho. La llama recorre toda la línea y dura unos segundos |
 | Lanzallamas | Corto alcance. Quien se quema sigue perdiendo vida un par de segundos |
 | Ballesta | Silenciosa. El virote tarda en llegar y cae un poco: apunta por delante |
 | Deagle | Siete balas y mucho retroceso. Dos tiros al cuerpo o uno a la cabeza |
@@ -314,6 +316,7 @@ Todo se escribe en español. En el navegador, los textos pasan por `tl('…')`, 
 - `public/js/anims.js`: animaciones de disparo y de recarga de cada arma, por fotogramas: cómo se mueven el arma, sus piezas y las manos.
 - `public/js/arsenal.js`: la granada del lanzagranadas, hecha por código.
 - `tools/build-weapons.py` (`npm run build:weapons`, con Python, numpy y opencv-python): modela las armas de `source-models/armas/` a partir de sus láminas y las guarda como `.glb` con textura en `public/assets/models/`. Se pueden abrir y retocar en Blender: el juego lee las piezas por su nombre (`body`, `bolt`, `disc`, `warhead`, `glow`, `vuelo`).
+- `tools/build-mochilas.py` (`python tools/build-mochilas.py`, con numpy y opencv-python): modela el jetpack y el tanque de gasolina a partir de sus láminas de `source-models/armas/`.
 - `tools/build-piezas.py` (`python tools/build-piezas.py [pieza…]`, con Blender y Python con numpy y opencv-python): esculpe las figuras y los muebles de los mapas (guardianes, vértebras, leones, la fuente, butacas…) descritos en `tools/piezas/`, les hornea la textura y los guarda en `public/assets/models/piezas/`. Con nombres detrás solo rehace esos.
 - `tools/build-bodies.py` (`npm run build:bodies`, con Python, numpy, opencv-python y pillow): modela los personajes a partir de sus láminas de `source-models/cuerpos/`, con las vistas de frente, de lado y de espaldas, y les pone el esqueleto. Una ropa nueva es otra lámina del mismo muñeco en la misma postura, apuntada en `BODIES`. Después hay que rehacer las fotos con `npm run build:portraits`. Con números detrás (`python tools/build-bodies.py 45 46`) solo rehace esos. Lo que tiene volumen propio (pelucas, gorras, volantes, plumas, mochilas) es una función de «piezas con volumen propio», que la ficha llama con `extra`.
 - `tools/build-ambientes.py` (`python tools/build-ambientes.py`, con numpy y ffmpeg): hace por código el ambiente de las piscinas y del bosque, el chapoteo y el roce de hojas. Si se rehacen todas las tomas con `process-sounds.mjs`, hay que lanzarlo después, porque la lista de sonidos se escribe de cero.

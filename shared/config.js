@@ -22,7 +22,8 @@ export const SLIDE = { min: 5.4, boost: 2.8, top: 10.6, drag: 4.4, stop: 3.2, ti
 // Correr por las paredes (time segundos, una vez por pared hasta pisar el suelo) y saltar desde ellas (out: hacia fuera; up: hacia arriba).
 export const WALL = { min: 4.8, stop: 3, speed: 8.4, accel: 9, time: 1.35, gravity: .2, lift: 1.1, rise: 3, reach: .12, clear: .3, gap: .16, grace: .14, buffer: .13, out: 5.4, up: 5.4, kicks: 3 };
 // Posturas que viajan por la red, y lo que mide alguien agachado respecto a de pie.
-export const POSE = { low: 4096, slide: 8192, left: 16384, right: 32768 }, BURN = 65536, LOWK = .64, HEN = 1 << 22; // HEN: convertido en gallina (los bits 17 a 21 son el baile)
+export const POSE = { low: 4096, slide: 8192, left: 16384, right: 32768 }, BURN = 65536, LOWK = .64, HEN = 1 << 22, JET = 1 << 23, WET = 1 << 28; // HEN: convertido en gallina (los bits 17 a 21 son el baile). JET: el jetpack está empujando; los bits 24 a 27, hacia dónde lleva los mandos. WET: empapado de gasolina
+export const stick = (f, s) => (f > .3 ? 1 : f < -.3 ? 2 : 0) << 8 | (s > .3 ? 1 : s < -.3 ? 2 : 0) << 10, stickOf = flags => [flags >> 24 & 3, flags >> 26 & 3].map(v => v === 1 ? 1 : v === 2 ? -1 : 0); // los mandos: como los manda quien los lleva y como los ven los demás
 export const FOWL = { k: .42, eye: .6, safe: 4, fall: 2.6, hops: 3 }; // gallina: alto respecto al suyo, ojos, segundos sin que te puedan volver a convertir, a qué velocidad cae aleteando y cuántos aleteos da en el aire
 export const tall = (H, flags) => flags & HEN ? H * FOWL.k : flags & POSE.low ? H * LOWK : H, eyeOf = flags => flags & HEN ? FOWL.eye : flags & POSE.low ? MOVE.lowEye : MOVE.eye;
 
@@ -31,6 +32,7 @@ export const tall = (H, flags) => flags & HEN ? H * FOWL.k : flags & POSE.low ? 
 // shell: lo que dispara vuela (speed, up, g) en vez de llegar al instante. push: manda a volar. burn: deja ardiendo. scope: solo acierta con la mira. quiet: no se oye. odds: papeletas en el sorteo del suelo (3 si no se dice).
 // bounce: rebotes que aguanta el disco. reel: trae a quien engancha. pool: fuego que deja donde cae (floor: solo en el suelo). sticky: se pega y se detona a mano. hook: tira de quien dispara. air: saltos de más en el aire con ella en la mano.
 // portal: abre bocas en las paredes, azul con un clic y roja con el otro (shared/portals.js). blind: ciega a quien la tenga a la vista al estallar (fuse: mecha; r: alcance; view: coseno de lo que se considera tenerla delante). ray: rayo continuo. hen: segundos que convierte en gallina.
+// jet: mochila propulsora; lo que empuja, velocidad de subida y de lado, y lo que gasta en el aire y recupera en el suelo de su depósito (mag, de 0 a 100) por segundo. gas: chorro de gasolina (shared/gas.js).
 // stab: el ataque fuerte del cuchillo, con el clic derecho; el golpe llega a los wait segundos.
 export const WEAPONS = [
   { id: 'cuchillo', name: 'Cuchillo', con: 'con el cuchillo', dmg: 34, head: 1.35, cd: .44, range: 1.95, pellets: 1, spread: 0, knock: 5, stab: { dmg: 75, cd: 1.2, wait: .3, range: 2.1, knock: 8 } },
@@ -64,11 +66,13 @@ export const WEAPONS = [
   { id: 'rayos', name: 'Pistola de rayos', con: 'con la pistola de rayos', found: true, auto: true, ray: true, dmg: 4, head: 1.35, cd: .06, range: 30, pellets: 1, spread: 0, mag: 130, knock: .12, loop: 'rayos' },
   { id: 'baston', name: 'Bastón mágico', con: 'con el bastón mágico', found: true, dmg: 15, head: 1, cd: 1, range: 70, pellets: 1, spread: 0, mag: 5, knock: 1, shell: 'orbe', speed: 24, up: 0, g: 0, hen: 6 },
   { id: 'cubo', name: 'Cubo de goblins', con: 'a mordisquitos', found: true, quiet: true, dmg: 5, head: 1, cd: 1, range: 24, pellets: 1, spread: 0, mag: 4, shell: 'goblin', wait: .3 /* lo que tarda en sacarlo del cubo y soltarlo */, speed: 13, up: 3, g: 15.5, odds: 2 },
+  { id: 'jetpack', name: 'Jetpack', con: 'con el jetpack', found: true, quiet: true, jet: { push: 15, up: 6.4, speed: 7.6, accel: 17, burn: 27, fill: 42 }, dmg: 0, cd: .5, range: 1, pellets: 1, spread: 0, mag: 100, odds: 2 },
+  { id: 'gasolina', name: 'Tanque de gasolina', con: 'con gasolina ardiendo', found: true, auto: true, quiet: true, gas: true, dmg: 0, cd: .08, range: 9, pellets: 1, spread: 0, mag: 120, loop: 'gasolina', burn: { dmg: 5, every: .5, time: 3 }, odds: 2 },
 ];
 
 export const W = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i])); // número de cada arma por su nombre
 export const DUAL = { cd: .56, spread: 1.4 }; // un subfusil en cada mano
-export const BUILD = 32;             // versión del protocolo: si no coincide, el navegador recarga la página
+export const BUILD = 33;             // versión del protocolo: si no coincide, el navegador recarga la página
 
 // Patada: poco daño y mucho empujón. Dinamita y bidones: daño según la distancia.
 export const KICK = { dmg: 15, range: 2.15, cone: .55, cd: .85, push: 9.5, up: 3.4 };
