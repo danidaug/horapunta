@@ -19,5 +19,6 @@ if (en) {
   // la página
   document.title = tl(document.title); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), said = s => EN[s.replace(/\s+/g, ' ').trim()];
   for (let n; (n = w.nextNode());) { const x = !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) && said(n.data); if (x) n.data = n.data.replace(/^(\s*)[^]*?(\s*)$/, (_, a, b) => a + x + b); }
+  for (const e of document.querySelectorAll('a[data-en]')) e.href = e.dataset.en; // enlaces que tienen su página en inglés
   for (const a of ['data-help', 'aria-label', 'placeholder', 'title', 'alt']) for (const e of document.querySelectorAll(`[${a}]`)) { const x = said(e.getAttribute(a)); if (x) e.setAttribute(a, x); }
 }

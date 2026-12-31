@@ -9,6 +9,7 @@
     "test": "node --test",
     "build:ui": "python tools/build-ui.py",
     "build:web": "node tools/build-web.mjs",
+    "build:guias": "node tools/build-guias.mjs",
     "build:portraits": "node tools/portraits.mjs",
     "build:bodies": "python tools/build-bodies.py",
     "build:weapons": "python tools/build-weapons.py"
